@@ -1,0 +1,20 @@
+name: Host CI
+on:
+  push:
+  pull_request:
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Check requirements
+        run: python3 tools/requirements_check.py
+      - name: Check Python syntax
+        run: python3 -m py_compile commissioning_tool/cli.py tools/requirements_check.py
+# TODO: Add pinned action SHAs, sanitizers, static analysis and target builds.
