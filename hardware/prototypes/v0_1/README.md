@@ -1,6 +1,7 @@
 # Prototype V0.1 — bench hardware and safety
 
-**Status: documented, not approved for energization.** Updated 2026-11-27.
+**Status: schematic review documented; G1 HOLD, not approved for energization.**
+Updated 2026-11-27.
 
 This page is the entry point for SYS-01/SYS-02 prototype hardware documentation. It records what was **reported**, what was **visible in submitted photographs** (2026-11-26), and what still needs **measurement**. User confirmation of a wiring inspection is not a substitute for measured results or safety validation.
 
@@ -15,6 +16,13 @@ This page is the entry point for SYS-01/SYS-02 prototype hardware documentation.
 - [Gate-driver control and protection review checklist](gate_driver_safety_checklist.md)
 - [Photo record and capture instructions](photos/README.md)
 - [Manufacturer references](references.md)
+
+The official NUCLEO-G474RE MB1367-G474RE-D01 schematic, X-NUCLEO-IHM08M1
+version 3 schematic, and UM1996 Rev 4 were reviewed for the M3 pin trace.
+The installed IHM08M1 is user-reported as MB1191-C01 Rev C, but the available
+IHM schematic does not identify that revision. See
+[firmware pin mapping and verification status](firmware_pin_mapping.md) for
+the signal routes, unresolved board-level checks, and safety blockers.
 
 ## Prototype definition
 

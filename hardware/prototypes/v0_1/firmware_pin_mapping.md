@@ -1,170 +1,190 @@
 # Firmware V0.2 pin mapping and verification status
 
-**Status: HOLD — inverter control and protection mappings are not verified.**
-Status terms: **VERIFIED** means supported by inspected official revision
-documents or direct test evidence; **CANDIDATE** means a source or user report
-suggests an assignment but it is not verified for the assembled board;
-**UNRESOLVED** means evidence is insufficient to identify the signal safely.
+**Status: G1 HOLD — no inverter activation, motor power, or PWM.** This is a
+schematic trace, not a physical-board verification or authorization to energize.
 
-This document separates source-code candidates from physical verification.
-The user identifies the installed X-NUCLEO-IHM08M1 as MB1191-C01, Rev C, and
-reports that this is the current production revision. This revision
-identification is user-reported; the matching schematic and official revision
-documentation have not yet been reviewed. The repository does not contain
-the exact NUCLEO-G474RE schematic, the IHM08M1 Rev C schematic, or an
-STM32CubeMX `.ioc`/generated pin configuration. The connection photographs
-and planning diagram do not prove connector orientation, signal continuity,
-logic levels, or reset behavior. The official ST PDF links are recorded in
-`references.md`, but could not be retrieved from this environment during this
-review. No signal below should be treated as approved for an energized
-inverter.
+## Evidence labels
+
+- **SCHEMATIC_VERIFIED** — the named route is shown in an inspected official
+  schematic or manual.
+- **BOARD_VERIFICATION_PENDING** — schematic route identified, but installed
+  board revision, assembly options, continuity, voltage levels, or behavior
+  have not been independently verified.
+- **UNRESOLVED** — the evidence does not establish a safe unique route or
+  electrical behavior.
+
+The user identifies the installed inverter board as X-NUCLEO-IHM08M1
+MB1191-C01 / Rev C and reports it is the current production revision. The ST
+IHM schematic obtained for this review is titled **“X-NUCLEO-IHM08M1 Schematic
+diagram version 3”**; it does not identify MB1191-C01 or Rev C. Applicability
+of that schematic to the installed revision is therefore **not formally
+established**. Treat all IHM mappings below as schematic traces pending
+physical board verification. See [references.md](references.md) for documents
+and pages reviewed.
 
 ## Target identification
 
-OpenOCD detected a Cortex-M4 r0p1 and read STM32 DBGMCU IDCODE `0x20036469`
-over ST-LINK on 2026-11-27. The device ID field is `0x469`, consistent with
-the STM32G474 family. The project is configured for STM32G474RE. The physical
-board is recorded as NUCLEO-G474RE MB1367-G474RE-D01 based on its marking;
-the exact MCU package marking has not been separately photographed. The
-IHM08M1 revision is user-reported as MB1191-C01 / Rev C (current production),
-but its schematic/net mapping is not verified.
+The MCU board is NUCLEO-G474RE, MB1367-G474RE-D01. The official board schematic
+identifies the G474RE variant, MB1367, Revision D 01, dated 26-Sep-2025. The
+previous OpenOCD read of DBGMCU IDCODE `0x20036469` is consistent with the
+STM32G474 family. The exact MCU package marking has not been separately
+photographed.
 
-## Signal mapping inventory
+The IHM schematic's sheet 3 assigns GPIOs and Morpho connector contacts. The
+MB1367 schematic's PDF page 5 (sheet 4 of 8) contains the CN7/CN10 connector
+mapping. UM1996 Rev 4 Tables 3 and 4 independently list the IHM08M1 Morpho
+contacts and associated signal names/bridge references. The pin traces below
+combine those sources; they do not prove which solder bridges or jumpers are
+fitted on the user's boards.
 
-“Unknown” means no reliable source was available in this checkout; it is not
-permission to infer the signal from a similar Nucleo, an example project, a
-connector shape, or a software package configuration. Connector references
-below distinguish board-level connectors from Nucleo morpho/header pins.
+The AF6 designations in the PWM table are STM32G474 alternate-function
+candidates; the MCU datasheet/pin alternate-function table was not independently
+inspected during this review. The schematic-verified status applies to the
+GPIO/peripheral/net route, not to that AF designation.
 
-| Function | STM32 GPIO / AF / peripheral | Nucleo header pin | IHM08M1 connector pin / net | Active polarity / reset state | Evidence | Classification |
-|---|---|---|---|---|---|---|
-| Phase U high-side PWM | Unknown | Unknown | Unknown | Unknown | IHM08M1 Rev C identified by user; official schematic unavailable | **UNRESOLVED; not configured** |
-| Phase U low-side PWM | Unknown | Unknown | Unknown | Unknown | IHM08M1 Rev C identified by user; official schematic unavailable | **UNRESOLVED; not configured** |
-| Phase V high-side PWM | Unknown | Unknown | Unknown | Unknown | IHM08M1 Rev C identified by user; official schematic unavailable | **UNRESOLVED; not configured** |
-| Phase V low-side PWM | Unknown | Unknown | Unknown | Unknown | IHM08M1 Rev C identified by user; official schematic unavailable | **UNRESOLVED; not configured** |
-| Phase W high-side PWM | Unknown | Unknown | Unknown | Unknown | IHM08M1 Rev C identified by user; official schematic unavailable | **UNRESOLVED; not configured** |
-| Phase W low-side PWM | Unknown | Unknown | Unknown | Unknown | IHM08M1 Rev C identified by user; official schematic unavailable | **UNRESOLVED; not configured** |
-| Gate-driver enable / shutdown | Unknown | Unknown | Unknown | Unknown; external bias and gate-driver default unknown | Rev C reported by user; matching schematic and measured reset behavior unavailable | **UNRESOLVED; no independent disable path established** |
-| Driver fault output | Unknown | Unknown | Unknown | Polarity and asserted state unknown | Safety checklist calls for identification; no schematic or measurements | **UNRESOLVED; not configured** |
-| Timer BREAK input | Unknown timer/channel and GPIO | Unknown | Unknown | Break polarity, filtering, and reset behavior unknown | No timer configuration or exact pin mapping | **UNRESOLVED; not configured; cannot substitute for independent inhibit** |
-| Hall H1 | Unknown | Unknown | J3 contact unknown | Logic levels, pull-up, and idle state unknown | Connections document lists functional signals only | **UNRESOLVED; no Hall interface** |
-| Hall H2 | Unknown | Unknown | J3 contact unknown | Logic levels, pull-up, and idle state unknown | Connections document lists functional signals only | **UNRESOLVED; no Hall interface** |
-| Hall H3 | Unknown | Unknown | J3 contact unknown | Logic levels, pull-up, and idle state unknown | Connections document lists functional signals only | **UNRESOLVED; no Hall interface** |
-| Hall supply / sensor return | Not MCU GPIO | J3 routing unknown | J3 contacts/order unknown | Voltage and source capability unknown | Motor/J3 notes explicitly require measurement | **UNRESOLVED; do not connect on assumptions** |
-| Phase-current sense | Unknown ADC instance/channel | Unknown | Shunt amplifier/net unknown | Offset, polarity, range, and ADC limits unknown | No exact schematic or ADC configuration | **UNRESOLVED; not configured** |
-| DC-link voltage sense | Unknown ADC instance/channel | Unknown | Divider/net unknown | Scaling, polarity, range, and ADC limits unknown | No exact schematic or ADC configuration | **UNRESOLVED; not configured** |
-| Nucleo user LED LD2 | PA5 candidate | Unknown | Not an inverter signal | Reset pad state before application init; external board path not verified | Earlier standalone blink source and later ODR observation | **CANDIDATE; software toggling verified, assembled-board LED mapping not verified** |
-| ST-LINK virtual COM TX | USART2_TX, PA2, AF7 candidate | Unknown | Not an inverter signal | Reset pad state before application init; external board path not verified | Earlier blink source and observed UART heartbeat | **CANDIDATE; UART output observed, assembled-board route not verified** |
-| ST-LINK virtual COM RX | USART2_RX, candidate PA3, AF7 | Unknown | Not an inverter signal | Reset pad state before application init | Not used by diagnostics | **UNRESOLVED; unused** |
+## Inverter control and protection signals
 
-### Board-level connection context (not MCU mappings)
+| Function | STM32 GPIO / peripheral | Nucleo Morpho contact | IHM08M1 contact / net | Polarity and reset assessment | Classification |
+|---|---|---|---|---|---|
+| Phase U high side | PA8, TIM1_CH1, AF6 | CN10-23 | CN10-23, `UH` / `TIM1_CH1`, R56 | UM1996 Table 7 lists high-side drive active-high. Reset pad mode is not driven by this application; board-level idle behavior remains unmeasured. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| Phase U low side | PA7, TIM1_CH1N, AF6 | CN10-15 | CN10-15, `UL` / `TIM1_CH1N`, R58 | UM1996 Table 7 lists low-side drive polarity active-low. Its SDK parameter is not proof of actual L6398 input idle polarity. | **SCHEMATIC_VERIFIED** primary route; **BOARD_VERIFICATION_PENDING** |
+| Phase U low-side alternate | PB15 is shown as an alternate option on IHM sheet 3; do not assume it is a valid TIM1_CH1N output for this G474 target | CN10-26 | CN10-26, `UL`, R86; sheet labels an F302/PA7-PB15 alternative | Assembly/target option and whether R86 is populated are unknown. Do not select or configure this route. | **UNRESOLVED** for this target |
+| Phase V high side | PA9, TIM1_CH2, AF6 | CN10-21 | CN10-21, `VH` / `TIM1_CH2`, R64 | UM1996 Table 7 lists high-side drive active-high. Reset/inverter response remains unmeasured. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| Phase V low side | PB0, TIM1_CH2N, AF6 | CN7-34 | CN7-34, `VL` / `TIM1_CH2N`, R67 | UM1996 Table 7 lists low-side drive polarity active-low. Actual inactive level remains unverified. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| Phase W high side | PA10, TIM1_CH3, AF6 | CN10-33 | CN10-33, `WH` / `TIM1_CH3`, R70 | UM1996 Table 7 lists high-side drive active-high. Reset/inverter response remains unmeasured. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| Phase W low side | PB1, TIM1_CH3N, AF6 | CN10-24 | CN10-24, `WL` / `TIM1_CH3N`, R72 | UM1996 Table 7 lists low-side drive polarity active-low. Actual inactive level remains unverified. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| Gate-driver enable / shutdown | No dedicated enable/shutdown GPIO or shutdown net identified on IHM sheet 1 | — | Three L6398 drivers; schematic shows HIN/LIN inputs and no separate enable pin | The L6398 interface has no separate shutdown input shown. The schematic does not establish an independent gate-disable path. | **UNRESOLVED; safety blocker** |
+| Comparator output `CPOUT` | MCU GPIO assignment not established by the IHM signal-assignment sheet | CN10-12 | CN10-12, `CPOUT`, R52 | UM1996 Table 7 documents overcurrent feedback as active-low. Exact fitted network and receiving MCU pad are not verified. Not an independent driver inhibit. | **SCHEMATIC_VERIFIED** net/contact and manual polarity; **BOARD_VERIFICATION_PENDING** |
+| Comparator / timer `BKIN` routes | Candidate break route is shown on IHM schematic; exact selected G474 timer input is not established | CN10-13, CN10-14, CN10-28 (alternate routes listed) | `BKIN`, R78/R73/R74; sheet 3 also labels PA12 / TIM1_ETR on a connector route | Active level, selected route, filtering/latching, and direct effect on the L6398 are not proven. `TIM1_ETR` is not itself proof of a TIM1 BREAK path. | **UNRESOLVED** as a target protection route |
+| `J9` / VIN sensing jumper net | Not an MCU GPIO | CN7-24 | `J9` per UM1996 Table 3 | UM1996 warns that J9 must be open before J1 power; >12 V with J9 closed risks Nucleo damage. Actual jumper state was not checked or changed in this task. | **SCHEMATIC_VERIFIED** function/warning; **BOARD_VERIFICATION_PENDING** |
 
-| Board connection | Documented function | Polarity / reset state | Evidence and status |
-|---|---|---|---|
-| IHM08M1 J1 | DC link `+VIN` and `GND` | Supply polarity must be checked at the actual board; no external supply in this task | **CANDIDATE:** board labels and planning notes; unpowered continuity/polarity verification remains open |
-| IHM08M1 J16 | `OUT1`, `OUT2`, `OUT3` motor phases | Not applicable | **CANDIDATE:** connection notes record reported wire colors only; phase continuity remains unverified |
-| IHM08M1 J3 | Hall supply, sensor return, H1/H2/H3 functional interface | Connector pin order and all signal levels unknown | **UNRESOLVED:** functional description only; connector orientation, wiring, and levels unverified |
+### PWM interpretation and driver input bias
+
+IHM schematic sheet 1 shows three L6398 gate drivers, series input resistors,
+and six 10 kOhm resistors associated with the driver input networks. These
+components suggest a default bias network, but the inspected drawing does not
+by itself prove the installed board's populated values, actual HIN/LIN
+inactive levels, propagation behavior, or safety under partial power. The
+L6398 has no separate shutdown pin in the shown circuit. No assumption that
+the timer BREAK signal disables the gate drivers independently is acceptable.
+
+UM1996 Table 7 gives high-side active-high and low-side active-low SDK
+parameters. These are documented software parameters, not a board-level
+measurement, and do not resolve the input-idle state of the particular board.
+Timer outputs, main output enable (MOE), dead-time, break polarity, and
+complementary waveforms are **not configured** in the existing diagnostics.
+
+## Hall connector and analog feedback
+
+| Function | STM32 GPIO / ADC pad | Nucleo Morpho contact | IHM08M1 contact / net | Electrical notes | Classification |
+|---|---|---|---|---|---|
+| Hall H1 / encoder A | PA15, GPIO input candidate | CN7-17 | CN7-17, `Encoder A / Hall H1`, R79; J3-1 `A+ / H1` | IHM sheet 2 shows the Hall conditioning network. Sensor output voltage, polarity, pull-up configuration, and DB42S03 compatibility are not verified. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| Hall H2 / encoder B | PB3, GPIO input candidate | CN10-31 | CN10-31, `Encoder B / Hall H2`, R81; J3-2 `B+ / H2` | Same level and assembly qualifications as H1. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| Hall H3 / encoder Z | PB10, GPIO input candidate | CN10-25 | CN10-25, `Encoder Z / Hall H3`, R84; J3-3 `Z+ / H3` | Same level and assembly qualifications as H1. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| Hall sensor supply | Not an MCU GPIO | CN7-18, `Encoder/Hall PS voltage` | J3-4, +5 V per IHM sheet 2 / UM1996 §4.2.1 | UM1996 says +5 V and GND are provided for sensors; DB42S03 Hall supply rating/current and harness pinout are not verified. Do not connect the motor sensor on this evidence alone. | **SCHEMATIC_VERIFIED** source/contact; **BOARD_VERIFICATION_PENDING** |
+| Hall sensor return | Ground | Ground plane / header ground | J3-5, GND per IHM sheet 2 | Connector pin orientation and continuity on the installed board have not been checked. | **SCHEMATIC_VERIFIED** net; **BOARD_VERIFICATION_PENDING** |
+| Hall pull-up selection | Not applicable | JP3 | IHM08M1 JP3 | UM1996 describes JP3 for sensors requiring external pull-up. Jumper state and pull-up rail/value on the installed board are unknown. | **SCHEMATIC_VERIFIED** function; **BOARD_VERIFICATION_PENDING** |
+| Phase A current feedback | PA0, ADC-capable pad | CN7-28 | CN7-28, `Curr_fdbk_PhA`, R47; sheet 3 `Curr_fdbk1` | Three-shunt amplifier route shown. ADC scale, offset, sign, selected topology, and exact ADC instance/channel require target configuration and verification. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| Phase B current feedback | PC1, ADC-capable pad | CN7-36 | CN7-36, `Curr_fdbk_PhB`, R48; sheet 3 `Curr_fdbk2` | Same current-sense qualifications as Phase A. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| Phase C current feedback | PC0, ADC-capable pad | CN7-38 | CN7-38, `Curr_fdbk_PhC`, R50; sheet 3 `Curr_fdbk3` | Same current-sense qualifications as Phase A. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| DC-link voltage sense | PA1, ADC-capable pad | CN7-30 | CN7-30, `VBUS_sensing`, R51; sheet 3 `VBUS` | UM1996 gives a resistor-divider configuration with an approximately 19:1 divider. Actual component population, ADC range, and voltage calibration are unverified. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+| Power-stage temperature | PC2, ADC-capable pad | CN7-35 | CN7-35, `Temperature feedback`, R54; sheet 3 `Temperature feedback` | Schematic shows an NTC sensing path; curve, calibration, and installed-board result are unverified. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
+
+The Hall connector pin order above follows the five contacts drawn in IHM
+schematic sheet 2. Connector orientation/pin-1 marking, fitted JP3 state,
+signal-voltage range, and sensor-to-motor harness wiring still require
+independent verification. Although the IHM08M1 conditions signals for its
+MCU interface, this does not establish that the DB42S03 Hall outputs or its
+sensor supply are electrically compatible.
 
 ## Reset, boot, halt, and power-loss analysis
 
-This is a source-level analysis, not a measured board safety result.
+This is a schematic/software analysis, not a measured fail-safe result.
 
-| Condition | What this firmware/startup does | What remains unknown for the inverter |
+| Condition | Known from firmware / schematic | Remaining safety uncertainty |
 |---|---|---|
-| MCU reset / boot | Startup sets the stack, copies `.data`, clears `.bss`, then calls `main`. Diagnostics later configures PA5 and PA2 only. No motor timer or gate-control peripheral is initialized. | MCU pins are not driven by this application before `main`; board reset pulls, gate-driver input bias, boot-mode behavior, and whether PWM/header nets are pulled to an inactive state are unknown. |
-| Debugger halt | No debug monitor, watchdog, or shutdown handler is configured. A halt generally leaves peripheral/GPIO state as last programmed. | No independent inhibit or gate-disable response to a halt is established. Future PWM code must not rely on CPU execution to keep the bridge disabled. |
-| Firmware crash / unhandled exception | Vector entries use `Default_Handler`, which loops forever. It does not force any output safe or reset peripherals. | If any control pin had been configured before a fault, its pad/peripheral state may persist. Gate response and independent fault shutdown are unknown. |
-| MCU power loss / brownout | Application does not handle PVD/BOR or coordinate a shutdown. GPIO configuration is lost as MCU power falls. | External driver supply may remain present; gate-enable and PWM receiver bias, level translation, back-powering, and power-sequencing behavior are unknown. |
-| Timer break / hardware fault | No timer, BREAK input, comparator, or fault IRQ is configured in the diagnostics image. | Exact BREAK wiring/polarity, latch behavior, propagation delay, gate-driver shutdown path, and independence from MCU firmware are unknown. BREAK must not be assumed sufficient. |
+| MCU reset and boot ROM | Existing diagnostics configures only PA5 and PA2. IHM schematic shows 10 kOhm components in the six driver-input networks. | Actual fitted bias network, signal idle levels at L6398 pins, board revision applicability, and gate response are unmeasured. |
+| Application startup before GPIO init | PWM and gate-driver pins are not touched by this diagnostic. | MCU pins are not driven by the application before `main`; external bias and inverter behavior are not physically proven. |
+| Debugger halt | No motor timer or driver control is configured in this image. A future halt may leave timer/GPIO state as last programmed. | No independent hardware inhibit is identified. |
+| Firmware crash / unhandled exception | Startup `Default_Handler` loops; it does not force peripheral outputs safe. | Any future enabled timer state may persist. Fault shutdown and gate response are not established. |
+| Watchdog reset / MCU brownout | No watchdog-based hardware shutdown or reset sequencing is configured by diagnostics. | Reset GPIO behavior, bias path and behavior while inverter logic remains powered are not measured. |
+| MCU power loss while inverter logic remains powered | The schematic's input-bias resistors may pull PWM inputs to a default state if fitted and connected as drawn. | This is not a dedicated inhibit; grounding/common-reference and partial-power behavior remain unverified. No independent gate-disable path is evident. |
+| Inverter logic supply removed while MCU powered | Not exercised. | Back-powering through signal pins, absolute-maximum exposure, and driver response are unknown. |
 
-**Conclusion:** the current image does not generate motor PWM or explicitly
-enable the gate driver, but it does not establish a safe disabled hardware
-state. No independent gate-disable path has been identified from evidence
-available here. G1 remains **HOLD**.
+**Safety conclusion:** The current diagnostics image does not configure motor
+PWM, timer BREAK, current/voltage ADCs, Hall inputs, or gate-driver signals.
+This supports the software claim that the image itself does not intentionally
+generate motor PWM; it does **not** prove the inverter is electrically safe
+under reset, debugger halt, firmware failure, or partial power. No independent
+gate-disable path is identified in the reviewed IHM schematic. G1 remains
+**HOLD**.
 
-## Safe initialization change proposal (not implemented)
+## Safe initialization and next test
 
-Do not add inverter GPIO writes until the exact board schematic and connector
-mapping, signal polarity, voltage domain, and reset bias are reviewed. Once
-those are established, the first target-specific initialization should:
+No firmware pin-initialization changes are proposed until the board revision
+and physical configuration are verified. The next safe activity is a
+**written, qualified, logic-only verification procedure** with the motor DC
+bus disconnected and stored energy discharged. Before any such test, identify
+the exact installed-board revision and solder-bridge/jumper configuration,
+verify the input-bias path and MCU-side break wiring against the actual board,
+and have a qualified reviewer approve the measurement method and instruments.
+Do not probe or change hardware under power without that approval. Keep the
+Jesverty supply disconnected, do not flash firmware, and do not enable gate
+drivers or PWM.
 
-1. Establish an independently biased hardware inhibit before configuring
-   peripheral alternate functions; keep it asserted throughout boot.
-2. Preload known inactive output levels before changing pin modes, based on
-   the verified input polarity and board schematic.
-3. Keep all advanced-control timer outputs disabled (including main output
-   enable), channels disabled, and timer outputs in verified inactive idle
-   states. Do not start a timer as part of diagnostics.
-4. Configure and latch the verified hardware fault/BREAK path before any
-   future PWM work; prove its effect at the gate-driver inputs independently
-   of CPU software. This is supplemental to, not a replacement for, the
-   independent hardware inhibit.
-5. On fault, reset, watchdog event, or loss of valid control, assert the
-   hardware inhibit and latch a non-recovering fault. Re-enable must require
-   a separately reviewed state transition and deliberate operator action.
-6. Add software tests for state transitions and “outputs remain inhibited”
-   decisions only after the hardware abstraction and signal meanings are
-   specified. Unit tests cannot verify electrical polarity or fail-safe
-   behavior.
+Proposed sequence, not executed or independently authorized:
 
-No firmware initialization change is safe to implement while the signal
-mapping and reset bias remain unknown.
+1. With all supplies disconnected and stored energy discharged, document the
+   installed board markings and compare the visible assembly options against
+   the applicable schematic. Do not move jumpers or solder bridges.
+2. Only under an approved written procedure, perform unpowered continuity
+   checks from the identified Morpho contacts to the documented signal nets.
+   Stop if the board does not match the schematic or any route is ambiguous.
+3. If the qualified reviewer approves a logic-only check, use the existing
+   diagnostic image with the Nucleo powered only by its approved USB/ST-LINK
+   arrangement, motor and Hall harness disconnected, and inverter DC bus
+   disconnected. Observe only the already-used diagnostic outputs (PA5 LED
+   and PA2 UART); do not infer gate-driver safety from this check.
+4. Do not proceed to powered inverter or gate-input testing until an
+   independent hardware inhibit and its safe procedure have been established
+   and separately approved.
 
-## Firmware boundary
+After review, target-specific initialization may only be considered if a
+verified independent hardware inhibit exists. Preload known inactive output
+levels before changing pin modes; keep timer channels and MOE disabled; and
+configure any verified fault/BREAK path before future PWM work. Host tests can
+check software invariants but cannot validate electrical fail-safe behavior.
 
-`firmware/target/stm32g474re/diagnostics/` is target-specific and does not
-link the portable C++ motor-control library. It only configures the candidate
-PA5 LED and PA2 UART TX identified above. It does not configure Hall inputs,
-gate-driver controls, motor PWM, ADC, or fault inputs.
+## Diagnostics image record
 
-Because gate-off behavior through reset, debugger halt, and firmware failure
-has not been verified, this image is build-only and **not cleared to flash**.
-The firmware cannot satisfy the G1 checklist's explicit gate-off verification
-until the correct hardware signals and safe reset states are established.
+The existing target-specific diagnostics firmware at
+`firmware/target/stm32g474re/diagnostics/` uses PA5 for heartbeat and PA2 for
+USART2 TX. It does not configure Hall, ADC, gate-driver, timer, or motor PWM
+pins, and remains separate from the portable C++ motor-control library.
 
-## Open verification items
+Prior approved test record (2026-11-27): diagnostics ELF built (1,636 bytes
+text, no undefined symbols), was flashed with user approval, UART heartbeat
+was observed at 115200 baud, and ST-LINK ODR samples showed PA5 toggling. The
+LED was not visually inspected; PA5-to-LD2 mapping on the stacked assembly
+and gate-off behavior remain unverified. No motor power was applied during
+that test. This historical record is not authorization to flash again.
 
-- Record the MCU package marking and obtain the official schematic/manual
-  matching the user-reported IHM08M1 MB1191-C01 / Rev C board.
-- Obtain/review the exact NUCLEO-G474RE MB1367-G474RE-D01 schematic and the
-  IHM08M1 schematic/revision, including shield-header routing and voltage
-  domains.
-- Verify whether PA5 and PA2 are unused by the stacked IHM08M1 assembly.
-- Identify every high/low PWM timer output and its receiver, then verify the
-  gate-driver disable path, polarity, reset bias, and behavior on reset,
-  debugger halt, crash, and MCU power loss.
-- Identify the hardware fault/BREAK wiring and independently verified
-  shutdown path; do not rely on a software timer BREAK configuration alone.
-- Identify current-sense ADCs and DC-link voltage sensing from the exact board
-  revision; keep all motor PWM disabled.
-- Verify J3 pin 1 orientation, motor Hall wire order, Hall supply voltage,
-  output levels, and pull-ups before defining Hall GPIOs.
-- Complete the unpowered G0 checks and the G1 logic-only checks in
-  `safety_checklist.md`. Record measurements; do not infer checklist passes
-  from photographs.
-- Verify jumper identities and positions, especially J9, before any future
-  power connection. This software work did not inspect or change jumpers.
+## Open blockers
 
-## Diagnostics image test record — 2026-11-27
-
-- Target identified by OpenOCD as STM32G47/G48xx, IDCODE `0x20036469`;
-  ST-LINK V3 reported target voltage approximately 3.285 V.
-- Built `stm32g474re_diagnostics.elf` (ARM ELF, 1,636 bytes text, no undefined
-  symbols) using the local GNU Arm toolchain.
-- With user approval, programmed the image using OpenOCD. Flash verification
-  reported `Verified OK`; target was reset afterward.
-- UART on `/dev/cu.usbmodem112403` at 115200 baud produced repeated
-  `Heartbeat #` messages (observed counts #12 through #37). The startup banner
-  was not captured because serial monitoring began after the image had
-  started.
-- ST-LINK reads of GPIOA ODR returned both `0x00000000` and `0x00000020` in
-  successive samples, consistent with PA5 toggling. The LED was not visually
-  inspected, and the PA5-to-LD2 mapping remains unverified for the stacked
-  board.
-- No motor PWM, Hall input, or gate-driver control was configured by the
-  image. Jumper positions were not changed. The Jesverty supply was to remain
-  disconnected; no motor power was applied as part of this firmware test.
-- This test does **not** establish gate-driver-off behavior on reset, debugger
-  halt, or firmware failure. G1 remains **HOLD** pending gate-disable mapping
-  and independent verification, board schematics, and completion of the
-  hardware checks above.
+- Obtain ST confirmation or a matching revision drawing that explicitly ties
+  IHM schematic version 3 to MB1191-C01 Rev C.
+- Inspect the installed board marking, fitted solder bridges, JP3, and all
+  relevant board options without changing them.
+- Verify L6398 input bias/idle behavior and establish an independent
+  gate-disable path; none is shown as a dedicated shutdown input/net in the
+  reviewed schematic.
+- Resolve the alternate Phase U low-side route and all `BKIN`/`TIM1_ETR`
+  connector/assembly options for STM32G474RE.
+- Confirm DB42S03 Hall supply and output electrical specifications against
+  motor-specific manufacturer documentation; verify harness pinout.
+- Determine ADC channels/scaling and validate analog ranges only under an
+  approved safe procedure.
+- Keep all jumpers unchanged; in particular, actual J9 position remains
+  unverified. UM1996 warns that J9 must be open before applying J1 power and
+  that >12 V with J9 closed risks Nucleo damage.
+- Complete G0/G1 evidence in [safety_checklist.md](safety_checklist.md).

@@ -9,34 +9,63 @@ test is requested or permitted by this checklist.
 
 ## A. Source documents and exact hardware
 
-- [ ] Obtain the official NUCLEO-G474RE MB1367-G474RE-D01 schematic/revision
-      and current user manual.
+- [x] Obtain and inspect the official NUCLEO-G474RE
+      MB1367-G474RE-D01 schematic. It identifies MB1367, G474RE, Revision D
+      01, dated 26-Sep-2025.
 - [x] Record user-reported X-NUCLEO-IHM08M1 identifier MB1191-C01 / Rev C
       (reported as current production revision; physical marking not
       independently reviewed here).
-- [ ] Obtain the official schematic and UM1996 documentation matching
-      MB1191-C01 / Rev C.
+- [x] Obtain and inspect the official X-NUCLEO-IHM08M1 version 3 schematic
+      and UM1996 Rev 4.
+- [ ] Establish that schematic version 3 applies to the installed
+      MB1191-C01 / Rev C; the schematic does not identify this board revision.
 - [ ] Confirm STM32G474RE package/ordering code from a reliable board record.
-- [ ] Record document IDs, revisions, page numbers, and schematic net names in
-      `firmware_pin_mapping.md`.
-- [ ] Trace shield/morpho header pins end-to-end from MCU pad to inverter net;
-      do not infer mappings from another Nucleo model or example project.
+- [x] Record inspected document IDs, revisions, pages, and schematic net
+      names in `firmware_pin_mapping.md` and `references.md`.
+- [x] Trace the schematic routes for phase PWM, Hall, CPOUT, current, bus
+      voltage, and temperature signals through the Morpho contacts.
+- [ ] Verify those routes against the installed boards, connector continuity,
+      fitted solder bridges, and jumper state; do not infer from a compatible
+      board or example project.
+
+### M3 schematic review outcome
+
+- The six phase-control schematic routes are documented in
+  `firmware_pin_mapping.md`. The U-low-side alternative on CN10-26 and the
+  selected board option remain unresolved; do not configure that alternative.
+- Hall H1/H2/H3 are assigned to PA15/PB3/PB10 through CN7-17/CN10-31/CN10-25.
+  The IHM08M1 provides a +5 V Hall supply; DB42S03 sensor compatibility and
+  installed JP3 state are not verified.
+- Current feedback is traced to PA0/PC1/PC0; bus voltage to PA1; temperature
+  to PC2. ADC channel configuration, scaling, and actual board readings remain
+  pending.
+- CPOUT is an active-low overcurrent feedback signal per UM1996 Table 7.
+  BKIN routes and TIM1_ETR labeling require resolution for the G474 target;
+  neither is evidence of an independent gate-disable path.
+- The reviewed L6398 schematic shows no separate shutdown/enable input.
+  Schematic input-bias resistors do not establish measured fail-safe behavior.
+- No independent gate-disable path was identified. G1 remains **HOLD**.
 
 ## B. Complete pin and logic-level map
 
-- [ ] Record each phase's high-side and low-side PWM MCU pad, timer/channel,
-      alternate function, Nucleo header contact, IHM08M1 connector/contact,
-      receiver net, polarity, and inactive level.
+- [x] Record schematic assignments for each phase's high-side and low-side PWM
+      MCU pad, timer/channel, alternate function, Nucleo header contact,
+      IHM08M1 connector/contact, receiver net, and documented polarity.
+      Board-level inactive levels remain unverified.
 - [ ] Record gate-enable/shutdown and any hardware inhibit path, including
       driver pin, asserted polarity, external pull-up/down, and behavior if the
       MCU is unpowered.
-- [ ] Record driver fault outputs and timer BREAK/comparator paths, including
-      active level, filtering, latching, propagation path, and reset behavior.
-- [ ] Record Hall H1/H2/H3 contacts, MCU pads, logic voltage, pull-ups, idle
-      levels, and whether Hall power is sourced by the inverter.
-- [ ] Record current-sense shunt amplifier nets, ADC channels, analog range,
-      offset, and protection behavior.
-- [ ] Record DC-link divider net, ADC channel, scale, and allowed range.
+- [x] Record schematic fault outputs and timer BREAK/comparator contacts.
+      Exact selected G474 route, filtering/latching, and physical response
+      remain unresolved.
+- [x] Record schematic Hall contacts/MCU pads and identify the documented +5 V
+      sensor supply. Logic levels, pull-ups, idle levels and DB42S03
+      compatibility remain unverified.
+- [x] Record current-sense shunt amplifier nets and candidate ADC pads.
+      ADC channels, analog range, offset, and protection behavior remain
+      unverified.
+- [x] Record DC-link divider net and candidate ADC pad. ADC channel,
+      calibration, and allowed operating range remain unverified.
 - [ ] Check every signal against STM32 absolute maximum and injection-current
       limits and any level-shifter or series-resistor network.
 

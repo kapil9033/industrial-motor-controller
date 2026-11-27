@@ -28,7 +28,9 @@ cmake --build build/stm32g474re-diagnostics --parallel
 ```
 
 ## TODO
-- [ ] Choose STM32G474 target and review schematic/pin mapping.
+- [ ] Verify the installed IHM08M1 revision against the reviewed schematic,
+      resolve board options and fault routing, and complete physical pin-map
+      verification before any inverter initialization.
 - [ ] Create STM32CubeMX project in `firmware/target/stm32g474/` (keep generated licenses).
 - [ ] Implement independent PWM disable and gate-fault handling.
 - [ ] Map ADC shunts, encoder/Hall and bus voltage with calibration.
