@@ -26,6 +26,18 @@ endif()
 add_executable(motor_demo simulation/src/motor_demo.cpp)
 target_link_libraries(motor_demo PRIVATE motor_control)
 
+find_program(ARM_NONE_EABI_GCC arm-none-eabi-gcc)
+if(ARM_NONE_EABI_GCC)
+    add_custom_target(nucleo-g474re-blink
+        COMMAND cmake -S ${CMAKE_CURRENT_SOURCE_DIR}/firmware/blink_test
+                      -B ${CMAKE_BINARY_DIR}/nucleo-g474re-blink
+                      -DCMAKE_BUILD_TYPE=Release
+        COMMAND cmake --build ${CMAKE_BINARY_DIR}/nucleo-g474re-blink --parallel
+        COMMENT "Building NUCLEO-G474RE LED blink firmware"
+        VERBATIM
+    )
+endif()
+
 if(BUILD_TESTING)
     enable_testing()
     add_executable(motor_tests tests/test_control.cpp)
