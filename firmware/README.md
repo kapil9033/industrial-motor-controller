@@ -2,7 +2,30 @@
 
 `motor_control/` contains portable host-tested control code. `application/` contains the drive state machine and fault manager. `include/platform_interfaces.hpp` declares hardware interfaces.
 
-**There is no bootable MCU firmware here yet.** STM32 startup files, linker scripts, clocks, peripheral drivers and BSP are board-specific and must be generated/reviewed separately. Do not use host `motor_demo` to control physical hardware.
+**No production or motor-control MCU firmware is implemented here.** A minimal
+diagnostics-only image is prepared below, but it is not cleared to flash.
+Production STM32 startup, clocks, peripheral drivers and BSP remain
+board-specific and must be generated/reviewed separately. Do not use host
+`motor_demo` to control physical hardware.
+
+## STM32G474RE diagnostics preparation
+
+`target/stm32g474re/diagnostics/` contains a separate, bare-metal build target
+for LED heartbeat and UART diagnostics. It does not configure motor PWM, Hall
+inputs, gate-driver controls, or the portable C++ motor-control library.
+
+The image is **build-only and not cleared to flash**: the exact stacked-board
+pin mapping and hardware gate-off behavior are not verified. See
+[`hardware/prototypes/v0_1/firmware_pin_mapping.md`](../hardware/prototypes/v0_1/firmware_pin_mapping.md)
+and the board-specific warning in that target's README.
+
+Build without connecting to or programming the target:
+
+```sh
+cmake -S firmware/target/stm32g474re/diagnostics \
+  -B build/stm32g474re-diagnostics
+cmake --build build/stm32g474re-diagnostics --parallel
+```
 
 ## TODO
 - [ ] Choose STM32G474 target and review schematic/pin mapping.
