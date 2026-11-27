@@ -1,29 +1,31 @@
-# STM32G474RE diagnostics image
+# STM32G474RE USB-only diagnostic firmware V0.2
 
-This standalone bare-metal target is separate from the portable C++ motor
-control library. It configures only the candidate Nucleo LED (PA5) and USART2
-TX (PA2). It does not configure Hall inputs, gate-driver controls, timers,
-motor PWM outputs, ADCs, or inverter faults.
+This is a minimal bare-metal target for **NUCLEO-G474RE MB1367-G474RE-D01** with the X-NUCLEO-IHM08M1 shield stacked. It is separate from the portable C++ motor-control library.
 
-The candidate PA5/PA2 assignments come from the earlier blink-test source.
-The hardware inventory records that test as occurring before the inverter was
-stacked. Neither pin assignment has been verified against the exact Nucleo
-revision and X-NUCLEO-IHM08M1 schematic together. See
-`hardware/prototypes/v0_1/firmware_pin_mapping.md`.
+**Scope:** PA5 is configured as a candidate LED output; PA2 as USART2_TX AF7. No Hall GPIO, ADC, motor timer/PWM, or gate-driver enable/disable pin is configured. See [pin mapping and hardware test log](../../../../hardware/prototypes/v0_1/firmware_pin_mapping.md) for the evidence level of these assignments.
 
-**Build-only status: NOT CLEARED TO FLASH OR ENERGIZE.** This image does not
-assert a verified gate-disable signal and cannot prove that the inverter is
-disabled on reset, debugger halt, or firmware failure. It is not authorization
-to connect external motor power. Do not flash until the unresolved pin mapping
-and G1 checks in the hardware safety checklist are independently verified.
+## Actual hardware test (2026-11-27)
 
-Build without touching the target:
+With explicit operator approval, a diagnostic ELF was flashed using OpenOCD. The programmer reported `Verified OK`, reset succeeded, and the target was running. UART output at 115200 baud repeatedly displayed `Heartbeat #` (observed counts 12–37); the boot banner was not captured because monitoring started late. GPIOA ODR bit 5 toggled in SWD samples; the physical LED and pin-to-LED mapping were not visually verified. The Jesverty motor supply was disconnected. These observations are recorded in the pin-mapping document.
+
+**Disposition: USB-only diagnostics observed; G1 is still HOLD.** Successful programming and UART output do not establish motor-drive disable during reset, debugger halt, watchdog failure, or software faults. Do **not** connect the Jesverty supply to J1 or attempt motor movement based on this result.
+
+## Build (host machine, no hardware interaction)
 
 ```sh
-cmake -S firmware/target/stm32g474re/diagnostics \
-  -B build/stm32g474re-diagnostics
+cmake -S firmware/target/stm32g474re/diagnostics -B build/stm32g474re-diagnostics
 cmake --build build/stm32g474re-diagnostics --parallel
 ```
 
-UART settings are 115200 baud, 8-N-1, assuming the reset-default 16 MHz HSI
-clock. This image does not change the system clock.
+The existing code uses reset-default 16 MHz HSI and USART2 baud-rate register value 139 for approximately 115200 baud. It is a diagnostic example, **not a general-purpose STM32 hardware abstraction layer or safe power-stage firmware**.
+
+## Remaining tasks (do not assume schematics are validated)
+
+- [ ] Resolve the exact STM32 pin routes with D01 Nucleo and IHM08M1 schematics, including signal conflicts on PA5/PA2.
+- [ ] Determine the L6398 gate-driver input, shutdown and fault paths, physical pull states and power-domain behavior.
+- [ ] Verify shutdown at reset, debugger halt, broken firmware and loss of USB, using appropriate instruments; no motor power during initial review.
+- [ ] Confirm J9 OPEN, all J1/J3/J16 connections, USB power jumpers and Hall voltage domain by direct inspection/measurement.
+- [ ] Record the operator's measurements in the hardware gate log; keep G1 on HOLD until accepted.
+- [ ] Only after safety review, introduce read-only Hall diagnostics behind a verified pin assignment and voltage-domain boundary.
+
+See [Codex task V0.3](../../../../hardware/prototypes/v0_1/CODEX_NEXT_TASK.md) for a concrete read-only source inspection and change plan.
