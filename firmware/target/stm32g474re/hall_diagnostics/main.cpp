@@ -1,5 +1,6 @@
 #include "communication/hall_telemetry.hpp"
 #include "motor_control/hall_decoder.hpp"
+#include "motor_control/profiles/db42s03_hall_profile.hpp"
 
 #include <cstdint>
 
@@ -41,8 +42,9 @@ extern "C" {
 
 namespace {
 
-constexpr mc::HallDecoder::Sequence kUnconfiguredHallSequence{};
-mc::HallDecoder hall_decoder{kUnconfiguredHallSequence};
+mc::HallDecoder hall_decoder{
+    mc::profiles::DB42S03HallProfile::observed_sequence
+};
 communication::HallTelemetryQueue hall_telemetry;
 
 const volatile std::uint32_t hall_gpio_activation_gate =
@@ -134,19 +136,6 @@ void uart_init()
     USART2_CR1 = USART_CR1_TE | USART_CR1_UE;
 }
 
-void write_raw_hall_sample(std::uint8_t raw_state, bool mapping_valid)
-{
-    uart_write("HALL H1=");
-    uart_write_u32(raw_state & 1U);
-    uart_write(" H2=");
-    uart_write_u32((raw_state >> 1U) & 1U);
-    uart_write(" H3=");
-    uart_write_u32((raw_state >> 2U) & 1U);
-    uart_write(" code=");
-    uart_write_u32(raw_state);
-    uart_write(mapping_valid ? " map=configured\r\n" : " map=UNCONFIGURED\r\n");
-}
-
 void hall_sample_task()
 {
     const std::uint8_t raw_state = stm32g474re_hall_gpio_read_raw();
@@ -155,12 +144,8 @@ void hall_sample_task()
     }
     previous_raw_state = raw_state;
 
-    const bool mapping_valid = hall_decoder.mapping_valid();
-    write_raw_hall_sample(raw_state, mapping_valid);
-    if (mapping_valid) {
-        hall_decoder.update(raw_state);
-        (void)hall_telemetry.try_publish(hall_decoder.snapshot());
-    }
+    (void)hall_decoder.update(raw_state);
+    (void)hall_telemetry.try_publish(hall_decoder.snapshot());
 }
 
 void hall_telemetry_task()
@@ -184,11 +169,11 @@ int main()
     uart_write("\r\nFirmware V0.2 Hall diagnostics\r\n");
     uart_write("LED heartbeat: PA5; USART2 TX: PA2, 115200 8N1\r\n");
     uart_write("No PWM or gate-driver controls are configured.\r\n");
-    uart_write("Hall GPIO activation requires electrical approval.\r\n");
+    uart_write("Hall logical forward follows the recorded hand-rotation order.\r\n");
 
     if (hall_gpio_activation_gate != 0U) {
         stm32g474re_hall_gpio_init_after_electrical_verification();
-        uart_write("Hall inputs active; rotate only under approved procedure.\r\n");
+        uart_write("Hall inputs active; logical direction is not CW/CCW.\r\n");
     } else {
         uart_write("Hall GPIO inactive; electrical verification is pending.\r\n");
     }

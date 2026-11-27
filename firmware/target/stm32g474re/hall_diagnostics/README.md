@@ -9,13 +9,24 @@ or read PA15/PB3/PB10. The optional code path initializes those inputs only
 when the option is explicitly enabled; do not enable it until electrical
 approval. No Hall measurements or rotation are authorized by this target.
 
-The source contains an all-zero, invalid Hall sequence sentinel, not a
-motor-specific example. Once electrical approval is granted and actual Hall
-states are recorded, a verified direction sequence can be configured. Until
-then, the enabled path reports raw H1/H2/H3 bits over USART2 when the sampled
-state changes, marked `map=UNCONFIGURED`; it does not claim a decoded
-direction. The decoder and bounded telemetry queue are linked for the future
-configured mapping.
+The DB42S03 profile uses the user-observed hand-rotation order
+`6 -> 2 -> 3 -> 1 -> 5 -> 4` in
+`motor_control/profiles/db42s03_hall_profile.hpp`. This sequence is evidence
+from the user's test, not manufacturer data. Its `forward` label means only
+the recorded test order; it does not imply clockwise or counterclockwise
+rotation. Reverse is the opposite order.
+
+When Hall GPIO is enabled, USART2 reports each changed raw state and the
+decoder result, for example:
+
+```text
+HALL H1=0 H2=1 H3=1 code=6 valid=1 transition_count=0 direction=unknown errors=0
+HALL H1=0 H2=1 H3=0 code=2 valid=1 transition_count=1 direction=forward errors=0
+```
+
+`transition_count` counts legal adjacent state changes in either direction.
+Invalid states (`000` / `111`) and skipped transitions increment `errors`.
+PWM, commutation, and gate-driver controls remain unconfigured.
 
 ## Build
 
@@ -36,10 +47,10 @@ build directory:
 
 ```sh
 cmake -S firmware/target/stm32g474re/hall_diagnostics \
-  -B build/stm32g474re-hall-diagnostics-on \
+  -B build/stm32g474re-m9-hall-on \
   -DM8_ENABLE_HALL_GPIO=ON
-cmake --build build/stm32g474re-hall-diagnostics-on --parallel
-arm-none-eabi-size build/stm32g474re-hall-diagnostics-on/stm32g474re_hall_diagnostics.elf
+cmake --build build/stm32g474re-m9-hall-on --parallel
+arm-none-eabi-size build/stm32g474re-m9-hall-on/stm32g474re_hall_diagnostics.elf
 ```
 
 Both images are build-only. The OFF image keeps Hall GPIO inactive. The ON
@@ -53,7 +64,7 @@ separate flash approval**:
 
 ```sh
 openocd -f interface/stlink.cfg -f target/stm32g4x.cfg \
-  -c "program build/stm32g474re-hall-diagnostics-on/stm32g474re_hall_diagnostics.elf verify reset exit"
+  -c "program build/stm32g474re-m9-hall-on/stm32g474re_hall_diagnostics.elf verify reset exit"
 ```
 
 Example serial command for the currently enumerated macOS device; reconfirm
@@ -63,5 +74,7 @@ the device name before use:
 screen /dev/cu.usbmodem112403 115200
 ```
 
-Do not flash the Hall-enabled build until electrical compatibility and the
-test procedure are approved. Keep Jesverty disconnected and G1 HOLD.
+After separate flash approval, capture the USART2 output at 115200 baud while
+slowly rotating the unpowered motor by hand. Compare the observed order with
+the configured profile; do not treat logical forward/reverse as mechanical
+clockwise/counterclockwise. Keep Jesverty disconnected and G1 HOLD.

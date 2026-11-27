@@ -118,6 +118,37 @@ marked `map=UNCONFIGURED`; this records the observed order only and does not
 establish commutation phase alignment or a configured motor direction. PWM,
 commutation, and gate-driver controls remained unconfigured.
 
+### M9 user-observed sequence and decoder profile
+
+The user supplied the USB-only UART order `6 -> 2 -> 3 -> 1 -> 5 -> 4 -> 6`
+as the sequence observed during the manual rotation direction used in that
+test. It is recorded as **USER_OBSERVED**, not manufacturer-verified. H1 is
+bit 0, H2 bit 1, and H3 bit 2. This cycle is rotationally equivalent to the
+M8.8 captured order above; neither order identifies mechanical clockwise or
+counterclockwise rotation.
+
+The DB42S03-specific profile
+`firmware/motor_control/include/motor_control/profiles/db42s03_hall_profile.hpp`
+uses `{6, 2, 3, 1, 5, 4}` as logical forward, meaning only the direction
+matching the recorded manual test order. Its reverse means the opposite order.
+The profile is used by the Hall diagnostics target, not generic STM32 GPIO
+code. The profile does not configure commutation or phase alignment.
+
+### M9 USB-only UART validation
+
+Arm GNU Toolchain 15.2.Rel1 built the Hall-ON image. Both host CTest
+targets and all five Python motion-model tests passed. After approval,
+OpenOCD reported `Verified OK` and reset the target.
+
+The UART capture recorded heartbeats #4 through #24. Removing heartbeat
+text recovered 79 Hall frames, including two split by heartbeat output.
+All recovered frames reported zero decoder errors. Transition counts rose
+from 1 to 269, with 38 gaps between reported counts. All 40 pairs with a
+one-count increment matched the configured sequence and reported direction.
+One frame reported reverse at count 138. Sustained reverse reporting
+during a deliberate shaft reversal and complete UART delivery remain open.
+G1 remains HOLD.
+
 ### IHM08M1 Hall conditioning
 
 The inspected version 3 schematic shows J3 as a five-contact interface

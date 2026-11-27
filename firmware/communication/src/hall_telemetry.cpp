@@ -91,7 +91,13 @@ std::size_t format_hall_telemetry(
     destination[0] = '\0';
     TextWriter writer(destination, capacity);
 
-    if (!writer.append("HALL state=") ||
+    if (!writer.append("HALL H1=") ||
+        !writer.append_char((snapshot.state & 1U) != 0U ? '1' : '0') ||
+        !writer.append(" H2=") ||
+        !writer.append_char((snapshot.state & 2U) != 0U ? '1' : '0') ||
+        !writer.append(" H3=") ||
+        !writer.append_char((snapshot.state & 4U) != 0U ? '1' : '0') ||
+        !writer.append(" code=") ||
         !writer.append_u32(snapshot.state) ||
         !writer.append(" valid=") ||
         !writer.append_char(snapshot.valid ? '1' : '0') ||
