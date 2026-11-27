@@ -1,13 +1,13 @@
-# M6 — Hall interface validation and integration build
+# M8.8 — Hall interface validation and live UART capture
 
-**Status: PREPARATION ONLY — no electrical measurements taken or authorized.**
-G1 remains **HOLD**. The Jesverty supply remains disconnected. This document
-does not authorize powering the inverter, connecting the Hall harness,
-changing hardware, flashing firmware, or enabling PWM/gate control.
+**Status: USB-only Hall diagnostics captured; voltage readings are user-reported
+and were not independently measured in this workspace.** G1 remains **HOLD**.
+The Jesverty supply remains disconnected. This document does not authorize
+powering the inverter, changing hardware, flashing firmware, or enabling
+PWM/gate control.
 
-The Hall harness was previously reported connected to IHM08M1 J3. Its present
-physical state has not been rechecked; treat it as **possibly connected**.
-Do not presume it is disconnected, unplug it, or disturb its routing.
+The user confirms the Nanotec Hall connector is connected to IHM08M1 J3.
+Do not disconnect it, unplug it, or disturb its routing.
 
 ## Hardware identity and schematic applicability
 
@@ -29,10 +29,68 @@ colors as red `+5V`, blue `H1`, white `H2`, green `H3`, and black `GND`.
 This verifies the documented nominal harness pin functions; it does **not**
 specify the Hall IC output topology (push-pull/open-collector), output
 high/low limits, permitted sensor-supply range, current, or output leakage.
-Therefore direct electrical compatibility with either a 3.3 V STM32 input or
-the IHM08M1 Hall interface is **not established**. Do not infer sensor
-electrical characteristics from the +5 V wire label or from DB42S02
-documentation.
+Manufacturer-specified electrical compatibility with the IHM08M1/STM32
+interface remains undocumented. The measured M8.8 behavior on the installed
+setup is recorded below; do not generalize it to untested conditions or infer
+sensor electrical ratings from the +5 V wire label or DB42S02 documentation.
+
+### M8.8 user-reported measurements
+
+On 2026-11-27, the user reported that the Hall connector is connected to J3,
+the Jesverty supply is disconnected, and J3 +5V-to-GND measured 5.0 V with
+USB-only power. The user also reports that the H1/PA15, H2/PB3, and H3/PB10
+signals change while manually rotating the shaft. Initial MCU-side readings
+were reported as H1=3.3 V, H2=0.5 V, and H3=0.5 V. These are **USER_MEASURED**
+results, not independently observed here. The rotor position and whether
+each reported value represents a stable HIGH or LOW were not specified.
+
+The initial readings did not include an H3 HIGH voltage, so PB10 compatibility
+was initially unverified. With MCU VDD at 3.3 V, PB10's normal operating input
+must remain within VSS-0.3 V to VDD+0.3 V (nominally -0.3 V to 3.6 V); the
+4.0 V absolute maximum is not an operating target. The follow-up measurement
+below records the requested H3 HIGH at the MCU-side signal path. Do not probe
+the MCU package; if a connector/test point cannot be safely accessed, use an
+appropriate breakout instead.
+
+Follow-up measurement supplied by the user: H3 measured **3.3 V HIGH** at the
+MCU-side path `J3 Z+ -> Hall conditioning -> CN10-25 -> PB10`, with MCU VDD
+reported as **3.3 V**, while rotating through H3 HIGH. This is
+**USER_MEASURED**, not independently observed in this workspace. The reported
+level is within PB10's nominal 3.6 V operating ceiling for that measured
+condition. The meter model and measurement uncertainty were not supplied;
+this is not a guarantee about untested power sequences or conditions.
+
+### M8.8 live UART capture
+
+After separate user approval, the Hall-ON diagnostics image was built with
+Arm GNU Toolchain 15.2.Rel1, flashed with OpenOCD, and reported `Verified OK`.
+The 30-second USART2 capture ran at 115200 8-N-1 while the user slowly rotated
+the motor shaft; the Jesverty supply remained disconnected. The first captured
+heartbeat was `#3` because UART monitoring attached after reset. Heartbeats
+continued through `#9`.
+
+Observed repeating raw code order (H1=bit 0, H2=bit 1, H3=bit 2):
+
+```text
+3 -> 1 -> 5 -> 4 -> 6 -> 2 -> 3
+```
+
+One captured cycle, including the UART bit labels:
+
+```text
+HALL H1=1 H2=1 H3=0 code=3 map=UNCONFIGURED
+HALL H1=1 H2=0 H3=0 code=1 map=UNCONFIGURED
+HALL H1=1 H2=0 H3=1 code=5 map=UNCONFIGURED
+HALL H1=0 H2=0 H3=1 code=4 map=UNCONFIGURED
+HALL H1=0 H2=1 H3=1 code=6 map=UNCONFIGURED
+HALL H1=0 H2=1 H3=0 code=2 map=UNCONFIGURED
+```
+
+All six valid Hall codes (001, 010, 011, 100, 101, 110) appeared. No invalid
+`000` or `111` state was observed in this capture. The raw UART lines were
+marked `map=UNCONFIGURED`; this records the observed order only and does not
+establish commutation phase alignment or a configured motor direction. PWM,
+commutation, and gate-driver controls remained unconfigured.
 
 ### IHM08M1 Hall conditioning
 
