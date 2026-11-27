@@ -40,12 +40,12 @@ the meter setup are approved.
 | Board IDs | Photograph board silkscreen/labels for MB1367-G474RE-D01 and MB1191-C01 Rev C without moving stack or cables | User-confirmed identity only; no M7 observation | UNKNOWN | — |
 | J9 | Positively identify J9 from exact-board marking; record installed/open/closed state and photo. Do not move it. UM1996 warns against J1 input above 12 V with J9 closed. | Not observed for M7 | UNKNOWN | — |
 | JP3 | Positively identify JP3 and record installed/open/closed state and photo. Do not move it. It selects Hall/encoder pull-ups in the documented IHM circuit. | Not observed for M7 | UNKNOWN | — |
-| J1 polarity and termination | With all sources disconnected, identify PCB `+VIN` and `GND` markings; document whether wires/clips are present, insulation, exposed conductor, strain relief, and any evidence of polarity. Do not tighten, replace, disconnect, or electrically verify without separate approval. | Historical photo shows clips at J1; current state unknown | UNKNOWN | — |
+| J1 cabling | Verify cable terminations, insulation, strain relief, PCB `+VIN`/`GND` correspondence and polarity. No adjustment or electrical check without separate approval. | User reports cabling issue resolved. Photos were reviewed externally but are not available in this workspace; no photographic verification is claimed. | USER_REPORTED_RESOLVED; physical/electrical verification pending | 2026-11-27 |
 | J3 physical orientation | Record connector key, pin-1 indicator, silkscreen, viewing direction, and schematic-contact mapping. Do not infer orientation from wire colors or plug fit. | Contact sequence in schematic only; physical orientation not verified | UNKNOWN | — |
 | Hall harness as found | Record whether a plug is visibly seated at J3 and cable routing without tugging, unplugging, back-probing, or disturbing it. | Previously reported connected; current state unknown—treat as possibly connected | UNKNOWN | — |
 | Safe meter access | Identify a labelled, exposed test point/contact for J3 +5V and GND that can be contacted without slipping, bridging adjacent contacts, or back-probing an occupied plug. Include a close photo and probe-clearance assessment. | No point validated | UNKNOWN | — |
 | Motor mount / shaft | Record whether motor is mechanically secured and whether shaft/rotor can move freely. Do not turn the shaft for this worksheet. | Not observed for M7 | UNKNOWN | — |
-| Nucleo USB/power selection | Record each relevant MB1367 power-selection jumper/bridge by reference designator and observed position. Confirm the label against the exact MB1367 drawing/manual; do not change it. Include USB connector/source state. | Not observed for M7 | UNKNOWN | — |
+| Nucleo USB/power selection | Record MB1367 JP5 (PWR) source selection and other relevant bridges from exact board documentation; do not change them. Record USB connector/source state. JP6 (IDD) is an IDD measurement link, not the USB source selector. | Not observed for M7 | UNKNOWN | — |
 | Board stack / clearance | Record stack alignment, support on a nonconductive surface, exposed contacts, and whether a probe can contact the named point without contacting neighboring circuitry. Do not reseat boards. | Not observed for M7 | UNKNOWN | — |
 
 ### Observation acceptance
@@ -59,31 +59,70 @@ the meter setup are approved.
 - Any uncertain connector orientation, J9/JP3 identity, J1 polarity, power
   state, or probe access is a stop condition—not permission to guess.
 
+## Concise physical inspection checklist — no changes
+
+Only after separate approval for an unpowered visual inspection, record the
+as-found state; do not move, unplug, tighten, or electrically test anything.
+
+- [ ] Confirm all sources are disconnected and stored-energy handling is
+      covered by the approved procedure.
+- [ ] **J9:** identify from its silkscreen/designator and record whether open
+      or closed. Do not change it.
+- [ ] **JP3:** identify the IHM08M1 jumper and record its as-found state. Do
+      not change it.
+- [ ] **J3:** record connector key/pin-1 mark and viewing direction; compare
+      with schematic contacts 1=H1, 2=H2, 3=H3, 4=+5V, 5=GND.
+- [ ] **Hall harness:** record whether seated and its routing without pulling,
+      unplugging, or back-probing. Treat it as connected if uncertain.
+- [ ] **Nucleo power selection:** record MB1367 JP5 (PWR) position/source
+      selection and relevant solder bridges against the exact MB1367 drawing
+      and UM2505. Record JP6 (IDD) separately; it is not the source selector.
+- [ ] Record J1 cable condition as a physical observation only if directly
+      inspected; the existing `USER_REPORTED_RESOLVED` status is not a pass.
+- [ ] Identify whether J3-4 and J3-5 are safely accessible with the harness
+      as found. If access would require a loose probe between adjacent
+      contacts, back-probing, or disturbing the harness, mark BLOCKED.
+
 ## USB / ST-LINK to Hall-supply path analysis
 
-### Established from the reviewed record
+### Schematic route candidate and selection
 
-1. The IHM08M1 version 3 drawing and UM1996 describe J3-4 as Hall/encoder
-   `+5V`; the recorded signal trace associates it with Nucleo CN7-18,
-   `Encoder/Hall PS voltage`.
-2. The MB1367-G474RE-D01 drawing was previously inspected for board identity
-   and CN7/CN10 connector mapping. The M6 record does not trace the USB/ST-LINK
-   VBUS source through every MB1367 power-selection element to CN7-18.
-3. UM1996's operating arrangement specifies Nucleo JP5 (PWR) at E5V. That
-   instruction is not proof of the installed JP5 position and does not by
-   itself establish the USB-powered path for this setup.
-4. The IHM08M1 J9 warning concerns the relationship between J1 input and the
-   Nucleo; actual J9 state is unknown. No external J1 supply is permitted for
-   this milestone.
+The documented net/contact relationships establish IHM J3-4 as Hall `+5V`
+and its association with Nucleo CN7-18 (`Encoder/Hall PS voltage`). The
+expected USB-powered route to verify against the exact MB1367 schematic and
+UM2505 is:
+
+`CN1 ST-LINK USB VBUS -> U5V (USB-derived 5 V) -> MB1367 JP5 (PWR) source selection -> board 5 V/E5V distribution -> CN7-18 -> IHM J3-4`
+
+This is a **candidate topology**, not a verified end-to-end net trace for the
+installed boards. It is conditional on the actual JP5 source selection and
+any applicable bridges. The exact selector contacts, intervening protection/
+switch components, source limits, reverse-current path, and whether the
+selected board's CN7-18 is driven from USB must be checked on the MB1367
+Rev D01 schematic and UM2505 before power is applied. ST PDF retrieval was
+unavailable during this review; the exact pages could not be rechecked.
+
+Relevant configuration points:
+
+- **MB1367 JP5 (PWR):** Nucleo power-source selection; record its as-found
+  position and match it to the exact MB1367/UM2505 documentation. Do not
+  assume or change its position.
+- **MB1367 JP6 (IDD):** current-measurement link, not the USB-vs-external
+  source selector.
+- **MB1367 JP1 / solder bridges:** record any relevant power-routing options
+  only after identifying them in the exact schematic. Do not infer their
+  function from the reference designator or change them.
+- **IHM08M1 J9:** UM1996 warns that closing J9 with more than 12 V applied at
+  J1 risks Nucleo damage. This does not prove the USB-to-J3 path. State is
+  unknown; do not change it.
+- **IHM08M1 JP3:** Hall pull-up selection, not the J3 +5V source selector.
+  State is unknown; do not change it.
 
 ### Unresolved and safety implications
 
-- The exact installed route from ST-LINK USB VBUS through MB1367 power
-  selection to CN7-18, including required jumper/bridge state, source
-  limits, and reverse-current protection, is **not verified** in the M7
-  evidence. Official ST PDF retrieval failed during this review, and no PDF
-  copy was available in the repository for reinspection. Do not treat the net
-  association above as proof that USB either does or does not power J3.
+- The candidate route is not yet confirmed from source to destination on the
+  exact board revision. Do not treat the net association above as proof that
+  USB either does or does not power J3.
 - Since J3-4 is the documented +5V contact, any verified path that powers
   CN7-18 from USB could also apply supply to an attached Hall sensor. The
   harness may still be connected. Sensor supply limits are unknown, so a
@@ -179,10 +218,10 @@ approved:
 | Board identity | Physical markings/photo; user confirmation is separate evidence | MB1367-G474RE-D01; MB1191-C01 Rev C | User-confirmed; no new physical observation | UNKNOWN for M7 inspection | — |
 | IHM schematic applicability | ST matching revision drawing or written confirmation | Version 3 applicability to MB1191-C01 Rev C established | Not established | UNKNOWN | — |
 | J9 / JP3 state | Approved unpowered visual inspection | Positively identified and recorded, unchanged | Not observed | UNKNOWN | — |
-| J1 polarity/termination | Approved unpowered observation; no adjustment | Markings, polarity evidence, insulation/termination documented | Current state not observed | UNKNOWN | — |
+| J1 cabling | User report, then approved direct observation/electrical verification | Issue resolved and cable safely terminated with correct polarity | User reports resolved; external photos unavailable here; no physical/electrical verification | USER_REPORTED_RESOLVED / verification pending | 2026-11-27 |
 | J3 orientation / harness | Approved visual observation only | Pin 1 and as-found harness state unambiguous | Previously reported connected; current state unknown | UNKNOWN | — |
 | Safe voltage access | Close photo and probe-clearance review | Separate contacts accessible without back-probing/short risk | No access point approved | UNKNOWN / TEST BLOCKED | — |
-| USB-to-CN7-18 path | Exact MB1367 schematic/manual plus observed jumper state | Source, limits, isolation/reverse-current behavior established | Not traced in available M7 evidence | UNKNOWN / TEST BLOCKED | — |
+| USB-to-CN7-18 path | MB1367 Rev D01 schematic, UM2505, and observed JP5/bridge state | U5V-to-CN7-18 path, limits and reverse-current behavior established | Candidate route identified; exact component path not rechecked | UNKNOWN / TEST BLOCKED | — |
 | DB42S03 Hall supply range | Nanotec motor-specific specification | Numeric min/max and supply current known | Not established | UNKNOWN / TEST BLOCKED | — |
 | J3-4 to J3-5 voltage | Approved AM33C test record | Inside documented board/sensor range intersection | Not measured | UNKNOWN / NOT AUTHORIZED | — |
 | G1 independent inhibit | Hardware evidence and reviewed test record | Independent gate-disable path established | Not established | HOLD | — |

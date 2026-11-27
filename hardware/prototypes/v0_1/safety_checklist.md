@@ -8,7 +8,7 @@ This document records engineering evidence. It is not a certification or authori
 
 - [ ] Jesverty unplugged or output disabled; check output voltage is zero before handling terminals.
 - [ ] No batteries connected; DRV8312EVM and second motor isolated from this setup.
-- [ ] Replace J1 alligator clips with mechanically secured, insulated wiring; tighten connector as specified by manufacturer; strain relief present.
+- [ ] Verify the user-reported J1 cabling resolution by direct unpowered inspection; confirm polarity, insulation, secure termination, and strain relief. Do not infer verification from unavailable external photos or alter wiring without separate approval.
 - [ ] Confirm J1 polarity (+VIN, GND) from the actual PCB legend and independent measurement.
 - [ ] Inspect J9 **OPEN**, including correct identification of J9 rather than a neighboring jumper.
 - [ ] Verify IHM08M1 JP1/JP2/JP3/J5/J6 and STM32 board power jumpers against the chosen ST software mode.

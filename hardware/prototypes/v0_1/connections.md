@@ -12,7 +12,7 @@
 | − (black) | J1 marked GND | Photo and zero-power continuity/polarity review |
 | Protective-earth terminal (if present) | NOT automatically connected to J1 GND | Follow supply and system grounding guidance; don't assume earth and DC return are interchangeable |
 
-**Historical photograph:** red/black alligator clips were shown at the J1 screw-terminal area. Their present state is unknown. Do not adjust, disconnect, replace, or energize them as part of M7. Any future power test requires a separate approved procedure, verified polarity, suitable insulated termination, and strain relief.
+**J1 cable status:** the user reports that the cabling issue has been resolved. Photographs were reviewed externally but are unavailable in this workspace; no photo verification is claimed here. Physical condition, termination, and polarity remain pending direct verification. Do not adjust, disconnect, replace, or energize the wiring as part of M7. Any future power test requires separate approval, verified polarity, suitable insulated termination, and strain relief.
 
 Do not use 24 V as an initial default merely because the motor nameplate is 24 V. Voltage, current, thermal and regenerative-energy limits require a reviewed test plan.
 
@@ -53,7 +53,7 @@ For eventual **FOC** the ST manual provides different jumper and capacitor confi
 
 | Test | Expected evidence | Measured / observed | Status |
 |---|---|---|---|
-| J1 polarity | +VIN and GND map to correct supply terminals | Not recorded | Open |
+| J1 cabling | User-reported issue resolved; physical termination/insulation/strain relief and polarity still need direct verification | User-reported resolved; no photos available in this workspace and no direct verification recorded | Pending |
 | J9 open | Visual and resistance check with all supply removed | User reports hardware verified; exact reading not recorded | Open |
 | JP1/JP2/JP3/J5/J6 | Matches software current-sense mode | Not recorded | Open |
 | Motor-phase wiring | Each phase maps to intended terminal | Photo only | Open |
