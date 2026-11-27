@@ -28,3 +28,15 @@ The schematic traces establish documented net/contact relationships, not the
 installed board's solder-bridge population, jumper position, connector
 continuity, logic levels, reset response, or safety behavior. See
 `firmware_pin_mapping.md` for signal-by-signal classifications and blockers.
+
+## M7 power-path evidence gap
+
+The M7 worksheet requires a source-by-source trace from the MB1367
+ST-LINK/USB input through the exact board power-selection components to
+CN7-18 and the IHM08M1 J3-4 Hall-supply contact. The MB1367 schematic and
+UM1996 links above are the controlling references, but their relevant
+power-path pages and reverse-current behavior were not available for
+independent reinspection during M7. The existing schematic contact
+association is not evidence that USB powers J3 in the current jumper
+configuration. Record the path and permitted source ranges from the exact
+official documents before any USB-powered Hall-supply measurement.

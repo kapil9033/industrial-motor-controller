@@ -335,3 +335,36 @@ these Hall measurements.
 - The timeout test verifies `reset_baseline()` behavior. No elapsed-time
   source, timeout threshold, or automatic timeout policy has been implemented;
   those remain a future firmware decision.
+
+## M7 physical-verification preparation
+
+The M7 physical inspection worksheet is
+[m7_physical_inspection_worksheet.md](m7_physical_inspection_worksheet.md).
+It records each physical item as UNKNOWN until directly observed; it is not
+authorization to handle hardware or measure. In particular:
+
+- The Hall harness was previously reported connected to J3. Its current
+  state is unknown; treat it as possibly connected and do not disturb it.
+- The recorded schematic route associates IHM J3-4 (+5V) with Nucleo
+  CN7-18, but the exact installed MB1367 USB/ST-LINK power path through its
+  power-selection configuration has not been traced in the M7 evidence.
+  The ST PDF endpoint was unavailable and no repository PDF copy was
+  available for reinspection.
+- The board is user-confirmed as MB1191-C01 Rev C; the IHM schematic remains
+  labeled version 3 and applicability to that board revision is not
+  established.
+- The proposed first reading is static DC voltage J3-4 to J3-5 only after
+  the USB path, safe access, and numeric board/sensor voltage limits are
+  documented and separately approved. With no safe access to an occupied J3,
+  do not back-probe or unplug: leave the measurement blocked.
+- Nominal expectation is +5V, but no numeric acceptance band is established.
+  Require a documented overlap between the exact board output range and the
+  DB42S03 Hall supply range. No voltage was measured; G1 remains HOLD.
+- M7 host CMake build and CTest passed **2/2 tests**. A fresh target
+  configuration succeeded, but the integration build failed because the
+  installed ARM GCC 16.2.0 has no target C++ standard-library headers
+  (`<array>` is missing; compiler configured `--without-headers`). The
+  integration ELF retained in `build/` is the prior M6 artifact, not a
+  successful M7 rebuild. The standalone diagnostics target rebuilt
+  successfully; its Hall GPIO adapter remains separate and unlinked. No
+  diagnostic source was modified and no firmware was flashed.

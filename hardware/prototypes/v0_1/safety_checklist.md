@@ -19,6 +19,14 @@ This document records engineering evidence. It is not a certification or authori
 - [ ] Provide a reliable DC power removal mechanism and appropriately rated input protection.
 - [ ] Confirm no unsafe connection from bench supply earth to DC output without grounding design.
 
+### M7 unpowered physical-inspection record
+
+Use [m7_physical_inspection_worksheet.md](m7_physical_inspection_worksheet.md)
+for the J9/JP3, J1, J3/harness, Nucleo power-selection, meter-access, and
+motor-mount observations. Its initial state is UNKNOWN; do not mark items
+passed from schematics or prior photographs. It authorizes no handling,
+measurement, jumper/wiring changes, or power-up. Keep G1 HOLD.
+
 ## G1 — Logic-only / inverter disabled
 
 - [ ] Review STM32G474 target pin mapping and default reset pin states.

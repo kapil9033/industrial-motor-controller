@@ -12,7 +12,7 @@
 | − (black) | J1 marked GND | Photo and zero-power continuity/polarity review |
 | Protective-earth terminal (if present) | NOT automatically connected to J1 GND | Follow supply and system grounding guidance; don't assume earth and DC return are interchangeable |
 
-**As-found photograph:** red/black alligator clips connected at the J1 screw-terminal area. Replace them with securely clamped insulated cable ends, correctly stripped and no exposed strands. Inspect for strain relief. Never adjust clips while powered.
+**Historical photograph:** red/black alligator clips were shown at the J1 screw-terminal area. Their present state is unknown. Do not adjust, disconnect, replace, or energize them as part of M7. Any future power test requires a separate approved procedure, verified polarity, suitable insulated termination, and strain relief.
 
 Do not use 24 V as an initial default merely because the motor nameplate is 24 V. Voltage, current, thermal and regenerative-energy limits require a reviewed test plan.
 
