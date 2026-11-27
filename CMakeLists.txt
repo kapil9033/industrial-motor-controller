@@ -10,6 +10,7 @@ add_library(motor_control STATIC
     firmware/motor_control/src/transforms.cpp
     firmware/motor_control/src/pi_controller.cpp
     firmware/motor_control/src/velocity_controller.cpp
+    firmware/motor_control/src/hall_decoder.cpp
     firmware/application/src/drive_state.cpp
     firmware/application/src/fault_manager.cpp
 )
@@ -17,10 +18,21 @@ target_include_directories(motor_control PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/firmware/motor_control/include
     ${CMAKE_CURRENT_SOURCE_DIR}/firmware/application/include
 )
+
+add_library(hall_telemetry STATIC
+    firmware/communication/src/hall_telemetry.cpp
+)
+target_include_directories(hall_telemetry PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/firmware/communication/include
+)
+target_link_libraries(hall_telemetry PUBLIC motor_control)
+
 if(MSVC)
     target_compile_options(motor_control PRIVATE /W4)
+    target_compile_options(hall_telemetry PRIVATE /W4)
 else()
     target_compile_options(motor_control PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    target_compile_options(hall_telemetry PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
 endif()
 
 add_executable(motor_demo simulation/src/motor_demo.cpp)
@@ -31,6 +43,10 @@ if(BUILD_TESTING)
     add_executable(motor_tests tests/test_control.cpp)
     target_link_libraries(motor_tests PRIVATE motor_control)
     add_test(NAME host_motor_tests COMMAND motor_tests)
+
+    add_executable(hall_diagnostics_tests tests/test_hall_diagnostics.cpp)
+    target_link_libraries(hall_diagnostics_tests PRIVATE hall_telemetry)
+    add_test(NAME hall_diagnostics_tests COMMAND hall_diagnostics_tests)
 endif()
 
 # TODO: Add a separate cross-compilation toolchain and MCU firmware target;

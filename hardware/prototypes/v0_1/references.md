@@ -4,8 +4,10 @@
 2. **STMicroelectronics X-NUCLEO-IHM08M1 schematic, version 3** — six-sheet schematic. Reviewed sheet 1 (power stage/L6398), sheet 2 (Hall/sensing/current protection), and sheet 3 (MCU pin assignment): https://www.st.com/resource/en/schematic_pack/x-nucleo-ihm08m1_schematic.pdf
 3. **STMicroelectronics MB1367-G474RE-D01 NUCLEO-G474RE schematic** — PDF title identifies MB1367, G474RE variant, Revision D 01, dated 26-Sep-2025. Reviewed PDF page 1 for board identity and PDF page 5 (sheet 4 of 8) for CN7/CN10 Morphos connector routing: https://www.st.com/resource/en/schematic_pack/mb1367-g474re-d01-schematic.pdf
 4. **Nanotec DB42S03 official product page** — nominal 24 V and 4000 rpm: https://www.nanotec.com/eu/en/products/636-db42s03
-5. **Nanotec DB42 product overview** — DB42S03 nominal power/current/peak current: https://www.nanotec.com/fileadmin/files/Baureihenuebersichten/BLDC_Motoren/Product_Overview_DB42.pdf
-6. **DB42-K2V41445 exact motor and encoder drawing** — TODO: obtain vendor documentation; do not reuse DB42S03 or DB42S02 electrical parameters.
+5. **Nanotec DB42S03 official one-page drawing** — Hall harness function/color labels; detailed Hall output electrical characteristics are not stated in the inspected drawing: https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB42/DB42S03.pdf
+6. **Nanotec DB42 product overview** — DB42S03 nominal power/current/peak current: https://www.nanotec.com/fileadmin/files/Baureihenuebersichten/BLDC_Motoren/Product_Overview_DB42.pdf
+7. **ST STM32G474RE datasheet** — required for exact PA15/PB3/PB10 input type and voltage limits; not retrievable during M4 review: https://www.st.com/resource/en/datasheet/stm32g474re.pdf
+8. **DB42-K2V41445 exact motor and encoder drawing** — TODO: obtain vendor documentation; do not reuse DB42S03 or DB42S02 electrical parameters.
 
 ## Evidence classification
 

@@ -17,7 +17,25 @@ add_executable(stm32g474re_diagnostics
     main.c
 )
 
+add_library(hall_gpio_adapter_prepared OBJECT hall_gpio_adapter.c)
+
 target_compile_options(stm32g474re_diagnostics PRIVATE
+    -mcpu=cortex-m4
+    -mthumb
+    -mfloat-abi=hard
+    -mfpu=fpv4-sp-d16
+    -ffreestanding
+    -fno-builtin
+    -ffunction-sections
+    -fdata-sections
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Wconversion
+    -Wshadow
+)
+
+target_compile_options(hall_gpio_adapter_prepared PRIVATE
     -mcpu=cortex-m4
     -mthumb
     -mfloat-abi=hard
