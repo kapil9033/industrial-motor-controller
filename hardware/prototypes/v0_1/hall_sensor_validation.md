@@ -34,6 +34,32 @@ interface remains undocumented. The measured M8.8 behavior on the installed
 setup is recorded below; do not generalize it to untested conditions or infer
 sensor electrical ratings from the +5 V wire label or DB42S02 documentation.
 
+### M8.5 first static J3 readings
+
+With USB-only power and the Jesverty supply disconnected, the user reported
+J3 +5V-to-GND at **5.0 V**, J3 A+/H1, B+/H2, and Z+/H3 each at **3.3 V**
+relative to GND, and Nucleo JP5 set to **5V-STLK**. These are
+**USER_MEASURED** and were not independently verified. Three static HIGH
+readings are consistent with pull-ups and do not establish shaft-dependent
+switching or compliance at the MCU inputs.
+
+The schematic identifies the Nucleo Morpho header **CN10 pin 25** as the
+MCU-side H3/PB10 point after Hall conditioning from J3 Z+. Confirm safe
+physical access with the boards stacked before using it. PB10's GPIO
+operating input range is VSS − 0.3 V to VDD + 0.3 V, or **−0.3 V to
+3.6 V** with VSS at 0 V and VDD measured at 3.3 V (ST DS12288, Table 17).
+
+The proposed M8.5 follow-up is a single-channel DC voltage check at CN10-25
+relative to verified ground, with the existing Hall harness connected and
+only USB power. After separate approval, use a verified, safely accessible
+contact and slowly rotate the unpowered shaft by hand, pausing at stable
+positions. Record MCU VDD and whether H3 repeatedly settles at distinct LOW
+and HIGH levels. A steady HIGH leaves switching unproven. This check
+establishes only steady-state behavior on H3. It cannot rule out transients
+or qualify the other channels. For M8.5, Hall-ON flashing remains blocked
+pending electrical compatibility review, and G1 remains HOLD. The later
+M8.8 capture below was a separately approved event.
+
 ### M8.8 user-reported measurements
 
 On 2026-11-27, the user reported that the Hall connector is connected to J3,
