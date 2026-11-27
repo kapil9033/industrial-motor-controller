@@ -10,3 +10,7 @@ First prototype: evaluation boards with **no custom PCB**. For commercial hardwa
 - [ ] Specify independent inhibit path and emergency power disconnect.
 - [ ] Design appropriate regenerative energy management and braking strategy.
 - [ ] Create schematic/PCB/BOM only after independent hardware design review.
+
+## Active prototype V0.1: actual bench setup
+
+See [STM32G474 + X-NUCLEO-IHM08M1 + DB42S03 hardware guide](prototypes/v0_1/README.md) for equipment inventory, board and sensor connections, jumper checks, manufacturer references, labeled connection diagram, photograph record, and pre-power/bring-up safety gates. This documentation does **not** constitute authorization to energize the inverter.
