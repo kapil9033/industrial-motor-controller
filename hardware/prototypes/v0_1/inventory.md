@@ -6,7 +6,7 @@
 | ST X-NUCLEO-IHM08M1 (MB1191-C01, Rev C) | 1 | 3-phase inverter, gate drivers, shunts and Hall interface | Stacked; board identifier/revision and current-production status reported by user 2026-11-27; user also supplied SN/lot/PO/E308301 label. ST version 3 schematic and UM1996 Rev 4 reviewed; applicability of version 3 to MB1191-C01 Rev C and installed assembly options remain unverified. |
 | AstroAI AM33C 2000-count DMM | 1 | Resistance, continuity, voltage | Low-ohm readings need probe-lead correction |
 | Jesverty DC supply 30V/10A/300W | 1 | Controlled DC supply | Current-limit mode is not a substitute for fast hardware overcurrent protection; verify OCP / OPN behavior from supply manual |
-| Nanotec DB42S03 BLDC | 1 | Initial motor-under-test | 24 V nominal, 26 W, 4000 rpm, 1.79 A nominal per manufacturer DB42 overview |
+| Nanotec DB42S03 BLDC | 1 | Initial motor-under-test | 24 V nominal, 26 W, 4000 rpm, 1.79 A nominal per manufacturer DB42 overview; Hall harness was previously reported connected to IHM08M1 J3, current physical state not rechecked—treat as possibly connected |
 | Nanotec DB42-K2V41445 with rear encoder | 1 | Later encoder-based motor experiments | Exact motor/encoder voltages and pinout **not yet verified** |
 | Encoder D-Sub breakout to five terminal positions | 1 | Later sensor wiring | Mechanical mating does not establish electrical compatibility |
 | TI DRV8312EVM | 1 (previous equipment) | Alternative driver experiments | Do not connect in parallel to IHM08M1 |

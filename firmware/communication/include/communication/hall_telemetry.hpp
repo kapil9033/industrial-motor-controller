@@ -25,6 +25,7 @@ public:
     // Single main-loop producer; a UART transmit ISR may consume one byte at a time.
     bool try_publish(const mc::HallSnapshot& snapshot) noexcept;
     bool try_pop(char& value) noexcept;
+    // Read from the producer context only, or after producer activity has stopped.
     std::uint32_t dropped_frames() const noexcept;
 
 private:

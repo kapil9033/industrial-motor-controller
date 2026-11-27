@@ -2,10 +2,12 @@
 #include "motor_control/hall_decoder.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -17,11 +19,12 @@ void check(bool condition, const char* message)
     }
 }
 
-constexpr mc::HallDecoder::Sequence kForwardSequence{1U, 5U, 4U, 6U, 2U, 3U};
+// Synthetic test-only order; it is not a measured motor sequence.
+constexpr mc::HallDecoder::Sequence kSyntheticSequence{1U, 5U, 4U, 6U, 2U, 3U};
 
 void test_forward_and_reverse_transitions()
 {
-    mc::HallDecoder decoder(kForwardSequence);
+    mc::HallDecoder decoder(kSyntheticSequence);
     check(decoder.mapping_valid(), "valid configurable mapping accepted");
     check(decoder.update(1U) == mc::HallUpdate::Baseline,
           "first valid state establishes baseline");
@@ -55,7 +58,7 @@ void test_wrap_and_custom_sequence()
 
 void test_invalid_states_and_resynchronization()
 {
-    mc::HallDecoder decoder(kForwardSequence);
+    mc::HallDecoder decoder(kSyntheticSequence);
     decoder.update(1U);
     check(decoder.update(0U) == mc::HallUpdate::InvalidState,
           "000 is invalid");
@@ -70,12 +73,12 @@ void test_invalid_states_and_resynchronization()
           "each invalid state increments error count");
 }
 
-void test_illegal_transition_resynchronizes()
+void test_missed_transitions_report_and_resynchronize()
 {
-    mc::HallDecoder decoder(kForwardSequence);
+    mc::HallDecoder decoder(kSyntheticSequence);
     decoder.update(1U);
     check(decoder.update(4U) == mc::HallUpdate::IllegalTransition,
-          "non-adjacent legal codes are reported as illegal transition");
+          "skipped Hall states are reported as a missed transition");
     const mc::HallSnapshot illegal = decoder.snapshot();
     check(illegal.valid, "current code remains a valid Hall code");
     check(illegal.transition_count == 0U,
@@ -85,6 +88,28 @@ void test_illegal_transition_resynchronizes()
     check(illegal.error_count == 1U, "illegal transition increments errors");
     check(decoder.update(6U) == mc::HallUpdate::Transition,
           "decoder resynchronizes at the latest legal code");
+}
+
+void test_timeout_rebaseline_does_not_invent_transitions()
+{
+    mc::HallDecoder decoder(kSyntheticSequence);
+    decoder.update(1U);
+    check(decoder.update(5U) == mc::HallUpdate::Transition,
+          "initial transition is counted");
+
+    decoder.reset_baseline();
+    check(decoder.snapshot().valid,
+          "timeout reset preserves validity of the last sample");
+    check(decoder.snapshot().direction == mc::HallDirection::Unknown,
+          "timeout reset clears direction");
+    check(decoder.update(4U) == mc::HallUpdate::Baseline,
+          "first sample after timeout is a new baseline");
+    check(decoder.snapshot().transition_count == 1U,
+          "timeout rebaseline does not fabricate transitions");
+    check(decoder.snapshot().error_count == 0U,
+          "timeout rebaseline does not add an error");
+    check(decoder.update(6U) == mc::HallUpdate::Transition,
+          "normal transition tracking resumes after rebaseline");
 }
 
 void test_invalid_mapping()
@@ -152,6 +177,69 @@ void test_nonblocking_bounded_queue()
           "queue drops only whole frames");
     check(drained == expected_all, "queue preserves complete telemetry frames");
     check(!queue.try_pop(value), "empty queue reports immediately");
+
+    check(queue.try_publish(snapshot), "queue accepts frames after space recovers");
+    std::string recovered;
+    while (queue.try_pop(value)) {
+        recovered.push_back(value);
+    }
+    check(recovered == expected, "recovery publishes an intact new frame");
+    check(queue.dropped_frames() == 1U,
+          "successful recovery does not erase the overflow count");
+}
+
+void test_spsc_queue_concurrent_producer_and_consumer()
+{
+    communication::HallTelemetryQueue queue;
+    constexpr std::uint32_t frame_count = 4000U;
+    std::string expected;
+    std::atomic<bool> producer_done{false};
+    std::string received;
+    std::thread consumer([&queue, &producer_done, &received] {
+        char value = '\0';
+        for (;;) {
+            if (queue.try_pop(value)) {
+                received.push_back(value);
+            } else if (producer_done.load(std::memory_order_acquire)) {
+                break;
+            } else {
+                std::this_thread::yield();
+            }
+        }
+    });
+
+    std::uint32_t rejected = 0U;
+    std::thread producer([&queue, &producer_done, &expected, &rejected] {
+        for (std::uint32_t i = 0U; i < frame_count; ++i) {
+            const mc::HallSnapshot snapshot{
+                static_cast<std::uint8_t>((i % 6U) + 1U),
+                true,
+                i,
+                (i % 2U) == 0U ? mc::HallDirection::Forward : mc::HallDirection::Reverse,
+                i / 2U
+            };
+            if (queue.try_publish(snapshot)) {
+                std::array<char, 128U> frame{};
+                const std::size_t length = communication::format_hall_telemetry(
+                    snapshot, frame.data(), frame.size());
+                if (length == 0U) {
+                    std::abort();
+                }
+                expected.append(frame.data(), length);
+            } else {
+                ++rejected;
+            }
+        }
+        producer_done.store(true, std::memory_order_release);
+    });
+
+    producer.join();
+    consumer.join();
+    check(!expected.empty(), "concurrent producer published complete frames");
+    check(received == expected,
+          "SPSC publication preserves accepted complete frames in order");
+    check(queue.dropped_frames() == rejected,
+          "concurrent overflow count matches rejected publish attempts");
 }
 
 } // namespace
@@ -161,9 +249,11 @@ int main()
     test_forward_and_reverse_transitions();
     test_wrap_and_custom_sequence();
     test_invalid_states_and_resynchronization();
-    test_illegal_transition_resynchronizes();
+    test_missed_transitions_report_and_resynchronize();
+    test_timeout_rebaseline_does_not_invent_transitions();
     test_invalid_mapping();
     test_telemetry_format_and_bounds();
     test_nonblocking_bounded_queue();
+    test_spsc_queue_concurrent_producer_and_consumer();
     std::cout << "PASS: Hall decoder and telemetry tests\n";
 }

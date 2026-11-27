@@ -34,6 +34,7 @@ public:
     explicit HallDecoder(Sequence forward_sequence) noexcept;
 
     HallUpdate update(std::uint8_t state) noexcept;
+    void reset_baseline() noexcept;
     HallSnapshot snapshot() const noexcept;
     bool mapping_valid() const noexcept;
 

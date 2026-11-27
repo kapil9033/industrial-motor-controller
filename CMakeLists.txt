@@ -40,14 +40,16 @@ target_link_libraries(motor_demo PRIVATE motor_control)
 
 if(BUILD_TESTING)
     enable_testing()
+    find_package(Threads REQUIRED)
+
     add_executable(motor_tests tests/test_control.cpp)
     target_link_libraries(motor_tests PRIVATE motor_control)
     add_test(NAME host_motor_tests COMMAND motor_tests)
 
     add_executable(hall_diagnostics_tests tests/test_hall_diagnostics.cpp)
-    target_link_libraries(hall_diagnostics_tests PRIVATE hall_telemetry)
+    target_link_libraries(hall_diagnostics_tests PRIVATE hall_telemetry Threads::Threads)
     add_test(NAME hall_diagnostics_tests COMMAND hall_diagnostics_tests)
 endif()
 
-# TODO: Add a separate cross-compilation toolchain and MCU firmware target;
+# STM32 target builds are isolated under firmware/target/stm32g474re;
 # never compile host mock code into a production hardware build.

@@ -14,7 +14,7 @@ This page is the entry point for SYS-01/SYS-02 prototype hardware documentation.
 - [Bench safety and pre-power checklist](safety_checklist.md)
 - [Firmware pin mapping and verification status](firmware_pin_mapping.md)
 - [Gate-driver control and protection review checklist](gate_driver_safety_checklist.md)
-- [M4 Hall sensor diagnostics preparation and test request](hall_sensor_validation.md)
+- [M6 Hall interface validation and integration build](hall_sensor_validation.md)
 - [Photo record and capture instructions](photos/README.md)
 - [Manufacturer references](references.md)
 

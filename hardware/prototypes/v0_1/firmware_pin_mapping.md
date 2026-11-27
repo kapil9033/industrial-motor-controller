@@ -181,9 +181,12 @@ Proposed sequence, not executed or independently authorized:
    Stop if the board does not match the schematic or any route is ambiguous.
 3. If the qualified reviewer approves a logic-only check, use the existing
    diagnostic image with the Nucleo powered only by its approved USB/ST-LINK
-   arrangement, motor and Hall harness disconnected, and inverter DC bus
-   disconnected. Observe only the already-used diagnostic outputs (PA5 LED
-   and PA2 UART); do not infer gate-driver safety from this check.
+   arrangement, inverter DC bus disconnected, and Hall harness left in its
+   documented as-found state. The Hall harness was previously reported
+   connected; its current state is unknown. Any test that requires
+   disconnecting it needs separate approval and an all-power-off procedure.
+   Observe only the already-used diagnostic outputs (PA5 LED and PA2 UART);
+   do not infer gate-driver safety from this check.
 4. Do not proceed to powered inverter or gate-input testing until an
    independent hardware inhibit and its safe procedure have been established
    and separately approved.

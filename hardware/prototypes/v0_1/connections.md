@@ -28,9 +28,9 @@ These are the **reported** phase-wire positions and require continuity checks ag
 
 ## Hall connector: inverter J3 → motor
 
-Hall-interface functional signals: H1, H2, H3, Hall supply, sensor ground. A five-contact connector can still be inserted or wired incorrectly.
+Hall-interface functional signals: H1, H2, H3, Hall supply, sensor ground. A five-contact connector can still be inserted or wired incorrectly. The Hall harness was previously reported connected to J3; its present state is unknown, so treat it as possibly connected. Do not unplug it or assume it is disconnected.
 
-The official Nanotec DB42S03 drawing lists red +5V, blue H1, white H2, green H3, and black GND. This confirms the motor drawing's wire-function labels, not the physical harness, plug orientation, or logic output levels. Do not connect or rearrange the Hall cable based on colors alone. See [M4 Hall sensor diagnostics preparation and test request](hall_sensor_validation.md) for electrical compatibility blockers and the approval-gated test plan. Never connect 24 V to sensor pins.
+The official Nanotec DB42S03 drawing lists red +5V, blue H1, white H2, green H3, and black GND. This confirms the motor drawing's wire-function labels, not the physical harness, plug orientation, or logic output levels. Do not connect or rearrange the Hall cable based on colors alone. See [M6 Hall interface validation and integration build](hall_sensor_validation.md) for electrical compatibility blockers and the approval-gated test plan. Never connect 24 V to sensor pins.
 
 Do not connect the DB42-K2V41445 encoder or D-Sub adapter yet.
 

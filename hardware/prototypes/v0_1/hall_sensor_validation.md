@@ -1,9 +1,13 @@
-# M5 — Hall compatibility and target-build validation
+# M6 — Hall interface validation and integration build
 
 **Status: PREPARATION ONLY — no electrical measurements taken or authorized.**
 G1 remains **HOLD**. The Jesverty supply remains disconnected. This document
 does not authorize powering the inverter, connecting the Hall harness,
 changing hardware, flashing firmware, or enabling PWM/gate control.
+
+The Hall harness was previously reported connected to IHM08M1 J3. Its present
+physical state has not been rechecked; treat it as **possibly connected**.
+Do not presume it is disconnected, unplug it, or disturb its routing.
 
 ## Hardware identity and schematic applicability
 
@@ -48,6 +52,29 @@ verified level shifter: actual fitted components, JP3 state, diode behavior
 and current during normal or partial-power operation, MCU-pad voltage, and
 schematic applicability to MB1191-C01 Rev C remain unverified. In particular,
 do not infer that the network protects PB10 under all power sequences.
+
+J3 contact numbering in the schematic is: 1=H1, 2=H2, 3=H3, 4=+5V, 5=GND.
+This identifies schematic contacts, **not the connector's physical viewing
+orientation**. The board silkscreen, pin-1 mark/key, and the already-connected
+harness orientation have not been independently verified. Do not orient a
+probe or connector from wire colors alone.
+
+The +5V contact is shown as a board 5V net and is associated with the Nucleo
+Hall/encoder power contact CN7-18. Whether USB-only powering makes this rail
+live, its source/current capability in the installed jumper configuration,
+and whether any power path can energize other inverter circuitry have not
+been established from the IHM schematic alone. Verify the MB1367 power
+selection and ST power-path documentation before any proposed USB-only test;
+do not infer that "USB only" guarantees J3 is unpowered or the inverter is
+disabled.
+
+Power-sequencing concern: if J3 +5V or an external Hall output is present
+while the Nucleo 3V3 rail is absent or ramping, the schematic's Schottky clamp
+may conduct into the 3V3 rail through the series resistor. This can cause
+injection/back-powering; the 1.8 kOhm resistor and clamp drawing alone do not
+prove safe current, PB10 compliance, or behavior while either board is
+unpowered. Do not test this partial-power condition. Keep all external motor
+power disconnected and do not source J3 from another supply.
 
 ### STM32 voltage limits and debug-pin conflicts
 
@@ -106,6 +133,12 @@ adjacent reverse steps count as reverse. Non-adjacent changes increment the
 error count and resynchronize at the new valid state. Invalid codes clear the
 baseline; counters saturate rather than wrap.
 
+`reset_baseline()` clears only the previous-state reference and direction,
+preserving counters and the last sample validity. A future timer/sampling
+policy can call this after its approved stale-signal timeout; this code does
+not measure time or choose a timeout duration. Tests confirm that the next
+valid sample becomes a baseline rather than inventing transitions.
+
 The fixed-size telemetry formatter and single-producer/single-consumer byte
 queue are in `firmware/communication/include/communication/hall_telemetry.hpp`.
 Frames contain `state`, `valid`, `transition_count`, `direction`, and `errors`.
@@ -124,7 +157,7 @@ electrical and debug checks above are signed off.
 No PWM, gate-control, Hall GPIO activation, or firmware flash is part of this
 preparation.
 
-## Draft AM33C measurement request — requires explicit user approval
+## AM33C measurement request — requires separate explicit approval
 
 **Request:** approve only the following logic-level checks after the listed
 prerequisites are satisfied. No check has been performed. This request
@@ -135,58 +168,81 @@ apply motor power or probe an unverified connector.
 
 1. Keep the Jesverty supply physically disconnected from J1; no battery or
    other external motor/DC-bus source connected. Do not move any jumper,
-   solder bridge, cable, or connector as part of this check. If the current
-   Hall-cable connection state is unknown, stop rather than inspect by
-   manipulating it.
-2. Before powering anything, confirm the IHM08M1 board marking and J3 pin-1
-   orientation from its silkscreen/documentation. Resolve the version 3
-   schematic applicability or have a qualified reviewer verify continuity
-   against the installed board while all power is removed.
+   solder bridge, cable, or connector. The Hall harness was previously
+   reported connected to J3; its present state is unknown, so treat it as
+   connected until established without disturbing it under a separately
+   approved, all-power-off inspection.
+2. Before powering anything, confirm the IHM08M1 board marking, J3 silkscreen
+   pin-1 mark/key, and the physical orientation of the existing harness.
+   The schematic contact order is listed above, but physical orientation and
+   version 3 applicability to the user-confirmed MB1191-C01 Rev C remain
+   unverified. If identification is ambiguous, stop.
 3. Obtain Nanotec confirmation of DB42S03 Hall supply range/output topology
    and obtain qualified review of the IHM08M1 clamp/power-sequencing path.
    The STM32G474RE pad limits are documented above, but this does not establish
    that the board conditioning keeps PB10 within its operating range. If the
    motor/interface limits remain unknown, stop before connecting the Hall
    cable.
-4. Confirm from the exact board power documentation that the proposed
-   Nucleo USB-only configuration cannot energize the inverter power stage and
-   determine whether it powers J3's +5 V. If this cannot be established,
-   stop; do not try a different supply or change jumpers.
+4. Confirm the exact Nucleo USB-only power path, jumper positions as found,
+   whether J3's +5V is sourced, and how the IHM logic/power stage is isolated.
+   If any path is uncertain, stop; do not try another supply or change
+   jumpers.
 5. Use the AstroAI AM33C only in DC-voltage mode, with the black lead in COM
    and red lead in the V/Ohm jack. Confirm the meter's manual and
    input limits first. Never use resistance/continuity/current mode on a
    powered circuit. Do not place a probe where it could bridge adjacent pins.
 
-### Requested checks (only after approval)
+### Candidate test points (must be physically checked; not authorization)
 
-1. If all preconditions have been reviewed and the current Hall cable is
-   already disconnected, use only the existing approved Nucleo USB/ST-LINK
-   arrangement; do not alter any wiring or flash firmware. Verify the
-   heartbeat/UART remains as previously observed. If the Hall cable is
-   connected or its state is unknown, stop; changing it requires separate
-   authorization and is outside this request.
-2. If and only if the power path and J3 pinout have been verified, use the
-   AM33C on an appropriate DC-voltage range to check J3 `5V` relative to J3
-   `GND`. Stop if the reading is outside the confirmed motor-sensor supply
-   range, unstable, or inconsistent with the schematic.
-3. Only after Nanotec supply/output ratings, the board conditioning, and MCU
-   limits have been reviewed, request separate approval to connect the Hall
-   harness. Do not infer connector orientation from wire colors alone.
-4. If that separate approval is granted, measure one Hall output at a time
-   relative to J3 GND using only an approved, already accessible test point.
-   Do not probe an MCU package pad directly. If no MCU-side test point is
-   identified in the approved procedure, stop and do not infer MCU-pad
-   voltage from a J3 reading. With the motor stationary, record each Hall
-   signal at J3 and, only if approved and accessible, the MCU-side node,
-   including supply state and exact measurement point.
-   Only after an additional approval and confirmed safe supply/output limits,
-   rotate the unpowered motor slowly by hand and record settled levels at
-   several positions. The AM33C is not fast enough to establish transition
-   timing or guarantee every edge; these readings cannot establish legal
-   transition order or speed.
-5. Stop immediately for any reading outside the reviewed MCU/interface
-   limits, unexpected board powering, a moving/energized motor, or any
-   ambiguity. Disconnect USB before changing any connection. Leave G1 HOLD.
+The schematic candidate points are J3 contacts 1–5 and their routed Nucleo
+Morpho contacts: H1 at CN7-17, H2 at CN10-31, H3 at CN10-25, plus a suitable
+documented ground. These are connector/header contacts, not permission to
+probe the STM32 package. Actual exposure/access with the boards stacked,
+connector occupancy, probe clearance, and shorting risk have not been
+confirmed. Prefer an existing, labeled, accessible test point or a qualified
+insulated breakout installed only under separate approval. If any pin cannot
+be identified and contacted without risk of bridging adjacent pins, do not
+measure it.
+
+### Branch A — harness left connected as found
+
+Only after all preconditions and a specific measurement approval:
+
+1. Leave the Hall cable and all jumpers untouched. Keep J1 unpowered and the
+   Jesverty disconnected. Use no external sensor supply.
+2. With the boards unpowered, connect insulated meter leads only to verified,
+   accessible J3-4 (+5V) and J3-5 (GND) test contacts; avoid hand-held probes
+   on adjacent connector pins. If safe contact is not available with the plug
+   seated, stop rather than back-probe or unplug it.
+3. If the approved USB-only power path is confirmed, power only through the
+   existing approved Nucleo USB/ST-LINK arrangement and record the J3 supply
+   reading. This is the proposed **first logic-only measurement**. Stop on
+   unexpected power-stage activity, an out-of-range/unstable reading, or
+   ambiguity. Do not infer safety from the reading.
+4. Hall output measurements at J3 and MCU-side Morpho contacts require
+   separate approval, known sensor output limits, reviewed clamp/power
+   sequencing, and safely accessible points. Keep the shaft stationary.
+   Do not rotate the motor during the initial static test.
+
+### Branch B — harness disconnected
+
+This branch is **not the current assumption**. It requires separate
+authorization to disconnect, with all supplies removed and stored energy
+verified discharged, and only after the user confirms the lead can be
+identified and safely handled. Do not disconnect it as part of this plan.
+After such authorization, the initial board-only check may measure J3-4 to
+J3-5 and then each J3 Hall input to J3 ground to characterize the installed
+JP3 pull-up state. This would test the unloaded interface only; it would not
+measure DB42S03 Hall outputs or prove compatibility. Never change JP3.
+
+Any later sensor-output test or slow hand-rotation test needs its own approval
+and confirmed electrical limits. The AM33C is not fast enough to establish
+transition timing or guarantee every edge; it cannot establish a legal
+transition sequence or speed.
+
+Stop immediately for any reading outside the reviewed limits, unexpected
+powering, motor movement/energization, warm components, or any ambiguity.
+Remove USB before any approved connection change. Leave G1 HOLD.
 
 Do not continue to gate-input checks, PWM, or external motor power based on
 these Hall measurements.
@@ -201,7 +257,10 @@ these Hall measurements.
 | STM32 pin limits | PA15 FT_f, PB3 FT, PB10 TT_a; DS12288 Rev 6 Tables 12, 14, 15, 17 | Datasheet verified; PB10 is not 5 V tolerant |
 | Hall interface voltage | Sheet 2 shows series resistors, 3V3 Schottky clamps and JP3 pull-ups | Schematic verified only; fitted population and pad voltage pending |
 | Installed schematic match | Board identity user-confirmed as MB1191-C01 Rev C; ST schematic labels version 3 | Applicability still unconfirmed separately from board identity |
-| Measurement | No DMM measurements made | Await explicit user approval |
+| Harness state | Previously reported connected to J3; current state not rechecked | Treat as possibly connected; do not unplug |
+| J3 orientation/access | Schematic contact numbering known; physical orientation and safe test access not verified | Confirm markings and safe contacts before approval |
+| USB-only J3 supply | J3 is on the 5V net; exact powered state/current path in installed jumper configuration unknown | Verify power-path documentation; no external supply |
+| Measurement | No DMM measurements made | Await specific user approval |
 | Safety state | No independent gate inhibit established | G1 HOLD |
 
 ## Sources
@@ -242,3 +301,37 @@ these Hall measurements.
   compile-time lock-free 32-bit atomic requirement passed.
 - No Hall C++ object was added to the diagnostics ELF. No firmware was
   flashed, no measurement was made, and no hardware setting was changed.
+
+## M6 software/build validation
+
+- Expanded host suite: **passed, 2/2 tests**, then passed 20 repeated runs.
+  Coverage includes invalid Hall states, missed states, forward/reverse
+  transitions, timeout re-baselining, full-queue drops and recovery, and a
+  concurrent single-producer/single-consumer queue test. The test sequence is
+  synthetic and explicitly not a measured motor sequence.
+- A separate `hall_integration` ELF links the decoder and telemetry with the
+  Arm GNU Toolchain 15.2.Rel1 newlib/libstdc++ runtime. The runtime resolves
+  `memset`; the map shows it linked from target `libc.a`. Link is
+  `--no-undefined`, clean, and emits no warnings.
+- C++ ABI: Cortex-M4 Thumb-2, hard-float AAPCS (`Tag_ABI_VFP_args: VFP
+  registers`). `__libc_init_array` is linked and called by the separate
+  startup before `main`; `.init_array` is retained. The nontrivial global
+  decoder constructor is present. No heap, exception, RTTI, unwind, or atomic
+  runtime helper symbols are present. The compile-time 32-bit lock-free atomic
+  assertion passes. Queue tests validate the documented one-producer/one-
+  consumer ordering; the dropped-frame counter is producer-context-only.
+- Hall integration ELF: `arm-none-eabi-size` reports `text=1804`,
+  `data=4`, `bss=288` bytes. The 4-byte `data` accounting is the `.init_array`
+  constructor pointer located in FLASH; the actual RAM `.data` section is
+  0 bytes. The load image is 1,808 bytes. Linker reports 1,808 / 524,288
+  bytes FLASH (0.34%) and 288 / 131,072 bytes RAM (0.22%). Linker map:
+  `build/stm32g474re-hall-integration/stm32g474re_hall_integration.map`.
+- The existing V0.2 diagnostics ELF was built separately and remains
+  unchanged in source: `.text=1464`, `.data=0`, `.bss=0`; Hall integration
+  code is not linked into it.
+- The integration app uses an all-zero invalid mapping, fails closed, and
+  performs no GPIO, Hall, timer, PWM, gate-driver, ADC, or UART initialization.
+  It is build evidence only, not authorized to flash.
+- The timeout test verifies `reset_baseline()` behavior. No elapsed-time
+  source, timeout threshold, or automatic timeout policy has been implemented;
+  those remain a future firmware decision.

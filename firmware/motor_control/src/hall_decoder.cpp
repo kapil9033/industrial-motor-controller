@@ -66,6 +66,12 @@ HallUpdate HallDecoder::update(std::uint8_t state) noexcept
     return HallUpdate::IllegalTransition;
 }
 
+void HallDecoder::reset_baseline() noexcept
+{
+    has_previous_state_ = false;
+    direction_ = HallDirection::Unknown;
+}
+
 HallSnapshot HallDecoder::snapshot() const noexcept
 {
     return HallSnapshot{

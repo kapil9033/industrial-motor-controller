@@ -23,6 +23,10 @@ not linked into this diagnostic ELF. The telemetry queue is not connected to
 this image's USART2 transmitter. See
 `hardware/prototypes/v0_1/hall_sensor_validation.md`.
 
+The separate C++ link/runtime integration smoke build lives in
+`firmware/target/stm32g474re/hall_integration/`. It does not replace or modify
+this diagnostic image and is not approved to flash.
+
 **Build-only status: NOT CLEARED TO FLASH OR ENERGIZE.** This image does not
 assert a verified gate-disable signal and cannot prove that the inverter is
 disabled on reset, debugger halt, or firmware failure. It is not authorization
