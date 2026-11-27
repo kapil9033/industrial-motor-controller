@@ -6,7 +6,7 @@
 4. **Nanotec DB42S03 official product page** — nominal 24 V and 4000 rpm: https://www.nanotec.com/eu/en/products/636-db42s03
 5. **Nanotec DB42S03 official one-page drawing** — Hall harness function/color labels; detailed Hall output electrical characteristics are not stated in the inspected drawing: https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB42/DB42S03.pdf
 6. **Nanotec DB42 product overview** — DB42S03 nominal power/current/peak current: https://www.nanotec.com/fileadmin/files/Baureihenuebersichten/BLDC_Motoren/Product_Overview_DB42.pdf
-7. **ST STM32G474RE datasheet** — required for exact PA15/PB3/PB10 input type and voltage limits; not retrievable during M4 review: https://www.st.com/resource/en/datasheet/stm32g474re.pdf
+7. **ST STM32G474RE datasheet DS12288 Rev 6** — reviewed Table 12 for PA15/PB3/PB10 I/O structures and reset/debug notes, Tables 14–15 for absolute maximum and injection-current limits, and Table 17 for operating input-voltage ranges (PDF pp. 67–68 and 82–84): https://www.st.com/resource/en/datasheet/stm32g474re.pdf
 8. **DB42-K2V41445 exact motor and encoder drawing** — TODO: obtain vendor documentation; do not reuse DB42S03 or DB42S02 electrical parameters.
 
 ## Evidence classification
@@ -18,7 +18,7 @@
 
 For hardware changes, retain date, revision, measurement and test operator in the G0–G3 verification log.
 
-The three ST PDFs above were obtained locally and inspected for this review.
+The four ST PDFs above were obtained locally and inspected for this review.
 The IHM schematic itself says “version 3” but does not state MB1191-C01 or
 Rev C; correspondence between that schematic and the user's reported
 installed revision has **not** been established. The MB1191-C01 / Rev C

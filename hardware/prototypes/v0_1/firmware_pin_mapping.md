@@ -84,6 +84,45 @@ complementary waveforms are **not configured** in the existing diagnostics.
 | Hall sensor supply | Not an MCU GPIO | CN7-18, `Encoder/Hall PS voltage` | J3-4, +5 V per IHM sheet 2 / UM1996 §4.2.1 | UM1996 says +5 V and GND are provided for sensors; DB42S03 Hall supply rating/current and harness pinout are not verified. Do not connect the motor sensor on this evidence alone. | **SCHEMATIC_VERIFIED** source/contact; **BOARD_VERIFICATION_PENDING** |
 | Hall sensor return | Ground | Ground plane / header ground | J3-5, GND per IHM sheet 2 | Connector pin orientation and continuity on the installed board have not been checked. | **SCHEMATIC_VERIFIED** net; **BOARD_VERIFICATION_PENDING** |
 | Hall pull-up selection | Not applicable | JP3 | IHM08M1 JP3 | UM1996 describes JP3 for sensors requiring external pull-up. Jumper state and pull-up rail/value on the installed board are unknown. | **SCHEMATIC_VERIFIED** function; **BOARD_VERIFICATION_PENDING** |
+
+### Hall input voltage and reset limits
+
+ST STM32G474RE datasheet DS12288 Rev 6 Table 12 (PDF pp. 67–68) classifies
+PA15 as `FT_f`, PB3 as `FT`, and PB10 as `TT_a`. For the G474RE LQFP64
+package, the datasheet package pin numbers are PA15=51, PB3=56, PB10=39.
+Tables 14–15 (PDF pp. 82–83) specify absolute-maximum and injection-current
+limits; Table 17 (PDF p. 84) specifies operating input-voltage ranges:
+
+| Pad | I/O structure | Operating input range | Absolute-maximum input range | Reset/debug note |
+|---|---|---|---|---|
+| PA15 / Hall H1 | FT_f | -0.3 V to min(min(VDD, VDDA) + 3.6 V, 5.5 V) | VSS - 0.3 V to min(VDD, VDDA) + 4.0 V | JTAG `JTDI`; internal pull-up after reset |
+| PB3 / Hall H2 | FT | -0.3 V to min(min(VDD, VDDA) + 3.6 V, 5.5 V) | VSS - 0.3 V to min(VDD, VDDA) + 4.0 V | `JTDO-TRACESWO`; SWO conflicts with Hall use |
+| PB10 / Hall H3 | TT_a | -0.3 V to VDD + 0.3 V | VSS - 0.3 V to 4.0 V | Floating input after reset unless configured; no reset pull specified |
+
+The FT input ranges are datasheet operating limits under the stated supply
+conditions; they do not prove the IHM08M1 circuit or DB42S03 output is
+compatible. Absolute maximum is a stress limit, not a design target. For
+FT/TT pins, the datasheet lists injected current of -5 mA to 0 mA per pin and
+a total absolute injection-current limit of 25 mA; positive injection is not
+supported. PA15 and PB3 are identified as JTAG/SW debug alternate-function
+pins after reset; PA15 has the documented pull-up. The pin-table note says
+other I/Os are floating inputs during and after reset unless otherwise
+specified. PB10 is not a JTAG/SW debug conflict. Configure SWD rather than
+full JTAG and leave SWO disabled when PB3 is used as Hall input.
+
+IHM schematic version 3 sheet 2 depicts R30/R31/R32 as 1.8 kOhm series
+resistors, D2/D3/D4 as Schottky clamps between Hall nets and 3V3, R27/R28/R29
+as 10 kOhm pull-ups to 3V3 selected by JP3, and C20/C21/C22 as 10 pF
+capacitors to ground. R33/R34/R35 are 4.7 kOhm N.M.; sheet 3 depicts R79/R81/
+R84 as 0-ohm links to the Nucleo nets. These are schematic values, not a
+verified installed-board BOM or voltage measurement. Actual clamp behavior,
+component population, JP3 state, power sequencing, motor output topology,
+and voltage at each MCU pad remain **BOARD_VERIFICATION_PENDING** or
+**UNRESOLVED**. In particular, never infer from the diagram alone that PB10
+is protected against a 5 V Hall signal or partial-power injection.
+
+| Function | STM32 GPIO / ADC pad | Nucleo Morpho contact | IHM08M1 contact / net | Electrical notes | Classification |
+|---|---|---|---|---|---|
 | Phase A current feedback | PA0, ADC-capable pad | CN7-28 | CN7-28, `Curr_fdbk_PhA`, R47; sheet 3 `Curr_fdbk1` | Three-shunt amplifier route shown. ADC scale, offset, sign, selected topology, and exact ADC instance/channel require target configuration and verification. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
 | Phase B current feedback | PC1, ADC-capable pad | CN7-36 | CN7-36, `Curr_fdbk_PhB`, R48; sheet 3 `Curr_fdbk2` | Same current-sense qualifications as Phase A. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |
 | Phase C current feedback | PC0, ADC-capable pad | CN7-38 | CN7-38, `Curr_fdbk_PhC`, R50; sheet 3 `Curr_fdbk3` | Same current-sense qualifications as Phase A. | **SCHEMATIC_VERIFIED** route; **BOARD_VERIFICATION_PENDING** |

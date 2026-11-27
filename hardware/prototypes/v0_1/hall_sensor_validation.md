@@ -1,4 +1,4 @@
-# M4 — Hall sensor diagnostics preparation and test request
+# M5 — Hall compatibility and target-build validation
 
 **Status: PREPARATION ONLY — no electrical measurements taken or authorized.**
 G1 remains **HOLD**. The Jesverty supply remains disconnected. This document
@@ -35,25 +35,49 @@ documentation.
 The inspected version 3 schematic shows J3 as a five-contact interface
 `A+/H1`, `B+/H2`, `Z+/H3`, `5V`, and `GND`. The schematic routes H1 to PA15
 through CN7-17/R79, H2 to PB3 through CN10-31/R81, and H3 to PB10 through
-CN10-25/R84. Sheet 2 shows series-resistor and clamp/conditioning components
-on the Hall signals. UM1996 Rev 4 §4.2.1 says +5 V and GND are provided for
-the sensors and describes JP3 for sensor pull-ups; the manual's jumper table
-lists JP3 **closed** for enabling the Hall/encoder pull-up circuit.
+CN10-25/R84. Sheet 2 depicts 1.8 kOhm series resistors (R30/R31/R32), Schottky
+clamp diodes D2/D3/D4 between the signal nets and 3V3, 10 kOhm pull-ups
+(R27/R28/R29) to 3V3 enabled through JP3, and 10 pF capacitors to ground.
+R33/R34/R35 are marked 4.7 kOhm N.M. (not mounted). Sheet 3 depicts R79/R81/
+R84 as 0-ohm links to the Nucleo nets. UM1996 Rev 4 §4.2.1 says +5 V and GND
+are provided for sensors and JP3 is for sensors requiring external pull-up;
+its jumper table lists JP3 **closed** for enabling those pull-ups.
 
-Those statements do not prove the installed board's component population,
-JP3 state, actual voltage at the MCU pad, DB42S03 output compatibility, or
-that the version 3 schematic applies to MB1191-C01 Rev C. Do not rely on the
-clamp network as an approved level shifter without checking its exact circuit,
-population, tolerances, and operating conditions.
+This is schematic topology only. The clamp network is not accepted as a
+verified level shifter: actual fitted components, JP3 state, diode behavior
+and current during normal or partial-power operation, MCU-pad voltage, and
+schematic applicability to MB1191-C01 Rev C remain unverified. In particular,
+do not infer that the network protects PB10 under all power sequences.
 
 ### STM32 voltage limits and debug-pin conflicts
 
-The STM32G474RE datasheet is the required source for the exact pad type,
-input-voltage limits, and absolute maximum ratings for PA15, PB3, and PB10.
-ST's datasheet endpoint was unavailable during this review, so no numerical
-pin voltage limit or 5 V-tolerant claim is made. Until that is verified,
-treat the MCU pins as **not 5 V tolerant** and do not connect an unverified
-Hall output.
+ST STM32G474RE datasheet DS12288 Rev 6 Table 12 (PDF pp. 67–68) identifies
+PA15 as `FT_f`, PB3 as `FT`, and PB10 as `TT_a`. Tables 14–15 (PDF pp. 82–83)
+give absolute-maximum and injection-current limits; Table 17 (PDF p. 84)
+gives operating input-voltage ranges:
+
+| Pad | Datasheet I/O type | Operating input range | Absolute-maximum input range | Meaning here |
+|---|---|---|---|---|
+| PA15 | FT_f | -0.3 V to min(min(VDD, VDDA) + 3.6 V, 5.5 V) | VSS - 0.3 V to min(VDD, VDDA) + 4.0 V | 5 V-tolerant type under datasheet conditions |
+| PB3 | FT | -0.3 V to min(min(VDD, VDDA) + 3.6 V, 5.5 V) | VSS - 0.3 V to min(VDD, VDDA) + 4.0 V | 5 V-tolerant type under datasheet conditions |
+| PB10 | TT_a | -0.3 V to VDD + 0.3 V | VSS - 0.3 V to 4.0 V | Not 5 V tolerant; at VDD=3.3 V, normal operating input must not exceed 3.6 V |
+
+Absolute-maximum ratings are stress limits, not recommended operating
+voltages. Table 15 specifies injected current on FT/TT pins as -5 mA to 0 mA
+per pin and a total absolute injection-current limit of 25 mA; Table 14/15
+notes that positive injection is not supported. Do not use these stress
+ratings as an interface design allowance. Do not apply 5 V directly to PB10.
+Even for PA15/PB3, 5 V tolerance at the MCU pad does not establish that the
+motor, board circuit, or powered-off MCU tolerates the same connection.
+
+At reset, the datasheet identifies PA15/PB3 as JTAG/SW debug alternate-
+function pins; PA15 has an internal pull-up. PB10 is not a JTAG/SW debug
+conflict. The pin-table note says all other I/Os are floating inputs during
+and after reset unless otherwise specified; PB10 has no reset pull specified.
+PA15 is `JTDI`; PB3 is `JTDO-TRACESWO`. Keep debugger configuration in SWD
+mode, do not enable SWO while PB3 is a Hall input, and verify that the
+application actually configures each pad as input with no pull before any
+future Hall sampling. USART2 TX on PA2 is separate.
 
 - PA15 is also the JTAG `JTDI` alternate-function pin.
 - PB3 is also `JTDO/TRACESWO`; enabling SWO tracing conflicts with using PB3
@@ -64,9 +88,10 @@ Hall output.
 - USART2 TX on PA2 is separate from the Hall pins. The existing diagnostics
   UART heartbeat does not verify Hall pin behavior.
 
-Confirm these pin alternate functions and per-pin tolerance against the exact
-STM32G474RE datasheet and the selected debugger configuration before enabling
-the target adapter.
+The MCU pad classifications and limits are **datasheet-verified**; actual
+voltage delivered through the installed IHM08M1 circuit and sensor remains
+**unverified**. Keep the target adapter inactive until board-level
+compatibility is established.
 
 ## Prepared firmware behavior
 
@@ -96,7 +121,7 @@ internal pulls and reads the three-bit state. It is **not linked into the
 diagnostics ELF and is not called by `main`**. Do not invoke it until the
 electrical and debug checks above are signed off.
 
-No PWM, gate-control, Hall GPIO activation, or firmware flash is part of M4
+No PWM, gate-control, Hall GPIO activation, or firmware flash is part of this
 preparation.
 
 ## Draft AM33C measurement request — requires explicit user approval
@@ -118,8 +143,11 @@ apply motor power or probe an unverified connector.
    schematic applicability or have a qualified reviewer verify continuity
    against the installed board while all power is removed.
 3. Obtain Nanotec confirmation of DB42S03 Hall supply range/output topology
-   and obtain the exact STM32G474RE per-pin input/absolute-maximum limits.
-   If either remains unknown, stop before connecting the motor Hall cable.
+   and obtain qualified review of the IHM08M1 clamp/power-sequencing path.
+   The STM32G474RE pad limits are documented above, but this does not establish
+   that the board conditioning keeps PB10 within its operating range. If the
+   motor/interface limits remain unknown, stop before connecting the Hall
+   cable.
 4. Confirm from the exact board power documentation that the proposed
    Nucleo USB-only configuration cannot energize the inverter power stage and
    determine whether it powers J3's +5 V. If this cannot be established,
@@ -145,12 +173,17 @@ apply motor power or probe an unverified connector.
    limits have been reviewed, request separate approval to connect the Hall
    harness. Do not infer connector orientation from wire colors alone.
 4. If that separate approval is granted, measure one Hall output at a time
-   relative to J3 GND using the approved accessible test point. Rotate the
-   unpowered motor slowly by hand and allow the AM33C reading to settle at
-   each position. Record the three settled logic levels and connector/pad
-   measurement point. The meter is not fast enough to establish transition
-   timing or guarantee every edge; use no conclusion about speed or legal
-   transition order from these static readings.
+   relative to J3 GND using only an approved, already accessible test point.
+   Do not probe an MCU package pad directly. If no MCU-side test point is
+   identified in the approved procedure, stop and do not infer MCU-pad
+   voltage from a J3 reading. With the motor stationary, record each Hall
+   signal at J3 and, only if approved and accessible, the MCU-side node,
+   including supply state and exact measurement point.
+   Only after an additional approval and confirmed safe supply/output limits,
+   rotate the unpowered motor slowly by hand and record settled levels at
+   several positions. The AM33C is not fast enough to establish transition
+   timing or guarantee every edge; these readings cannot establish legal
+   transition order or speed.
 5. Stop immediately for any reading outside the reviewed MCU/interface
    limits, unexpected board powering, a moving/energized motor, or any
    ambiguity. Disconnect USB before changing any connection. Leave G1 HOLD.
@@ -165,7 +198,8 @@ these Hall measurements.
 | DB42S03 Hall wire functions | `+5V`, H1, H2, H3, GND listed in official one-page drawing | Manufacturer-documented pin functions; detailed electrical output specs unresolved |
 | IHM08M1 Hall routes | H1 PA15/CN7-17; H2 PB3/CN10-31; H3 PB10/CN10-25 | Schematic trace; installed routing/levels pending verification |
 | IHM08M1 supply/pull-up | +5 V/GND at J3; JP3 enables Hall pull-up, manual default CLOSED | Documented function; actual JP3/power state unverified |
-| STM32 pin limits | Exact per-pad tolerance and absolute maximum not confirmed from accessible datasheet | Blocker; no 5 V compatibility claim |
+| STM32 pin limits | PA15 FT_f, PB3 FT, PB10 TT_a; DS12288 Rev 6 Tables 12, 14, 15, 17 | Datasheet verified; PB10 is not 5 V tolerant |
+| Hall interface voltage | Sheet 2 shows series resistors, 3V3 Schottky clamps and JP3 pull-ups | Schematic verified only; fitted population and pad voltage pending |
 | Installed schematic match | Board identity user-confirmed as MB1191-C01 Rev C; ST schematic labels version 3 | Applicability still unconfirmed separately from board identity |
 | Measurement | No DMM measurements made | Await explicit user approval |
 | Safety state | No independent gate inhibit established | G1 HOLD |
@@ -179,6 +213,32 @@ these Hall measurements.
   https://www.st.com/resource/en/user_manual/um1996-getting-started-with-xnucleoihm08m1-lowvoltage-bldc-motor-driver-expansion-board-based-on-stl220n6f7-for-stm32-nucleo-stmicroelectronics.pdf
 - ST, **X-NUCLEO-IHM08M1 schematic version 3**, sheets 2–3:
   https://www.st.com/resource/en/schematic_pack/x-nucleo-ihm08m1_schematic.pdf
-- ST, **STM32G474RE datasheet** (required to finish pad-limit review; not
-  retrievable in this review):
+- ST, **STM32G474RE datasheet DS12288 Rev 6**, Tables 12, 14, 15, and 17,
+  PDF pp. 67–68 and 82–84 (locally reviewed for M5):
   https://www.st.com/resource/en/datasheet/stm32g474re.pdf
+
+## M5 build validation
+
+- Host CMake build and CTest: **passed, 2/2 tests**.
+- Installed Homebrew ARM GCC 16.2.0 is configured `--without-headers`; its
+  target C++ include directories and sysroot are absent, which explains the
+  missing `<array>`. It must not be pointed at macOS C++ headers. The official
+  Arm GNU Toolchain 15.2.Rel1 supplies the target headers and libraries.
+- Existing diagnostics ELF: built with the installed ARM GCC 16.2.0 without
+  warnings; ELF `.text` and `.bin` are 1,464 bytes, `.data`/`.bss` are 0 bytes.
+  The ELF has no undefined symbols. The Hall adapter remains a separate object
+  and is not linked into the ELF.
+- Hall C++ objects: compiled separately with Arm GNU Toolchain 15.2.Rel1,
+  Cortex-M4 Thumb, hard-float, C++17, `-ffreestanding`, `-fno-exceptions`,
+  `-fno-rtti`, and warning flags; no warnings. Object `.text`: decoder 338
+  bytes, telemetry 593 bytes. The compile verifies the target headers and
+  lock-free 32-bit atomic assertion; neither object is linked or activated.
+- `hall_telemetry.o` has one unresolved `memset` reference. The Arm toolchain
+  provides target `libc.a`; a future link from the current `-nostdlib`
+  diagnostics target must deliberately provide a compatible `memset` (or
+  link the selected target C library). No host/macOS headers were used.
+- The portable production sources use fixed-size storage, with no dynamic
+  allocation, exceptions, or RTTI. No atomic runtime helper was emitted; the
+  compile-time lock-free 32-bit atomic requirement passed.
+- No Hall C++ object was added to the diagnostics ELF. No firmware was
+  flashed, no measurement was made, and no hardware setting was changed.
