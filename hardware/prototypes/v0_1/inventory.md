@@ -3,7 +3,7 @@
 | Item | Quantity | Role | Status / notes |
 |---|---:|---|---|
 | STM32 NUCLEO-G474RE (MB1367-G474RE-D01) | 1 | MCU, debugger, USB/ST-LINK | Board revision confirmed from physical marking 2026-11-27; STM32G474RE board variant, chip package mark not separately photographed |
-| ST X-NUCLEO-IHM08M1 | 1 | 3-phase inverter, gate drivers, shunts and Hall interface | Stacked; user supplied SN/lot/PO/E308301 label 2026-11-27, but PCB revision NOT established by these markings |
+| ST X-NUCLEO-IHM08M1 (MB1191-C01, Rev C) | 1 | 3-phase inverter, gate drivers, shunts and Hall interface | Stacked; board identifier/revision and current-production status reported by user 2026-11-27; user also supplied SN/lot/PO/E308301 label; schematic mapping not yet reviewed |
 | AstroAI AM33C 2000-count DMM | 1 | Resistance, continuity, voltage | Low-ohm readings need probe-lead correction |
 | Jesverty DC supply 30V/10A/300W | 1 | Controlled DC supply | Current-limit mode is not a substitute for fast hardware overcurrent protection; verify OCP / OPN behavior from supply manual |
 | Nanotec DB42S03 BLDC | 1 | Initial motor-under-test | 24 V nominal, 26 W, 4000 rpm, 1.79 A nominal per manufacturer DB42 overview |
@@ -22,7 +22,7 @@
 
 ## TODO
 
-- [ ] Add dated nameplate photos and exact serial/PCB revisions (redact serial numbers if publishing).
+- [ ] Add dated nameplate photos confirming the reported PCB revision (redact serial numbers if publishing).
 - [ ] Record supply manual/model number, measured output voltage, current-limit settings and response behavior.
 - [ ] Record motor Hall signal voltage levels and pull-up requirements.
 - [ ] Record pinout for DB42-K2V41445 and actual D-Sub adapter, not inferred from color.

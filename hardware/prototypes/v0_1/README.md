@@ -11,13 +11,15 @@ This page is the entry point for SYS-01/SYS-02 prototype hardware documentation.
 - [Equipment inventory](inventory.md)
 - [Wiring and jumper verification](connections.md)
 - [Bench safety and pre-power checklist](safety_checklist.md)
+- [Firmware pin mapping and verification status](firmware_pin_mapping.md)
+- [Gate-driver control and protection review checklist](gate_driver_safety_checklist.md)
 - [Photo record and capture instructions](photos/README.md)
 - [Manufacturer references](references.md)
 
 ## Prototype definition
 
-- Control board: STM32G474 Nucleo (exact board variant/revision to record).
-- Power stage: ST X-NUCLEO-IHM08M1, mounted onto Nucleo.
+- Control board: ST NUCLEO-G474RE, MB1367-G474RE-D01.
+- Power stage: ST X-NUCLEO-IHM08M1, mounted onto Nucleo; user identifies it as MB1191-C01 / Rev C, the current production revision.
 - First motor: Nanotec DB42S03 (24 V nominal, 26 W, 4000 rpm rated).
 - Alternative motor: Nanotec DB42-K2V41445 with rear encoder, **not connected for initial experiments**.
 - Supply: Jesverty adjustable 30 V / 10 A / 300 W.
