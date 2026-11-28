@@ -29,9 +29,28 @@ int main() {
     check(std::fabs(speed_pi.commanded_iq_a(1000.0f, 0.0f, 0.001f)) <= 2.0f, "velocity current bound");
     app::DriveStateMachine state;
     check(state.state() == app::DriveState::Disabled, "default disabled");
+    check(!state.request_active(true, true, true, false), "activation requires ready state");
     check(!state.request_ready(false, true), "reject invalid readiness");
     check(state.request_ready(true, true), "ready when sensors and hardware OK");
+    check(!state.request_active(false, true, true, false), "reject unauthorized activation");
+    check(!state.request_active(true, false, true, false), "recheck hardware on activation");
+    check(!state.request_active(true, true, false, false), "recheck sensors on activation");
+    check(!state.request_active(true, true, true, true), "active fault blocks activation");
+    check(state.state() == app::DriveState::FaultLatched, "activation fault latches");
+    check(!state.clear_fault(true, true), "reset rejects an active fault");
+    check(state.clear_fault(true, false), "explicit reset clears inactive fault");
+    check(!state.request_active(true, true, true, false), "reset requires renewed readiness");
+    check(state.request_ready(true, true), "can become ready after reset");
+    check(!state.request_active(false, true, true, false), "reset requires fresh authorization");
+    check(state.request_active(true, true, true, false), "authorized simulated activation");
+    check(state.state() == app::DriveState::Active, "software model enters active");
+    state.disable();
+    check(state.state() == app::DriveState::Disabled, "disable exits active");
+    check(state.request_ready(true, true) && state.request_active(true, true, true, false),
+          "explicit steps can reactivate after disable");
     state.trip();
+    state.disable();
+    check(state.state() == app::DriveState::FaultLatched, "disable preserves latched fault");
     check(!state.request_ready(true, true), "fault latches readiness");
     check(!state.clear_fault(false), "fault cannot clear while hardware bad");
     check(state.clear_fault(true) && state.state() == app::DriveState::Disabled, "safe fault reset disabled");
