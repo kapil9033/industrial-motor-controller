@@ -14,3 +14,4 @@ __pycache__/
 *.d
 coverage/
 .pytest_cache/
+/AgentChats/
