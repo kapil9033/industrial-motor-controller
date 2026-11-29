@@ -1,0 +1,127 @@
+#include "application/six_step_drive.hpp"
+
+namespace app {
+
+SixStepDrive::SixStepDrive(mc::HallDecoder::Sequence hall_sequence) noexcept
+    : hall_decoder_(hall_sequence), commutator_(hall_sequence)
+{
+}
+
+bool SixStepDrive::configure_commutation(const mc::CommutationTable& table) noexcept
+{
+    force_all_off();
+    return commutator_.configure(table);
+}
+
+bool SixStepDrive::set_pwm(mc::PwmSettings settings) noexcept
+{
+    force_all_off();
+    return commutator_.set_pwm(settings);
+}
+
+bool SixStepDrive::start(bool authorized, bool hardware_ready, bool sensors_ready) noexcept
+{
+    if (!commutator_.configured() || !hall_decoder_.snapshot().valid ||
+        faults_.has_fault()) {
+        if (!hall_decoder_.snapshot().valid) {
+            latch_sensor_fault();
+        }
+        force_all_off();
+        return false;
+    }
+
+    if (!state_machine_.request_ready(hardware_ready, sensors_ready) ||
+        !state_machine_.request_active(authorized, hardware_ready, sensors_ready,
+                                      faults_.has_fault())) {
+        force_all_off();
+        return false;
+    }
+
+    commanded_pattern_ = commutator_.output_for(hall_decoder_.snapshot().state, direction_);
+    commanded_duty_cycle_ = commutator_.pwm_settings().duty_cycle;
+    return true;
+}
+
+void SixStepDrive::stop() noexcept
+{
+    force_all_off();
+    state_machine_.disable();
+}
+
+void SixStepDrive::disable() noexcept
+{
+    stop();
+}
+
+bool SixStepDrive::clear_fault(bool hardware_ready, bool operator_acknowledged) noexcept
+{
+    force_all_off();
+    if (!faults_.clear_all(hardware_ready, operator_acknowledged)) {
+        return false;
+    }
+    return state_machine_.clear_fault(hardware_ready, faults_.has_fault());
+}
+
+void SixStepDrive::set_direction(mc::CommutationDirection direction) noexcept
+{
+    direction_ = direction;
+    if (state_machine_.state() == DriveState::Active) {
+        commanded_pattern_ =
+            commutator_.output_for(hall_decoder_.snapshot().state, direction_);
+    }
+}
+
+void SixStepDrive::sample_hall(std::uint8_t raw_state) noexcept
+{
+    const mc::HallUpdate update = hall_decoder_.update(raw_state);
+    if (update == mc::HallUpdate::InvalidState ||
+        update == mc::HallUpdate::IllegalTransition) {
+        latch_sensor_fault();
+        return;
+    }
+
+    if (state_machine_.state() == DriveState::Active &&
+        update != mc::HallUpdate::Unchanged) {
+        commanded_pattern_ = commutator_.output_for(raw_state, direction_);
+    }
+}
+
+DriveState SixStepDrive::state() const noexcept
+{
+    return state_machine_.state();
+}
+
+bool SixStepDrive::has_fault() const noexcept
+{
+    return faults_.has_fault();
+}
+
+mc::GatePattern SixStepDrive::commanded_pattern() const noexcept
+{
+    return commanded_pattern_;
+}
+
+float SixStepDrive::commanded_duty_cycle() const noexcept
+{
+    return commanded_duty_cycle_;
+}
+
+mc::PwmSettings SixStepDrive::pwm_settings() const noexcept
+{
+    return commutator_.pwm_settings();
+}
+
+void SixStepDrive::latch_sensor_fault() noexcept
+{
+    faults_.report(Fault::SensorInvalid);
+    state_machine_.trip();
+    force_all_off();
+}
+
+void SixStepDrive::force_all_off() noexcept
+{
+    commanded_pattern_ = commutator_.all_off();
+    commanded_duty_cycle_ = 0.0F;
+}
+
+} // namespace app

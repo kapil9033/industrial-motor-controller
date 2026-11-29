@@ -2,6 +2,11 @@
 
 `motor_control/` contains portable host-tested control code. `application/` contains the drive state machine and fault manager. `include/platform_interfaces.hpp` declares hardware interfaces.
 
+M13 adds a portable configurable six-step commutator and a drive wrapper that
+is disabled by default. It has no DB42S03 phase-alignment table. The separate
+`target/stm32g474re/six_step_control` build compiles the implementation while
+leaving TIM1 and all GPIO output routes inactive.
+
 **No production or motor-control MCU firmware is implemented here.** A minimal
 diagnostics-only image is prepared below, but it is not cleared to flash.
 Production STM32 startup, clocks, peripheral drivers and BSP remain

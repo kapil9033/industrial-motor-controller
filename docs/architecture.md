@@ -30,6 +30,27 @@ Industrial PLC / PC → EtherCAT (future) → application & CiA 402 → motor lo
 5. MCU target builds and host simulations are different artifacts.
 6. No claim of STO or functional safety certification for this scaffold.
 
+## M13 six-step control boundary
+
+The portable `motor_control/SixStepCommutator` holds a caller-provided
+six-entry forward/reverse table keyed by a validated Hall sequence. The
+application `SixStepDrive` owns Hall validation, start/stop/disable handling,
+the M11 drive-state guard and fault latching. Its output is a requested L6398
+input pattern and duty value. It has no direct MCU register access.
+
+The STM32 M13 target compiles this code while retaining TIM1 and all gate pins
+disabled. It makes no motor-specific commutation choice. The DB42S03 Hall
+sequence establishes only logical Hall direction. Phase-to-Hall alignment is
+unassigned and the target commutation table remains absent. See
+`docs/commutation_tables.md` and the target review for the evidence required
+before creating a table.
+
+Hardware output control is a separate adapter boundary. A future adapter must
+not apply a drive request unless the independent gate-disable path, powered
+driver input states, TIMER BREAK route, output polarities and dead time have
+passed their reviewed validation. Disabling in software is a commanded state,
+not an independent hardware shutdown claim.
+
 ## TODO
 - [ ] Add SysML/C4 system context, ports and explicit electrical pin mapping.
 - [ ] Specify interface timing budgets and queue/drop policy.
