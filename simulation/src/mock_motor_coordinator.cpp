@@ -1,0 +1,105 @@
+#include "mock_motor_coordinator.hpp"
+
+namespace app::simulation {
+
+const motor_backend_operations_t MockMotorCoordinator::operations_{
+    init_cb, apply_cb, disable_cb, status_cb
+};
+
+MockMotorCoordinator::MockMotorCoordinator(std::uint8_t motor_id,
+                                           std::uint8_t controller_id) noexcept
+{
+    // Invalid identity leaves the generic context unbound.
+    (void)motor_backend_context_init(&context_, motor_id, controller_id, this, &operations_);
+}
+
+MockMotorCoordinator& MockMotorCoordinator::self(motor_backend_context_t* c) noexcept
+{
+    return *static_cast<MockMotorCoordinator*>(c->backend_data);
+}
+
+motor_backend_result_t MockMotorCoordinator::init_cb(motor_backend_context_t* c) noexcept
+{
+    auto& m = self(c);
+    if (m.responses_.init == MOTOR_BACKEND_RESULT_OK)
+        m.mock_state_ = MOTOR_BACKEND_STATE_DISABLED;
+    return m.responses_.init;
+}
+
+motor_backend_result_t MockMotorCoordinator::apply_cb(motor_backend_context_t* c,
+                                                      const motor_execution_request_t* r) noexcept
+{
+    auto& m = self(c);
+    ++m.applies_;
+    if (m.responses_.apply == MOTOR_BACKEND_RESULT_OK) {
+        m.last_request_ = *r;
+        m.mock_state_ = MOTOR_BACKEND_STATE_ACTIVE;
+    }
+    return m.responses_.apply;
+}
+
+motor_backend_result_t MockMotorCoordinator::disable_cb(motor_backend_context_t* c) noexcept
+{
+    auto& m = self(c);
+    ++m.disables_;
+    if (m.responses_.disable == MOTOR_BACKEND_RESULT_OK) {
+        m.mock_state_ = MOTOR_BACKEND_STATE_DISABLED;
+        m.last_request_ = motor_execution_request_init();
+    }
+    return m.responses_.disable;
+}
+
+motor_backend_result_t MockMotorCoordinator::status_cb(motor_backend_context_t* c,
+                                                       motor_backend_state_t* s,
+                                                       motor_backend_error_t* e) noexcept
+{
+    const auto& m = self(c);
+    if (m.responses_.status == MOTOR_BACKEND_RESULT_OK) {
+        *s = m.mock_state_;
+        *e = MOTOR_BACKEND_ERROR_OK;
+    }
+    return m.responses_.status;
+}
+
+motor_backend_result_t MockMotorCoordinator::initialize() noexcept
+{
+    return motor_backend_init(&context_);
+}
+
+motor_backend_context_t MockMotorCoordinator::observation() const noexcept
+{
+    auto copy = context_;
+    // Return diagnostic values only, not a second callable context.
+    copy.operations = nullptr;
+    copy.backend_data = nullptr;
+    return copy;
+}
+
+CycleResult MockMotorCoordinator::cycle(const DriveCommandSnapshot& snapshot,
+                                        bool authorized) noexcept
+{
+    CycleResult result{};
+    result.decision = make_execution_request(snapshot, context_.motor_id, authorized);
+    if (result.decision.intent == RequestIntent::Execute) {
+        // Refresh simulated observation; never dispatch on unknown/fault/inhibit.
+        result.pre_status = motor_backend_get_status(&context_);
+        if (*result.pre_status == MOTOR_BACKEND_RESULT_OK && context_.status_valid &&
+            !context_.dispatch_inhibited && !context_.fault_latched) {
+            result.apply = motor_backend_apply_request(&context_, &result.decision.request);
+            if (*result.apply == MOTOR_BACKEND_RESULT_OK) {
+                result.post_status = motor_backend_get_status(&context_);
+                if (*result.post_status == MOTOR_BACKEND_RESULT_OK &&
+                    context_.status_valid && context_.confirmed_state == MOTOR_BACKEND_STATE_ACTIVE) {
+                    result.simulated_execution_confirmed = true;
+                    return result;
+                }
+            }
+        }
+    }
+    // Preserve original operation outcomes even when fallback disable succeeds.
+    result.disable = motor_backend_disable(&context_);
+    // No implicit retry, reinitialization, or clearing either latch.
+    return result;
+}
+
+} // namespace app::simulation

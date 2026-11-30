@@ -80,6 +80,18 @@ if(BUILD_TESTING)
         target_compile_options(execution_request_adapter_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME execution_request_adapter_tests COMMAND execution_request_adapter_tests)
+    # Phase 16B.2: simulation-only coordinator, never part of target builds.
+    add_executable(mock_motor_coordinator_tests
+        simulation/src/mock_motor_coordinator.cpp
+        tests/test_mock_motor_coordinator.cpp)
+    target_include_directories(mock_motor_coordinator_tests PRIVATE simulation/include)
+    target_link_libraries(mock_motor_coordinator_tests PRIVATE execution_request_adapter_host)
+    if(MSVC)
+        target_compile_options(mock_motor_coordinator_tests PRIVATE /W4)
+    else()
+        target_compile_options(mock_motor_coordinator_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    endif()
+    add_test(NAME mock_motor_coordinator_tests COMMAND mock_motor_coordinator_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)
