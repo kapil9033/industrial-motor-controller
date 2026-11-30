@@ -9,7 +9,33 @@
 
 ---
 
-## Phase 14C — current authoritative checkpoint (2026-11-30)
+## Phase 15A — current checkpoint (2026-11-30)
+
+**Status:** SOURCE_AUDIT_COMPLETE; hardware verification UNKNOWN; G1 HOLD. Supersedes older next-action statements. Phase 14C HOST_VERIFIED remains unchanged.
+
+- Source baseline: e17c262833b2697e1f742e12bb515894ddee824f.
+- Audit: [docs/phase_15a_tim1_safety_audit.md](docs/phase_15a_tim1_safety_audit.md).
+- Existing inverter_protection and six_step_control targets already reset TIM1 and clear BDTR, CCER, CR1, AF1, AF2. No gate GPIO/AF, PWM timing, comparator or BREAK configuration. CR2/CCMR/CCR/ARR/CNT and other untouched registers are reset-dependent, not verified settings. Startup does not force gate state before main; default exception handler loops without shutdown.
+- Phase 14C STM32 backend is host-only and returns UNSUPPORTED; not wired into actual hardware targets. No source evidence supports earlier claims of enabled outputs.
+- Blockers: actual board revision/links/bias, driver input and gate behavior across reset/power/fault, independent inhibit, overcurrent trip, verified break routing and dead time; no target ELF or readback obtained in this audit.
+- Changed files: docs/phase_15a_tim1_safety_audit.md and PROJECT_CONTEXT.md only. No tests run (documentation-only source review); no flash or hardware action.
+- Next: Phase 15B.0 software-only safe-output contract. Physical Phase 15B gate initialization remains HOLD until qualified hardware evidence/review. This narrower intermediate phase is intentional.
+
+### Next prompt — Phase 15B.0
+
+Read AGENTS.md, PROJECT_CONTEXT.md, docs/phase_15a_tim1_safety_audit.md and current backend source. Design a minimal non-actuating safe-output contract with explicit unsupported/unverified states, caller-owned context and mock-testable fail-closed behavior. Identify whether existing backend already satisfies it; avoid redundant APIs. Specify evidence required for future hardware initialization, target build/disassembly verification plan and acceptance tests. No MMIO, pin mux, PWM, BREAK or comparator configuration, no flash or bench activity. Update PROJECT_CONTEXT.md with findings, changed files, actual test results (or not run), blockers and next prompt. Commit subject <=50 characters. G1 HOLD.
+
+Checklist:
+- [ ] Existing backend contract reviewed against audit; gaps identified.
+- [ ] Software-only design and mock-test plan recorded.
+- [ ] No unsupported physical state claimed as confirmed.
+- [ ] Electrical prerequisites and ownership documented.
+- [ ] No gate/PWM/register changes or hardware actions.
+- [ ] PROJECT_CONTEXT.md updated; G1 HOLD preserved.
+
+---
+
+## Phase 14C — prior host verification checkpoint (2026-11-30)
 
 **Status:** Phase 14C HOST_VERIFIED (user-provided local logs); Phase 15A NEXT. G1 HOLD remains unchanged; no flashing, register access, PWM or motor power. This checkpoint supersedes older phase-status statements below, which remain historical.
 
