@@ -105,6 +105,24 @@ if(BUILD_TESTING)
         target_compile_options(multi_motor_manager_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME multi_motor_manager_tests COMMAND multi_motor_manager_tests)
+    # Phase 20B/C: host-only normalized sensors and supervisory integration.
+    add_executable(sensor_registry_tests simulation/src/sensor_registry.cpp tests/test_sensor_registry.cpp)
+    target_include_directories(sensor_registry_tests PRIVATE simulation/include)
+    add_test(NAME sensor_registry_tests COMMAND sensor_registry_tests)
+    add_executable(peripheral_supervisor_tests
+        simulation/src/peripheral_supervisor.cpp simulation/src/sensor_registry.cpp
+        simulation/src/multi_motor_manager.cpp simulation/src/mock_motor_coordinator.cpp
+        tests/test_peripheral_supervisor.cpp)
+    target_include_directories(peripheral_supervisor_tests PRIVATE simulation/include)
+    target_link_libraries(peripheral_supervisor_tests PRIVATE execution_request_adapter_host)
+    foreach(target sensor_registry_tests peripheral_supervisor_tests)
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /W4)
+        else()
+            target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+        endif()
+    endforeach()
+    add_test(NAME peripheral_supervisor_tests COMMAND peripheral_supervisor_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)

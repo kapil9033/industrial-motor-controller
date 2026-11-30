@@ -9,15 +9,27 @@
 
 ---
 
-## Phase 19B — current checkpoint (2026-11-30)
+## Phase 20A–C — current checkpoint (2026-11-30)
 
-**Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. Phase 18 and G1 HOLD.
+**Status:** 20A DESIGN_COMPLETE; 20B/20C IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+- Phase 19B HOST_VERIFIED: user log at 28df91e, new manager and tests compiled; 7/7 CTest PASS (0.19 s), Python 5/5 PASS. Incremental build.
+- Batched three steps per user request. Design docs/phase_20_peripheral_integration.md; normalized sensor contracts and supervisor implemented in simulation only. Camera/LiDAR derived clearance in metres, legacy boolean, explicit source/frame/unit/sequence/ticks and freshness; all required inputs. No actual device protocol or production threshold. Supervisor owns registry and manager; permits only valid sensors plus existing explicit command authorization; after confirmed simulated execution, rejected input or invalid poll trips all registered motors. No automatic rearm or real scheduler.
+- Changed files: simulation/include/sensor_registry.hpp, simulation/src/sensor_registry.cpp, simulation/include/peripheral_supervisor.hpp, simulation/src/peripheral_supervisor.cpp, tests/test_sensor_registry.cpp, tests/test_peripheral_supervisor.cpp, CMakeLists.txt, docs/phase_20_peripheral_integration.md, PROJECT_CONTEXT.md.
+- Tests not executed here. One consolidated local check from root: git pull --ff-only origin main; git rev-parse --short HEAD; cmake --preset host-debug; cmake --build build --parallel; ctest --test-dir build --output-on-failure; python3 -m unittest discover -s tests -p test_motion_model.py.
+- Acceptance: [ ] 9 CTest suites pass; [ ] Python 5/5 pass; [ ] local evidence recorded; [x] no hardware changes.
+- Next prompt after pass: Phase 21A system integration review, 21B command identity/replay and deterministic scheduler design/host implementation, 21C system regression as justified. Batch compatible software steps before local verification. Do not equate simulation with physical safety. Phase 18 remains HOLD. Commit <=50 chars.
+
+---
+
+## Phase 19B — prior checkpoint (2026-11-30)
+
+**Status:** HOST_VERIFIED (user log at 28df91e). Phase 18 and G1 HOLD.
 - Phase 17B HOST_VERIFIED: user log at 1cea0d7, changed mock coordinator and tests compiled; 6/6 CTest PASS (0.15 s), Python 5/5 PASS. Incremental build.
 - Phase 19A design recorded in docs/phase_19a_multi_motor_design.md. Phase 19B fixed-capacity simulation-only registry owns independent mock coordinators, explicit motor/controller/channel identity, duplicate resource checks, registration sealing, timed routing, explicit Independent or Group stop policy, all-stop report and sticky manager stop. Eight slots chosen as prototype capacity; tests exercise four motors across two logical controllers. No physical hardware mapping.
 - Group policy reacts to coordinator inhibit, not every ordinary disable; partial initialization failure stops all. Unknown/mismatched address rejected without dispatch. No automatic rearm, real scheduler, replay authentication, actual hardware resource allocation or simultaneous stop guarantee.
 - Changed files: simulation/include/multi_motor_manager.hpp, simulation/src/multi_motor_manager.cpp, tests/test_multi_motor_manager.cpp, CMakeLists.txt, docs/phase_19a_multi_motor_design.md, PROJECT_CONTEXT.md. Seventh CTest under BUILD_TESTING only. No production or target changes.
 - Local tests pending: git pull --ff-only origin main; git rev-parse --short HEAD; cmake --preset host-debug; cmake --build build --parallel; ctest --test-dir build --output-on-failure; python3 -m unittest discover -s tests -p test_motion_model.py.
-- Acceptance: [ ] seven CTest suites pass; [ ] Python 5/5 pass; [ ] evidence recorded; [x] no hardware changes.
+- Acceptance: [x] seven CTest suites pass; [x] Python 5/5 pass; [x] evidence recorded; [x] no hardware changes.
 - Next prompt after pass: Phase 20A peripheral and legacy integration architecture; review existing platform interfaces and define host-only typed sensor/command contracts, freshness, source identity, frame/unit metadata and explicit supervisory boundaries. Phase 20B implementation and tests. No real device drivers or hardware enable. Continue until local verification. Commit <=50 chars. G1 HOLD.
 
 ---
