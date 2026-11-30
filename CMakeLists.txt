@@ -195,6 +195,15 @@ if(BUILD_TESTING)
         target_compile_options(managed_session_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME managed_session_tests COMMAND managed_session_tests)
+    # Offline protocol interoperability fixture; no device access.
+    add_executable(protocol_reference simulation/src/wire_protocol.cpp
+        simulation/src/protocol_reference.cpp)
+    target_link_libraries(protocol_reference PRIVATE system_diagnostics_host)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME protocol_cross_language COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_protocol_interop.py $<TARGET_FILE:protocol_reference>)
+    add_test(NAME pc_offline_tests COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_pc_offline.py)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)

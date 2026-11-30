@@ -72,6 +72,7 @@ def main():
         raise RuntimeError("Source changed during verification")
     (out/"manifest.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n")
     print(json.dumps(manifest,indent=2,sort_keys=True))
+    run(["python3",ROOT/"pc_tools/inspect_evidence.py",out])
     print("HOST_EVIDENCE_PASS",out)
 
 if __name__=="__main__":

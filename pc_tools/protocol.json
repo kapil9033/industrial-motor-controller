@@ -1,0 +1,115 @@
+{
+  "scope": "offline simulation only",
+  "magic": "IM",
+  "byte_order": "little",
+  "checksum": "CRC32 IEEE",
+  "command": {
+    "size": 40,
+    "format": "<2s6BHQQQH",
+    "fields": [
+      "magic",
+      "version",
+      "type",
+      "motor",
+      "controller",
+      "channel",
+      "enable",
+      "source",
+      "epoch",
+      "sequence",
+      "issued",
+      "duty_permille"
+    ]
+  },
+  "reply_v1": {
+    "size": 24,
+    "format": "<2s6BQI",
+    "fields": [
+      "magic",
+      "version",
+      "type",
+      "wire",
+      "motor",
+      "scheduler",
+      "flags",
+      "sequence",
+      "reserved"
+    ]
+  },
+  "reply_v2": {
+    "size": 40,
+    "format": "<2s6BQ2BHQ4BI",
+    "fields": [
+      "magic",
+      "version",
+      "type",
+      "wire",
+      "motor",
+      "scheduler",
+      "flags",
+      "sequence",
+      "controller",
+      "channel",
+      "source",
+      "epoch",
+      "reason",
+      "apply",
+      "disable",
+      "inhibit",
+      "reserved"
+    ]
+  },
+  "codes": {
+    "wire": [
+      "Ok",
+      "BadLength",
+      "BadHeader",
+      "BadChecksum",
+      "BadField"
+    ],
+    "scheduler": [
+      "Ok",
+      "InvalidConfig",
+      "Duplicate",
+      "Full",
+      "Sealed",
+      "NotReady",
+      "Stopped",
+      "UnknownMotor",
+      "IdentityMismatch",
+      "Replay",
+      "InvalidTime",
+      "Expired",
+      "PeripheralBlocked",
+      "ExecutionRejected"
+    ],
+    "reason": [
+      "Accepted",
+      "NotActive",
+      "Fault",
+      "Unauthorized",
+      "InvalidMotor",
+      "InvalidState",
+      "AllOff",
+      "InvalidPattern",
+      "InvalidDuty"
+    ],
+    "backend": [
+      "Ok",
+      "InvalidRequest",
+      "UninitializedContext",
+      "ExecutionFailure",
+      "HardwareFault",
+      "Unsupported"
+    ],
+    "inhibit": [
+      "None",
+      "DriveFault",
+      "CommandExpired",
+      "ClockInvalid",
+      "ExternalTrip",
+      "BackendFailure"
+    ]
+  },
+  "absent": 255
+}

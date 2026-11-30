@@ -9,7 +9,19 @@
 
 ---
 
-## Phase 28A–D — current checkpoint (2026-11-30)
+## Phases 29–30 — current checkpoint (2026-11-30)
+
+**Status:** IMPLEMENTED / COMBINED LOCAL TESTS PENDING; G1 HOLD.
+- User requested two complete numbered phases before testing; Phase28 remains implemented/unverified. No invented pass.
+- Phase29 A–D offline architecture, read-only diagnostic view, machine-readable protocol and Python codec, C++/Python interop.
+- Phase30 A–D evidence integrity inspection, automated summary, negative tests and documentation. See docs/phase_29_30_offline_pc.md.
+- Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 21 CTest, five standalone motion tests, four repeatable traces and diagnostic summary. No new tests executed here. Python3 now required for host test configure.
+- Acceptance: [ ] combined tests pass; [ ] evidence recorded; [x] no hardware changes.
+- Next: Phase31 design review of target-independent adapters, configuration and qualification backlog, prioritize G1 prerequisites. No live communication, flash or motor power. Commit <=50 chars.
+
+---
+
+## Phase 28A–D — prior checkpoint (2026-11-30)
 
 **Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
 - Phase 27 CTEST_PASS: user reports 18/18 at d39fd1b, schema 2; no Python result, scenario hashes or HOST_EVIDENCE_PASS supplied this turn. Full evidence unconfirmed.
