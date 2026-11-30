@@ -9,7 +9,18 @@
 
 ---
 
-## Offline release candidate — current checkpoint (2026-11-30)
+## Phases 43–48 — current checkpoint (2026-11-30)
+
+**Status:** HOST MODEL IMPLEMENTED / LOCAL HOST AND ARM EVIDENCE PENDING. G1 HOLD.
+- User reports supply output off, DMM only. Keep supply disconnected. User reported Mac toolchain at 16271e6: STM32 GCC/G++ 14.3.1, CMake 4.5.1, OpenOCD 0.12.0.
+- PWM arithmetic, symbolic TIM1 review image, mock execution and sticky inhibit, synthetic snapshot/Hall regression, unchanged ARM target evidence workflow. See docs/phase_43_48_pwm_model.md.
+- Local next: git pull --ff-only origin main; set known Cube ARM PATH; python3 scripts/verify_host_prototype.py && python3 scripts/collect_arm_evidence.py. Expected 25 CTest and existing motion/scenario tests; ARM archive requires manual review. No tests run here.
+- Phase44 is symbolic, not actual register configuration; Phase47 tests Hall and snapshot separately; Phase48 compiles existing non-actuating targets, not model. No real PWM, DTG encoding, target mapping or flash.
+- Acceptance: [ ] host verification; [ ] ARM build evidence and manual review; [x] no hardware changes. G1 and Phase18 HOLD. Next qualified hardware review per docs/g1_review_handoff.md.
+
+---
+
+## Offline release candidate — prior checkpoint (2026-11-30)
 
 Next engineering handoff: [G1 review](docs/g1_review_handoff.md).
 

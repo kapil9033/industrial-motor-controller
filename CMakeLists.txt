@@ -228,6 +228,15 @@ if(BUILD_TESTING)
     add_test(NAME hardware_profile_tests COMMAND hardware_profile_tests)
     add_test(NAME offline_release_tests COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_offline_release.py)
+    add_executable(pwm_model_tests firmware/motor_control/src/pwm_timing.cpp
+        simulation/src/pwm_execution_model.cpp tests/test_pwm_model.cpp)
+    target_link_libraries(pwm_model_tests PRIVATE system_diagnostics_host)
+    if(MSVC)
+        target_compile_options(pwm_model_tests PRIVATE /W4)
+    else()
+        target_compile_options(pwm_model_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    endif()
+    add_test(NAME pwm_model_tests COMMAND pwm_model_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)
