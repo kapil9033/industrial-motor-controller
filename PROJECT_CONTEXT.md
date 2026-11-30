@@ -603,3 +603,258 @@ Recommended next step:
 |---|---|
 | 2026-11-30 | Initial persistent project context reconstructed from available shared project conversation history. Captures reported implementation, hardware observations, safety hold, roadmap, and next prompts. |
 
+
+
+---
+
+## 15. Detailed phase prompts and completion checklists (13D onward)
+
+Use this section as the execution queue. Complete one prompt at a time; paste the result into this document's checkpoint log and update the status before moving on. Prompts are deliberately narrow for a small local model. Do not treat checklist completion as hardware safety approval.
+
+### Phase 13D — Generic backend review (read-only)
+
+**Checklist**
+- [ ] Review context initialization and failed-init behavior.
+- [ ] Review state/result/error recording.
+- [ ] Review disable and status callback failure behavior.
+- [ ] Review NULL/missing callbacks and invalid requests.
+- [ ] Review per-instance independence.
+- [ ] Review test registration and actual execution.
+- [ ] Record findings with file/line references.
+
+Use the read-only prompt in Section 8. Stop and report.
+
+### Phase 13E — Fix review findings only
+
+**Checklist**
+- [ ] Address only confirmed Phase 13D defects.
+- [ ] Add targeted regression tests.
+- [ ] Run the exact host test target and project test suite as appropriate.
+- [ ] Record commands, outcomes, changed files, and residual issues.
+
+Use Prompt 2 in Section 8. Stop and report; no hardware testing.
+
+### Phase 14A — Inspect STM32 target and backend integration plan (read-only)
+
+**Prompt**
+```text
+Read PROJECT_CONTEXT.md first. Inspect the repository's existing STM32G474RE target and build structure to plan the controller-specific motor backend.
+
+Scope: target files, HAL/CMSIS setup, clock/startup configuration, linker/build files, existing platform interfaces, and motor backend interface. Do not edit files.
+
+Identify:
+- the actual target entry point and build target;
+- which peripherals/resources are already configured or owned;
+- how backend callbacks could be implemented without changing the generic API;
+- files that would need changes in a minimal implementation;
+- what remains unverified on the physical board.
+
+Do not initialize or enable PWM, do not flash, and do not energize hardware. Return a concise evidence-based plan with paths and line references. Stop after the report.
+```
+
+**Checklist**
+- [ ] Actual build and target paths identified.
+- [ ] Resource conflicts/ownership documented.
+- [ ] Minimal backend plan documented.
+- [ ] No code changed.
+
+### Phase 14B — Backend skeleton only (no actuation)
+
+**Prompt**
+```text
+Implement only the STM32G474RE-specific backend skeleton planned and approved from the previous inspection. Read PROJECT_CONTEXT.md and the inspection report first.
+
+Scope is limited to backend context, operations/callback wiring, and build integration necessary for a compileable backend skeleton. Preserve the generic motor backend API. All hardware operations must remain non-actuating stubs or return an explicit NOT_READY/UNSUPPORTED result as appropriate. Do not configure PWM pins or timers, enable outputs, flash, or energize the board.
+
+Add host-testable tests for callback dispatch, unsupported/not-ready behavior, and instance/context handling where feasible. Run the relevant host/build tests. Report exact commands and changed files. Stop.
+```
+
+**Checklist**
+- [ ] Backend compiles and integrates with generic interface.
+- [ ] Stub callbacks cannot energize hardware.
+- [ ] Host tests cover the skeleton.
+- [ ] No PWM/output enable/flash performed.
+
+### Phase 15A — TIM1 and output safety design review (read-only)
+
+**Prompt**
+```text
+Read PROJECT_CONTEXT.md. Conduct a read-only review of the current STM32G474RE TIM1 configuration, six complementary output pin configuration, reset/startup behavior, and available break/inhibit circuitry. Cite exact source paths/lines and datasheet/schematic evidence available in the repository.
+
+Do not edit files or configure/enable PWM. Do not assume board link population or protection routing is verified. Identify unresolved safety-critical questions and propose a minimal implementation plan that keeps all outputs disabled. Stop after the report.
+```
+
+**Checklist**
+- [ ] Timer/pin setup traced from actual source.
+- [ ] Startup, reset and disable behavior described.
+- [ ] Break/inhibit routing and population evidence or gaps documented.
+- [ ] Dead-time/polarity/off-state requirements based on verified source or marked unknown.
+- [ ] Review report; no actuation.
+
+### Phase 15B — Safe-output initialization implementation (software only)
+
+**Prompt**
+```text
+Implement only the reviewed deterministic safe-output initialization and disable path for the STM32G474RE TIM1 motor outputs.
+
+Read PROJECT_CONTEXT.md and the Phase 15A report. Follow only verified board/source details; if any required polarity, dead-time, break routing, or off-state fact is unresolved, do not guess—leave that item unimplemented and report the blocker.
+
+Keep PWM outputs disabled and prohibit any duty/commutation activation. Add tests for host-testable logic and build the STM32 target. Do not flash or energize hardware. Report exact commands, changed files, unresolved items, and stop.
+```
+
+**Checklist**
+- [ ] Safe startup/disable code only implemented from verified details.
+- [ ] Output-enable path remains prohibited/unreachable in this phase.
+- [ ] Build and host tests reported.
+- [ ] Hardware validation remains pending.
+
+### Phase 16A — Six-step integration review and mapping plan (read-only)
+
+**Prompt**
+```text
+Read PROJECT_CONTEXT.md. Review the current Hall validation, sector mapping, commutation command, execution request, generic backend, and STM32 backend skeleton. Do not edit files.
+
+Trace the data flow and identify gaps preventing a complete six-step request path. Explicitly identify what motor-specific Hall-to-phase alignment information is missing and which interfaces should connect the modules. Do not infer or assign a phase mapping. Do not configure/enable PWM or test on hardware. Return a file/line-referenced plan and stop.
+```
+
+**Checklist**
+- [ ] Software path and interface gaps traced.
+- [ ] Motor-specific mapping remains explicitly unassigned until evidence exists.
+- [ ] No code/hardware changes.
+
+### Phase 16B — Six-step request-path integration (actuation prohibited)
+
+**Prompt**
+```text
+Implement only the hardware-independent integration of the existing Hall-to-commutation logic with motor execution requests and backend dispatch, based on the approved Phase 16A plan.
+
+Read PROJECT_CONTEXT.md. Preserve unassigned motor mapping and fail closed: invalid Hall, missing mapping, invalid command, fault, or unavailable backend must not result in an actuation request. Do not add a real phase mapping, PWM activation, GPIO/timer actuation, flash, or hardware testing.
+
+Add host tests for valid software-path dispatch using mock callbacks and failure-path rejection. Run tests and report exact commands, files changed, assumptions, and stop.
+```
+
+**Checklist**
+- [ ] Software request path integrated with mock backend.
+- [ ] Fail-closed error cases covered.
+- [ ] Motor mapping still unassigned pending motor-specific evidence.
+- [ ] No hardware actuation.
+
+### Phase 17A — Fault and inhibit architecture review (read-only)
+
+**Prompt**
+```text
+Read PROJECT_CONTEXT.md. Inspect the existing software fault/state handling and available STM32G474RE/board fault signals and protection target. Review the repository evidence for comparator, overcurrent, timer-break, and external inhibit paths.
+
+Do not edit files, guess board routing, enable comparator/break/PWM, flash, or energize hardware. Separate verified facts from assumptions. Identify fault-latch/reset requirements, hardware-independent inhibit gaps, and a minimal testable integration plan. Cite paths/lines and available schematics. Stop.
+```
+
+**Checklist**
+- [ ] Fault sources and routes verified or explicitly unknown.
+- [ ] Latch, disable and reset behavior requirements documented.
+- [ ] Independent inhibit status clearly assessed.
+- [ ] No code or hardware changes.
+
+### Phase 17B — Software fault integration (simulation/mock only)
+
+**Prompt**
+```text
+Implement only the approved software fault-handling integration from Phase 17A using host-testable interfaces or mock fault inputs.
+
+Read PROJECT_CONTEXT.md and the Phase 17A review. Faults must latch as defined, inhibit backend requests, and require the specified explicit reset path. Do not implement unverified register/routing assumptions, enable PWM, flash, or test on hardware.
+
+Add host tests for fault detection input, latching, inhibited dispatch, reset policy, and independent motor/context behavior if applicable. Run tests, report exact commands/files/results and stop.
+```
+
+**Checklist**
+- [ ] Fault latch and inhibit behavior testable in host environment.
+- [ ] Fault cannot be cleared implicitly.
+- [ ] Hardware trip path remains separately unverified until bench evidence.
+- [ ] No hardware actuation.
+
+### Phase 18 — Hardware commissioning (HOLD; no coding prompt authorizes it)
+
+**Checklist / gate**
+- [ ] All Section 4 prerequisites verified by a qualified hardware reviewer against exact hardware and component revisions.
+- [ ] Signal voltages, board population, safe gate state, break/inhibit, overcurrent trip/latch, reset behavior, and timer output behavior have evidence.
+- [ ] Reviewed written procedure, emergency stop, mechanical restraint, instrumentation and test limits prepared.
+- [ ] Risk review and supervised test approval documented.
+
+**Prompt once gate is satisfied**
+```text
+Read PROJECT_CONTEXT.md and the completed safety-review/commissioning documents. Do not improvise a test sequence. Review the approved written procedure for completeness and consistency only, list remaining gaps, and stop. No firmware changes, flash, or hardware action.
+```
+
+A separate approved procedure and qualified supervision are required for any actual energized test. This context document is not that procedure.
+
+### Phase 19A — Multi-motor manager design (read-only)
+
+**Prompt**
+```text
+Read PROJECT_CONTEXT.md. Inspect the generic backend and motor execution interfaces and the current application architecture. Design (but do not implement) a small motor registry/manager supporting multiple independent motor IDs and controller IDs, initially using mock backends.
+
+Specify lifecycle, ownership, dispatch, fault containment, duplicate/invalid registration behavior, resource ownership boundaries, and test cases. Keep it hardware-independent; do not touch PWM or hardware. Cite actual files and report a minimal implementation plan. Stop.
+```
+
+**Checklist**
+- [ ] API/design proposal reviewed.
+- [ ] IDs and resource ownership defined without global current-motor state.
+- [ ] Isolation and test strategy documented.
+
+### Phase 19B — Mock multi-motor manager implementation
+
+**Prompt**
+```text
+Implement the approved hardware-independent motor registry/manager using mock backends only. Read PROJECT_CONTEXT.md and the approved Phase 19A plan first.
+
+Support explicit motor/controller IDs, independent contexts, registration/lookup, and clear error handling for duplicate, missing, or invalid entries. Do not add hardware actuation, PWM, or STM32 register code.
+
+Add tests with at least two motors proving independent state, dispatch, failures and fault containment. Run tests and report exact commands, changed files and results. Stop.
+```
+
+**Checklist**
+- [ ] Manager and registry implemented within approved scope.
+- [ ] Two-or-more instance independence tested.
+- [ ] Fault isolation tests pass.
+- [ ] No hardware control added.
+
+### Phase 20A — Peripheral and legacy integration design (read-only)
+
+**Prompt**
+```text
+Read PROJECT_CONTEXT.md and inspect the repository's application/system architecture and communications interfaces. Design integration boundaries for camera, LiDAR, other sensors, and the legacy system without changing code.
+
+Specify subsystem lifecycle, data/API ownership, timestamps, communications, health/fault reporting, threading or scheduling assumptions, and how the motor system is kept independent. Do not implement drivers or hardware integrations. Cite actual repository evidence and identify assumptions. Stop.
+```
+
+**Checklist**
+- [ ] Subsystem interfaces and ownership proposed.
+- [ ] Legacy boundary/adaptor proposal documented.
+- [ ] Health, data and scheduling assumptions explicit.
+- [ ] No code changes.
+
+### Phase 20B — Integration contract scaffolding (host-only)
+
+**Prompt**
+```text
+Implement only the approved host-testable subsystem integration contracts from Phase 20A (interfaces and mock implementations/tests). Do not implement camera/LiDAR/sensor hardware drivers, communications hardware, or legacy-system modifications.
+
+Read PROJECT_CONTEXT.md and the approved design first. Keep contracts decoupled from motor-control internals. Add host tests for interface lifecycle, mock data, errors, and integration boundaries. Run tests and report commands, files and results. Stop.
+```
+
+**Checklist**
+- [ ] Host-only interfaces/contracts implemented.
+- [ ] Mock tests cover lifecycle and error handling.
+- [ ] Hardware/legacy integration remains explicitly planned, not claimed complete.
+
+### Checkpoint update template
+
+Append a dated entry after each phase:
+- Phase and prompt ID:
+- Report / findings:
+- Files changed:
+- Exact test commands and results:
+- Verified vs reported vs unknown:
+- Remaining blockers:
+- Current status:
+- Next prompt:
+
