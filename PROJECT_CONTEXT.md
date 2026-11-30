@@ -11,11 +11,14 @@
 
 ## Offline release candidate — current checkpoint (2026-11-30)
 
-**Status:** IMPLEMENTED / LOCAL VERIFICATION PENDING. G1 HOLD.
+Next engineering handoff: [G1 review](docs/g1_review_handoff.md).
+
+**Status:** OFFLINE_CTEST_PASS (24/24 user-reported at 8244f582aa58367a15f92046c82ecf35f4757b3b); full release evidence unconfirmed. G1 HOLD.
+- 2026-11-30: user reports all 24 CTest entries passed and supplies matching source_commit. Python motion results, scenario hashes, generated report and HOST_EVIDENCE_PASS not included in this excerpt. Do not mark full evidence complete.
 - Phase33–38 CTEST_PASS: user reports 23/23 at ff84eec; full Python/scenario evidence not supplied.
 - Phases39–42 offline configuration inspection, static HTML diagnostic report, read-only qualification summary, integrated verification and remaining-program roadmap. See docs/offline_release_candidate.md.
 - Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 24 CTest, five motion tests, four repeatable traces, offline_report.html and HOST_EVIDENCE_PASS. No new tests executed here.
-- Acceptance: [ ] local evidence; [ ] record results; [x] no hardware changes.
+- Acceptance: [x] CTest 24/24 reported; [ ] full local evidence (motion tests, scenario results, report and final marker); [x] record reported results; [x] no hardware changes.
 - Remaining hardware/production phases explicitly NOT COMPLETE. No further invented phase sequence. After verification, review G1 with qualified engineer and exact hardware evidence; separate authorization for physical work. No flash, power, wiring or motion. Commit <=50 chars.
 
 ---
