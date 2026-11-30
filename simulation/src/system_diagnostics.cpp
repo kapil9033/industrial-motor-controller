@@ -20,7 +20,7 @@ void EventLog::write_csv(std::ostream& out) const
 {
     out << "kind,tick,source,motor,sequence,scheduler,sensor,request_reason,apply,disable,confirmed,stopped,stop_attempted";
     for (std::size_t i=0;i<MultiMotorManager::capacity;++i) out << ",stop_slot_" << i;
-    out << '\n';
+    out << ",schema_version,event_index,dropped_total,pre_status,post_status,inhibit\n";
     for (std::size_t i=0;i<size_;++i) {
         const auto& e=events_[i];
         out << static_cast<int>(e.kind) << ',' << e.tick << ',' << e.source << ','
@@ -33,7 +33,9 @@ void EventLog::write_csv(std::ostream& out) const
         for(std::size_t j=0;j<MultiMotorManager::capacity;++j) {
             out << ','; if(e.stop) field(out,e.stop->results[j]);
         }
-        out << '\n';
+        out << ",2," << i << ',' << dropped_ << ',';
+        field(out,e.pre_status); out << ','; field(out,e.post_status); out << ',';
+        field(out,e.inhibit); out << '\n';
     }
 }
 void ObservedSystem::record(DiagnosticEvent e,bool was_stopped) noexcept
@@ -75,6 +77,7 @@ SchedulerCycle ObservedSystem::submit(const CommandEnvelope& cmd,std::uint64_t n
             const auto& cycle=*r.supervised->routed->cycle;
             e.request_reason=cycle.decision.reason; e.apply=cycle.apply;
             e.disable=cycle.disable; e.confirmed=cycle.simulated_execution_confirmed;
+            e.pre_status=cycle.pre_status; e.post_status=cycle.post_status; e.inhibit=cycle.inhibit;
         }
     }
     record(e,before); return r;

@@ -7,7 +7,7 @@ Disposition: HOST_PROTOTYPE_VERIFIED at f96be98; not a production or physical-mo
 Release gates:
 - Host clean-build evidence: PASS for f96be98.
 - Requirements traceability: documented; scope-limited.
-- ARM rebuild and binary review: PENDING, see phase_23_arm_evidence.md.
+- ARM rebuild and binary review: PASS for supplied fdc1f34 non-actuating artifacts, see phase_23c_binary_audit.md.
 - G1 electrical prerequisites: HOLD. Exact board revision/schematic applicability and physical route verification incomplete; independent hardware inhibit not established. Reset/boot/halt/fault/brownout/partial-power response unverified. Comparator/BREAK supplemental path unverified, analog scaling/current limit/regen/thermal protection not qualified. Scope and qualified power electronics review needed; DMM alone insufficient for transient verification.
 - Mechanical risk assessment including load retention/braking, guarding and accessible cutoff required before motion; no authorization for powered testing.
 - Phase 18 remains HOLD. No flash, wiring or power changes.

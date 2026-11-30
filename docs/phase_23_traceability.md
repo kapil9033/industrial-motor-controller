@@ -16,7 +16,7 @@ Scope: existing prototype host evidence at f96be98, reported clean build. IDs be
 | SW-10 | Command identity, replay, silent motor expiry | system_scheduler_tests | Host PASS |
 | SW-11 | Bounded diagnostic log and stop record | system_diagnostics_tests | Host PASS |
 | SW-12 | Integrated nominal/timeout/obstacle/replay | scenario_nominal, scenario_timeout, scenario_obstacle, scenario_replay; user CSV | Host PASS |
-| TG-01 | Non-actuating target static behavior | Phase 15B.2 historical audit; Phase 23 fresh evidence | Current binary PENDING |
+| TG-01 | Non-actuating target static behavior | Phase 15B.2 historical audit; Phase 23 fresh evidence | Static PASS (fdc1f34 artifacts) |
 | HW-01 | Independent physical inhibit and fault response | gate_driver_safety_checklist.md | HOLD |
 | HW-02 | Electrical/current/thermal/regen qualification | docs/safety.md | HOLD |
 | HW-03 | Motor alignment, mechanical and load safety | Phase 18 prerequisites | HOLD |

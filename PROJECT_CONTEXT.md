@@ -9,15 +9,26 @@
 
 ---
 
-## Phase 23A–D — current checkpoint (2026-11-30)
+## Phase 24A–D — current checkpoint (2026-11-30)
 
-**Status:** 23A/B/D DOCUMENTED; 23C BUILD_EVIDENCE_PENDING; G1 HOLD.
+**Status:** IMPLEMENTED / LOCAL_HOST_EVIDENCE_PENDING; G1 HOLD.
+- Phase 23C STATIC_BINARY_REVIEW_PASS: uploaded ZIP inspected, independent ELF hashes equal manifest and earlier Phase15B.2 hashes; 660/1412 B, no named undefined symbols, both vectors and disassembly reviewed. See docs/phase_23c_binary_audit.md. Phase 23A–D complete within static/document scope; no physical release.
+- Batched Phase 24A–D: host evidence packaging script, trace v2 metadata and pre/post status/inhibit fields, repeatable scenario validation and prioritized backlog. See docs/phase_24_host_evidence.md.
+- Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Fresh build, 15 CTest, Python 5/5, four traces twice, manifest. Script and modified diagnostics not executed here.
+- Acceptance: [ ] fresh host tests pass; [ ] deterministic traces validated; [ ] evidence recorded; [x] no hardware changes.
+- Next prompt after pass: Phase 25A–D host-only versioned command/telemetry wire contract, strict decoder, loopback transport and negative regression tests. No real network/target activation. G1 and Phase 18 HOLD. Commit <=50 chars.
+
+---
+
+## Phase 23A–D — prior checkpoint (2026-11-30)
+
+**Status:** STATIC_BINARY_REVIEW_PASS / DOCUMENTED; G1 HOLD.
 - Phase 22A–D HOST_VERIFIED: clean build at f96be98, AppleClang 17.0.0.17000013, 15/15 CTest PASS (1.68 s), Python 5/5 PASS; all four CSV scenarios reviewed. Nominal four confirmed simulated commands, timeout tick 10, obstacle/replay tick 1, each four successful mock disable results and subsequent Stopped. User evidence, no assistant execution.
 - Phase 23 readiness and release gates, traceability and ARM evidence procedure documented. Current target entrypoints reviewed; prior binary audit applies to f316045 only. No target or host firmware changes.
 - Added scripts/collect_arm_evidence.py for fresh build-only collection of both targets, source/toolchain identity, ELF hashes, size, undefined symbols, maps/disassembly/symbols/sections/vectors. Script not run here. Use STM32Cube 14.3.1 candidate previously successful, no hardware.
 - Changed files: docs/phase_23_readiness.md, docs/phase_23_traceability.md, docs/phase_23_arm_evidence.md, scripts/collect_arm_evidence.py, PROJECT_CONTEXT.md.
 - Local next: git pull --ff-only origin main; select STM32Cube PATH; python3 scripts/collect_arm_evidence.py; upload evidence archive. Manual binary review required. No need to rerun unchanged host tests for this documentation/tooling commit.
-- Acceptance: [x] Phase 22 host evidence recorded; [x] readiness/traceability documented; [ ] script and both ARM builds successful; [ ] current binary audit; [x] physical release HOLD.
+- Acceptance: [x] Phase 22 host evidence recorded; [x] readiness/traceability documented; [x] script and both ARM builds successful; [x] current binary audit; [x] physical release HOLD.
 - Next prompt after evidence: complete Phase 23C static review and record; Phase 24A–D host packaging, diagnostic trace hardening, reproducible scenario evidence and backlog prioritization, or separately authorized qualified hardware review. No flash/power/wiring. Commit <=50 chars.
 
 ---

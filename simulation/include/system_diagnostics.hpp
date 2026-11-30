@@ -15,6 +15,9 @@ struct DiagnosticEvent {
     std::optional<SchedulerResult> scheduler{};
     std::optional<SensorResult> sensor{};
     std::optional<RequestReason> request_reason{};
+    std::optional<motor_backend_result_t> pre_status{};
+    std::optional<motor_backend_result_t> post_status{};
+    std::optional<SimulationInhibit> inhibit{};
     std::optional<motor_backend_result_t> apply{};
     std::optional<motor_backend_result_t> disable{};
     bool confirmed{};
