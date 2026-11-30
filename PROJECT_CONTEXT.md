@@ -12,6 +12,7 @@
 ## M2 manufacturer protection review — current checkpoint (2026-11-30)
 
 **Status:** DOCUMENTARY REVIEW COMPLETE FOR AVAILABLE SOURCES / G1 HOLD.
+- Follow-up operator breakdown checked visually against DS12288 table13 and IHM08M1 schematic sheets1–3. MCU BREAK capability confirmed; reset pull-up assertion not supported, separate CPOUT/BKIN paths distinguished, motor wiring/offset/pole-pair claims unverified. Refined manufacturer questions recorded, not sent.
 - Official ST and Nanotec source review recorded in docs/m2_protection_review.md. Existing comparator protection, timer BREAK capability, gate-driver polarity/interlock/dead time and motor ratings confirmed on paper. No installed-board validation or independent inhibit proof.
 - All eight G1 qualification entries remain open. Nanotec PDF visual retrieval unavailable; motor alignment unresolved. No new runtime firmware or test requested. Manufacturer inquiry drafts prepared, not sent.
 - Next: obtain revision-specific manufacturer answers and qualified protection assessment, then validate with appropriate instruments. Supply reported off; keep disconnected. No flash/power/wiring changes.
