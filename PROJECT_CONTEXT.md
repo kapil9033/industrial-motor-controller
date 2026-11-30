@@ -9,13 +9,24 @@
 
 ---
 
-## Phase 25A–D — current checkpoint (2026-11-30)
+## Phase 26A–D — current checkpoint (2026-11-30)
 
 **Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+- Phase 25 HOST_VERIFIED: user clean AppleClang 17 build at 04fe7d0, 16/16 CTest PASS (1.72 s), Python 5/5, HOST_EVIDENCE_PASS. All four scenario hashes match Phase 24. Raw traces not supplied.
+- Phase 26A–D implemented independent Python struct/zlib golden command/reply vectors, bounded eight-frame host FIFO, diagnostic client single outstanding request and correlated reply checks, integrated delayed delivery/negative tests. See docs/phase_26_queued_transport.md.
+- Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 17 CTest entries, Python 5/5, four repeatable traces. No new tests executed here.
+- Acceptance: [ ] fresh host verification; [ ] evidence recorded; [x] no hardware changes.
+- Next prompt: Phase 27A–D explicit client timeout lifecycle, session correlation design, richer diagnostic outcomes and fault-injection regression. No real network or target activation. Phase 18/G1 HOLD. Commit <=50 chars.
+
+---
+
+## Phase 25A–D — prior checkpoint (2026-11-30)
+
+**Status:** HOST_VERIFIED (user log at 04fe7d0). G1 HOLD.
 - Phase 24 HOST_VERIFIED: user log at e5cbe7c, fresh AppleClang 17 build, 15/15 CTest (1.57 s), Python 5/5, four traces repeated byte-identically, schema 2 manifest and HOST_EVIDENCE_PASS. Reported hashes: nominal 9db97e34e10c61560de08fec17ac64a29b58c8fcee2d6d595a947b3a40ab12a2; obstacle 91437cd73578380f1c388692f87eb794a6afd7cf83fcd53f943aa0db3fff4ae9; replay 69095ac086209592467bfe45cb3798ef5145c8b2baa551ec690438f4e571cef3; timeout f55174822b2bc1a38f748e1b3c1000acf736e702f9b9c3102c4b98f081c3e501. Raw traces not supplied.
 - Phase 25A–D host-only fixed wire contract, command/reply codec, simulated loopback and regression test. See docs/phase_25_wire_protocol.md. Explicit local authorization and synthetic snapshot required; CRC not security authentication. No actual transport or hardware.
 - Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 16 CTest entries, Python 5/5, four repeatable traces. No new tests executed here.
-- Acceptance: [ ] fresh host verification; [ ] evidence recorded; [x] no hardware changes.
+- Acceptance: [x] fresh host verification; [x] evidence recorded; [x] no hardware changes.
 - Next prompt: Phase 26A–D protocol conformance vectors and negative tests, bounded simulated transport queue, host PC diagnostic client contract and integrated regression. Review current source before implementing. G1 and Phase 18 HOLD. Commit <=50 chars.
 
 ---
