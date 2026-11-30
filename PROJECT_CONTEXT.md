@@ -9,9 +9,38 @@
 
 ---
 
-## Phase 15B.1 — current checkpoint (2026-11-30)
+## Phase 15B.2 — current checkpoint (2026-11-30)
 
-**Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. Physical Phase 15B and G1 remain HOLD.
+**Status:** LOCAL_ARM_BUILD_PENDING. Phase 15B.1 HOST_VERIFIED. Physical Phase 15B and G1 remain HOLD.
+
+- Phase 15B.1 evidence: user-provided terminal output confirms local HEAD f3e1d19, successful configure/build, all four CTest targets PASS (total 0.01 s), Python motion-model tests 5/5 PASS. Incremental build, not a clean build or assistant-executed test.
+- Phase 15B.2 is build-only binary verification of the existing inverter_protection and six_step_control targets; no source changes, no debugger, no connected board needed. Preserve installed M9 image.
+- Run from repository root with complete Arm GNU Toolchain 15.2.Rel1 on PATH. Use new build directories and stop on any command failure:
+  ```sh
+  git pull --ff-only origin main
+  git rev-parse HEAD
+  arm-none-eabi-gcc --version
+  arm-none-eabi-g++ --version
+  cmake -S firmware/target/stm32g474re/inverter_protection -B build/phase15b2-inverter-protection
+  cmake --build build/phase15b2-inverter-protection --parallel
+  cmake -S firmware/target/stm32g474re/six_step_control -B build/phase15b2-six-step
+  cmake --build build/phase15b2-six-step --parallel
+  for elf in build/phase15b2-inverter-protection/stm32g474re_inverter_protection.elf build/phase15b2-six-step/stm32g474re_six_step_control.elf; do
+    shasum -a 256 "$elf"
+    arm-none-eabi-size "$elf"
+    arm-none-eabi-nm -u "$elf"
+    arm-none-eabi-objdump -d "$elf" > "${elf%.elf}.disassembly.txt"
+  done
+  ```
+- Return terminal log and both .map and .disassembly.txt files from the build directories. No generated binaries need committing. Review startup, linked objects, register writes and all reachable paths against Phase 15A before marking complete.
+- Acceptance: [ ] both ARM builds successful; [ ] source HEAD and toolchain versions recorded; [ ] ELF hashes and size recorded; [ ] undefined symbols checked; [ ] maps and disassembly reviewed; [ ] no output-enable or PWM setup found in reviewed paths; [ ] results documented. Binary review cannot establish electrical safety. No flash or hardware activity authorized.
+- Next: if evidence passes, proceed with non-actuating C/C++ integration design (Phase 16A) while physical Phase 15B remains HOLD. If target builds fail, correct build-only defects first. Independent gate inhibit, installed-board routing, fault response and physical reset behavior remain unverified.
+
+---
+
+## Phase 15B.1 — prior checkpoint (2026-11-30)
+
+**Status:** HOST_VERIFIED (user-provided local logs for f3e1d19). Physical Phase 15B and G1 remain HOLD.
 Source baseline: e680384993aa4600d3dfa32502e180590aae60d2. Phase 14C host verification is historical, not verification of these changes.
 
 - Implemented existing contract extensions: status_valid and dispatch_inhibited; invalidation before dispatch; sticky inhibit on dispatched failure or unknown/malformed status; hardware fault precedence; bound disable allowed after failed initialization. No reset/rearm API. Existing STM32 skeleton and all hardware targets unchanged.
@@ -27,7 +56,7 @@ Source baseline: e680384993aa4600d3dfa32502e180590aae60d2. Phase 14C host verifi
   ctest --test-dir build --output-on-failure
   python3 -m unittest discover -s tests -p test_motion_model.py
   ```
-- Acceptance: [ ] host build and 4 CTest targets pass; [ ] Python 5 tests pass; [ ] results recorded; [x] no hardware target changes; [x] checkpoint updated. No flashing or bench activity.
+- Acceptance: [x] host build and 4 CTest targets pass; [x] Python 5 tests pass; [x] results recorded; [x] no hardware target changes; [x] checkpoint updated. No flashing or bench activity.
 - Next prompt after passing local tests: Phase 15B.2 build-only target evidence. Follow the existing target READMEs and Phase 15B.0 design; build inverter_protection and six_step_control separately, collect compiler version, ELF hash, map, size, undefined symbols and disassembly, review against Phase 15A. No flashing. Record results and blockers in PROJECT_CONTEXT.md. If host tests fail, fix only failures first.
 - Workflow: continue directly through authorized software tasks until local verification or hardware decision is needed. Commit subject <=50 characters. Do not equate software inhibit with independent hardware protection.
 
