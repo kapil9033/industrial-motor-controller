@@ -237,6 +237,16 @@ if(BUILD_TESTING)
         target_compile_options(pwm_model_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME pwm_model_tests COMMAND pwm_model_tests)
+    add_executable(pwm_review_tests firmware/motor_control/src/pwm_timing.cpp
+        simulation/src/pwm_execution_model.cpp simulation/src/pwm_review_lifecycle.cpp
+        tests/test_pwm_review.cpp)
+    target_link_libraries(pwm_review_tests PRIVATE system_diagnostics_host)
+    if(MSVC)
+        target_compile_options(pwm_review_tests PRIVATE /W4)
+    else()
+        target_compile_options(pwm_review_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    endif()
+    add_test(NAME pwm_review_tests COMMAND pwm_review_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)

@@ -1,0 +1,7 @@
+# Phases 49–54 — Static evidence and symbolic PWM lifecycle
+
+49: Uploaded phase23-evidence-3255psox.zip CRC verified; manifest source c20b03d0216b5cc6d0fd92bfe5aa13369062973a, STM32 GCC 14.3.1. Independently hashed ELF bytes: protection 701f0dade04e4803a58f22e1f61ca99e1baa93086227ec6609813958daebcae0, six-step 7fd401ddcd4b5cf9292a5e62e8b423cebd75ed23743b96ba464dae3644545067. Identical to earlier audited ELFs. Manifest sizes 660 and 1412 text bytes, zero data/bss, undefined symbols NONE. Supplied disassembly agrees with Phase23C: RCC TIM1 reset/clock and five zero stores, software disable and idle; no activation. STATIC_BINARY_REVIEW_PASS for these artifacts only. Host checklist reported in preceding conversation but no host logs in archive.
+
+50: host-only read-only PWM review interface. 51: symbolic stage/observe lifecycle with same-tick consumption, revision counter, stale observation trips. 52: stop/fault clear and sticky inhibition. 53: actual portable SixStepDrive snapshot into existing mock PWM model; artificial repeated pattern and synthetic Hall sequence, deliberately not physical commutation map. 54: host and unchanged ARM target evidence workflow, local verification pending. No new target code, register writes, physical PWM or activation. Observation is not continuously refreshed or measured; no autonomous clock. No further software phase removes G1 blockers.
+
+Run existing combined host and ARM evidence commands. Expected 26 CTest, five motion tests, four scenarios and both non-actuating ARM builds. G1 HOLD; no flash or power.

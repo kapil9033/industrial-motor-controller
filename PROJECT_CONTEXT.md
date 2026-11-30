@@ -9,9 +9,19 @@
 
 ---
 
-## Phases 43–48 — current checkpoint (2026-11-30)
+## Phases 49–54 — current checkpoint (2026-11-30)
 
-**Status:** HOST MODEL IMPLEMENTED / LOCAL HOST AND ARM EVIDENCE PENDING. G1 HOLD.
+**Status:** PHASE49 STATIC_BINARY_REVIEW_PASS; 50–54 HOST IMPLEMENTATION / LOCAL VERIFICATION PENDING. G1 HOLD.
+- Uploaded phase23-evidence-3255psox.zip independently checked: CRC pass, source c20b03d, both actual ELF SHA256 identical to historical reviewed binaries; manifest sizes 660/1412 and undefined NONE. Supplied disassembly confirms non-actuating path. See docs/phase_49_54_pwm_review.md.
+- Previous host checklist reported completed; raw host output not provided. Phase50–53 read-only review interface, symbolic stage/observe lifecycle, sticky stop and synthetic Hall-to-PWM integration. Phase54 existing combined verification.
+- Local next: git pull --ff-only origin main; set known Cube ARM PATH; python3 scripts/verify_host_prototype.py && python3 scripts/collect_arm_evidence.py. Expected 26 CTest. New tests not executed here.
+- Acceptance: [ ] host verification; [ ] new ARM evidence; [x] no hardware changes. No target activation. Next G1 qualified review, not additional speculative phase numbering.
+
+---
+
+## Phases 43–48 — prior checkpoint (2026-11-30)
+
+**Status:** ARM STATIC_BINARY_REVIEW_PASS; host checklist reported complete, raw logs unavailable. G1 HOLD.
 - User reports supply output off, DMM only. Keep supply disconnected. User reported Mac toolchain at 16271e6: STM32 GCC/G++ 14.3.1, CMake 4.5.1, OpenOCD 0.12.0.
 - PWM arithmetic, symbolic TIM1 review image, mock execution and sticky inhibit, synthetic snapshot/Hall regression, unchanged ARM target evidence workflow. See docs/phase_43_48_pwm_model.md.
 - Local next: git pull --ff-only origin main; set known Cube ARM PATH; python3 scripts/verify_host_prototype.py && python3 scripts/collect_arm_evidence.py. Expected 25 CTest and existing motion/scenario tests; ARM archive requires manual review. No tests run here.
