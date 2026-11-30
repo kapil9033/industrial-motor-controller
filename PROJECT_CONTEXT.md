@@ -9,9 +9,20 @@
 
 ---
 
-## Phase 15B.2 — current checkpoint (2026-11-30)
+## Phase 16A — current checkpoint (2026-11-30)
 
-**Status:** ARM_BUILDS_PASS / BINARY_REVIEW_PENDING. Phase 15B.1 HOST_VERIFIED. Physical Phase 15B and G1 remain HOLD.
+**Status:** DESIGN_COMPLETE; Phase 16B.0 NEXT; G1 HOLD.
+Phase 15B.2 STATIC_BINARY_REVIEW_PASS (uploaded maps/disassembly reviewed). See [binary audit](docs/phase_15b2_binary_audit.md) and [integration design](docs/phase_16a_integration_design.md).
+- Both builds at reported f316045 with STM32Cube GCC 14.3.1; five zero TIM1 stores verified in both disassemblies, no extra peripheral writes identified. No physical safety claim; original ELF hashes not independently recomputed.
+- Existing C++ path retained; incomplete C commutation drafts excluded. Identified table validation, PWM prerequisite, direction and lifecycle gaps. No physical phase alignment assumed.
+- Next prompt: implement Phase 16B.0 portable model hardening as specified in design; host tests, no hardware changes. Then Phase 16B.1 pure request adapter and 16B.2 mock-only coordinator. Record results and next prompt. Commit <=50 chars.
+- Files changed: two design/audit documents and PROJECT_CONTEXT.md. No new tests executed, no flash. User requests automatic continuation until local verification or hardware decision.
+
+---
+
+## Phase 15B.2 — prior checkpoint (2026-11-30)
+
+**Status:** STATIC_BINARY_REVIEW_PASS (uploaded textual evidence). Phase 15B.1 HOST_VERIFIED. Physical Phase 15B and G1 remain HOLD.
 
 - Phase 15B.1 evidence: user-provided terminal output confirms local HEAD f3e1d19, successful configure/build, all four CTest targets PASS (total 0.01 s), Python motion-model tests 5/5 PASS. Incremental build, not a clean build or assistant-executed test.
 - Phase 15B.2 is build-only binary verification of the existing inverter_protection and six_step_control targets; no source changes, no debugger, no connected board needed. Preserve installed M9 image.
@@ -37,7 +48,7 @@
   done
   ```
 - Return terminal log and both .map and .disassembly.txt files from the build directories. No generated binaries need committing. Review startup, linked objects, register writes and all reachable paths against Phase 15A before marking complete.
-- Acceptance: [x] both ARM builds successful; [x] source HEAD and toolchain versions recorded; [x] ELF hashes and size recorded; [x] undefined symbols checked (user log); [ ] maps and disassembly reviewed; [ ] no output-enable or PWM setup found in reviewed paths; [ ] results documented. Binary review cannot establish electrical safety. No flash or hardware activity authorized.
+- Acceptance: [x] both ARM builds successful; [x] source HEAD and toolchain versions recorded; [x] ELF hashes and size recorded; [x] undefined symbols checked (user log); [x] maps and disassembly reviewed; [x] no output-enable or PWM setup found in reviewed paths; [x] results documented. Binary review cannot establish electrical safety. No flash or hardware activity authorized.
 - Next: if evidence passes, proceed with non-actuating C/C++ integration design (Phase 16A) while physical Phase 15B remains HOLD. If target builds fail, correct build-only defects first. Independent gate inhibit, installed-board routing, fault response and physical reset behavior remain unverified.
 
 ---
