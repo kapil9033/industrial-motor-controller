@@ -9,16 +9,29 @@
 
 ---
 
-## Phase 22A–D — current checkpoint (2026-11-30)
+## Phase 23A–D — current checkpoint (2026-11-30)
 
-**Status:** 22A REVIEW_COMPLETE; 22B/C/D IMPLEMENTED / CLEAN_LOCAL_TESTS_PENDING. G1 HOLD.
+**Status:** 23A/B/D DOCUMENTED; 23C BUILD_EVIDENCE_PENDING; G1 HOLD.
+- Phase 22A–D HOST_VERIFIED: clean build at f96be98, AppleClang 17.0.0.17000013, 15/15 CTest PASS (1.68 s), Python 5/5 PASS; all four CSV scenarios reviewed. Nominal four confirmed simulated commands, timeout tick 10, obstacle/replay tick 1, each four successful mock disable results and subsequent Stopped. User evidence, no assistant execution.
+- Phase 23 readiness and release gates, traceability and ARM evidence procedure documented. Current target entrypoints reviewed; prior binary audit applies to f316045 only. No target or host firmware changes.
+- Added scripts/collect_arm_evidence.py for fresh build-only collection of both targets, source/toolchain identity, ELF hashes, size, undefined symbols, maps/disassembly/symbols/sections/vectors. Script not run here. Use STM32Cube 14.3.1 candidate previously successful, no hardware.
+- Changed files: docs/phase_23_readiness.md, docs/phase_23_traceability.md, docs/phase_23_arm_evidence.md, scripts/collect_arm_evidence.py, PROJECT_CONTEXT.md.
+- Local next: git pull --ff-only origin main; select STM32Cube PATH; python3 scripts/collect_arm_evidence.py; upload evidence archive. Manual binary review required. No need to rerun unchanged host tests for this documentation/tooling commit.
+- Acceptance: [x] Phase 22 host evidence recorded; [x] readiness/traceability documented; [ ] script and both ARM builds successful; [ ] current binary audit; [x] physical release HOLD.
+- Next prompt after evidence: complete Phase 23C static review and record; Phase 24A–D host packaging, diagnostic trace hardening, reproducible scenario evidence and backlog prioritization, or separately authorized qualified hardware review. No flash/power/wiring. Commit <=50 chars.
+
+---
+
+## Phase 22A–D — prior checkpoint (2026-11-30)
+
+**Status:** HOST_VERIFIED (user clean-build log at f96be98). G1 HOLD.
 - Phase 21A–D HOST_VERIFIED: user log at 3f4fc7a, scheduler and supervisor compiled, 10/10 CTest PASS (0.35 s), Python 5/5 PASS. Incremental build.
 - Batched four steps: host verification review, bounded diagnostic event trace, deterministic executable scenario runner, regression/clean-build procedure. See docs/phase_22_host_verification.md.
 - EventLog fixed 128 entries, drop newest/count losses; numeric CSV, optional fields blank, stop outcomes in registration order. ObservedSystem logs delivered events and first stopped transition; no actual hardware or real-time assurance.
 - Four runner scenarios nominal, timeout, obstacle, replay; new diagnostics test plus four scenario registrations, total 15 CTest entries. No dependencies or target code added.
 - Changed files: CMakeLists.txt, simulation/include/system_diagnostics.hpp, simulation/src/system_diagnostics.cpp, simulation/src/system_scenario_runner.cpp, tests/test_system_diagnostics.cpp, docs/phase_22_host_verification.md, PROJECT_CONTEXT.md.
 - Local tests pending: follow fresh build commands in docs/phase_22_host_verification.md; use new directory if existing. Expected 15/15 CTest, Python 5/5, scenario CSV. No assistant execution.
-- Acceptance: [ ] fresh host configure/build; [ ] 15 CTest pass; [ ] Python 5/5; [ ] scenario CSV reviewed; [ ] evidence recorded; [x] no hardware changes.
+- Acceptance: [x] fresh host configure/build; [x] 15 CTest pass; [x] Python 5/5; [x] scenario CSV reviewed; [x] evidence recorded; [x] no hardware changes.
 - Next prompt after pass: Phase 23A–D prototype release readiness review, requirements-to-test traceability, non-actuating ARM rebuild/static review plan and release evidence/hardware prerequisites. Batch compatible steps; target binaries need separate local evidence. G1 HOLD and Phase 18 HOLD. Commit <=50 chars.
 
 ---
