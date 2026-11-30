@@ -9,7 +9,18 @@
 
 ---
 
-## Phases 49–54 — current checkpoint (2026-11-30)
+## M1–M3 commissioning — current checkpoint (2026-11-30)
+
+**Status:** M1 PARTIAL TARGET IMPLEMENTED / BUILD PENDING; M2 AND M3 BLOCKED. G1 HOLD.
+- Operator confirms original hardware unchanged and prior photos sufficient as working baseline; DMM only, keep supply disconnected. No repeat photos/host simulation requested.
+- New isolated target commissioning_diagnostics: real disabled TIM1 init/readback, existing Hall input adapter + portable drive fault observation, ADC12 clock observation only (no ADC conversions). No gate GPIO, PWM enable or actual current feedback. Existing targets unchanged.
+- M1 next: build new target only, inspect disassembly/map and undefined symbols. See firmware/target/stm32g474re/commissioning_diagnostics/README.md. No ARM build executed here. Collector includes third target for optional complete evidence.
+- M2 qualification requirements and M3 commissioning acceptance defined in docs/m1_m3_commissioning.md. Independent inhibit, dynamic protection and phase alignment unresolved; no power, flash, wiring or activation. Actual ADC/PWM integration remains pending.
+- Acceptance: [ ] M1 build and binary review; [ ] remaining M1 electrical prerequisites and integration; [ ] M2 qualified acceptance; [ ] M3 commissioning. No further speculative simulation phases.
+
+---
+
+## Phases 49–54 — prior checkpoint (2026-11-30)
 
 **Status:** PHASE49 STATIC_BINARY_REVIEW_PASS (prior artifact); PHASE54 REPORTED_HOST_AND_ARM_BUILD_PASS. G1 HOLD.
 - 2026-11-30: user reports matching source_commit 94f43a66f6729d1c730c4593a3d9114a27ffeeb8, CTest 26/26, Python motion 5/5, ARM builds 2/2. Full scenario hashes and report/final marker not supplied. Latest ARM archive phase23-evidence-fapgohvd.zip subsequently received: CRC pass, matching source commit, independently computed ELF hashes match prior audited artifacts. STATIC_BINARY_REVIEW_PASS.

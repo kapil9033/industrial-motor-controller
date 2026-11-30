@@ -39,7 +39,7 @@ def main():
         for name, tool in tools.items():
             f.write(str(tool) + "\n")
             f.write(run([tool, "--version"], capture=True))
-    for target in ("inverter_protection", "six_step_control"):
+    for target in ("inverter_protection", "six_step_control", "commissioning_diagnostics"):
         directory = out / target
         source = ROOT / "firmware/target/stm32g474re" / target
         run(["cmake", "-S", source, "-B", directory])
