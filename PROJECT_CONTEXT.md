@@ -11,7 +11,8 @@
 
 ## DB42S03 drawing incorporation — current checkpoint (2026-11-30)
 
-**Status:** MOTOR DATASHEET PROFILE UPDATED; M1 REPORTED_FLASH_VERIFY_PASS / G1 HOLD.
+**Status:** MOTOR DATASHEET PROFILE UPDATED; M1 REPORTED_RUNTIME_OBSERVATION_PASS / G1 HOLD.
+- Operator supplied successful 12-word diagnostic snapshot: counter 20070618, all five TIM1 observations zero, timer mismatch zero, Hall code 1, Hall fault zero, ADC clock/validity and physical authorization zero. One snapshot confirms diagnostic execution, not electrical protection or timing. No repeat readback/build/flash needed. See M1–M3 plan.
 - Operator supplied successful OpenOCD programming/verify/reset log for commissioning diagnostics ELF. Target 3.283124 V, IDCODE 0x20036469, 512 KiB flash. Exact ELF hash/source not supplied. No post-reset runtime evidence or supply state established by log. Next read-only diagnostics observation with motor supply disconnected; no additional build/flash required. See M1–M3 plan.
 - Operator uploaded Nanotec DB42S03 one-page drawing rev4 (2014-10-24); visual inspection confirms 8 poles, 4 pole pairs, delta winding, 24 Hall impulses/rev, motor ratings, wire labels and manufacturer commutation chart. Documentary motor alignment question resolved in part; installed harness correspondence, shaft-end direction, Hall electrical output type, peak duration and independent protection remain open.
 - Portable DB42S03 profile now stores documented ratings and pole count; inventory structural completeness and nominal compatibility tests updated. Existing observed Hall sequence retained, no executable commutation table or activation path introduced. Provenance remains Reported for mixed manufacturer/bench data. See docs/db42s03_datasheet_review.md.
