@@ -1,0 +1,605 @@
+# Industrial Motor Controller — Project Context & Handover
+
+> **Purpose:** Persistent project memory for ChatGPT, Continue, Codex, and developers.
+>
+> **Last updated:** 2026-11-30  
+> **Status:** Software foundation in progress; hardware motor commissioning is **HOLD**.
+>
+> **Important:** This document is reconstructed from the project conversation history available at the time of writing. It is not a verbatim export of every historical prompt, source file, test log, or measurement. Treat user-reported test results as reported evidence until independently checked against the repository, build output, or hardware.
+
+---
+
+## 1. How to use this document
+
+1. Read this file before planning or changing project code.
+2. Update the **Current Status**, **Checkpoint Log**, **Open Issues**, and **Next Actions** whenever work is completed or new evidence appears.
+3. Do not silently convert a proposed design into an implemented feature.
+4. Preserve explicit `HOLD` items until the required evidence is recorded.
+5. Keep prompts to Continue/Codex small and sequential. The configured local model has limited capacity; ask it to inspect one focused area at a time.
+6. Do not claim a test passed unless its command and result are recorded.
+7. Do not claim hardware is safe merely because firmware builds, host tests pass, or a bench supply shows low current.
+
+### Status vocabulary
+
+- **DONE (reported):** The user reported implementation or test success; repository evidence has not necessarily been independently inspected.
+- **IN PROGRESS:** Work has started but is not complete.
+- **NOT STARTED:** Planned only.
+- **HOLD:** Do not proceed until the stated evidence/condition is satisfied.
+- **UNKNOWN / VERIFY:** Available conversation history does not establish the fact.
+
+---
+
+## 2. Project goal
+
+Build a scalable, modular industrial motor-control system that can:
+
+- Control one or more BLDC motors independently.
+- Support multiple STM32 controller boards and multiple motor types.
+- Add more motor/controller pairs (the longer-term target includes four independently controlled motors).
+- Integrate non-motor subsystems such as cameras, LiDAR, and other sensors.
+- Preserve integration with a legacy system.
+- Keep hardware-specific code separate from reusable motor-control logic.
+- Support host-side testing without requiring physical hardware.
+- Make faults, requested states, and confirmed hardware states explicit.
+
+The design should scale by adding motor instances, controller backends, and peripheral modules rather than duplicating application logic.
+
+---
+
+## 3. Current hardware baseline
+
+### Main components
+
+| Component | Current project hardware |
+|---|---|
+| MCU development board | STM32G474RE Nucleo |
+| Motor-control expansion board | X-NUCLEO-IHM08M1 |
+| Gate driver | L6398 three-phase gate-driver devices on the expansion board |
+| Motor | Nanotec DB42S03 BLDC |
+| Bench supply | Jesverty SPS-3010V |
+| Debug/programming | ST-LINK / USB |
+
+### Board and signal notes
+
+- Nucleo JP5 was reported set to `5V-STLK`.
+- TIM1 complementary-output mapping reported for the STM32G474RE:
+  - U-HIN: PA8 / TIM1_CH1
+  - U-LIN: PA7 / TIM1_CH1N
+  - V-HIN: PA9 / TIM1_CH2
+  - V-LIN: PB0 / TIM1_CH2N
+  - W-HIN: PA10 / TIM1_CH3
+  - W-LIN: PB1 / TIM1_CH3N
+  - Reported alternate function: AF6.
+- Do not use the earlier incorrect claim that these complementary outputs are AF0/AF1.
+- Reported Morpho connector locations:
+  - U-HIN: CN10-23
+  - U-LIN: CN10-15
+  - V-HIN: CN10-21
+  - V-LIN: CN7-34
+  - W-HIN: CN10-33
+  - W-LIN: CN10-24
+  - GND reference used in measurements: CN10-20
+- Reported schematic signal path (actual fitted board population still unverified):
+  - U-HIN CN10-23/PA8 → R56 → U22 pin 2
+  - U-LIN CN10-15/PA7 → R58 → U22 pin 1
+  - V-HIN CN10-21/PA9 → R64 → U20 pin 2
+  - V-LIN CN7-34/PB0 → R67 → U20 pin 1
+  - W-HIN CN10-33/PA10 → R70 → U21 pin 2
+  - W-LIN CN10-24/PB1 → R72 → U21 pin 1
+- This path assumes nominal 0-ohm links are fitted. Installed MB1191-C01 Rev C population has not been physically confirmed.
+
+### Hall sensor observations
+
+- A Hall-enabled firmware test was carried out with the motor disconnected from the supply and the board powered from USB/ST-LINK only, according to the user's report.
+- Logical forward Hall sequence observed:
+  `6 → 2 → 3 → 1 → 5 → 4`
+- Reverse sequence was also observed.
+- M9 report: 141 decoded readings reviewed, errors=0; direction transitions observed at counters 531 (forward) and 534 (reverse), reverse continued through 600.
+- This establishes a reported logical sequence/direction observation only. It does **not** establish mechanical CW/CCW, phase alignment, commutation timing, or safe motor drive.
+- Earlier idle measurements:
+  - J3 +5V to GND: 5.0 V
+  - A+, B+, Z+ to GND: 3.3 V
+- Other Hall readings with the Hall cable connected were reported to change with rotation:
+  - CN7-19 GND to CN7-17 PA15: 3.3 V at one observed point
+  - CN10-20 GND to CN10-31 PB3: 0.5 V at one observed point
+  - CN10-20 GND to CN10-25 PB10: 0.5 V at one observed point
+- These readings do not, by themselves, prove all Hall signal voltage limits or input protection under every condition.
+
+---
+
+## 4. Hardware safety status — HOLD
+
+> **G1 / motor power commissioning remains HOLD. Do not proceed to motor-powered PWM/commutation testing based only on software test success or the bench-supply display.**
+
+### Why the hold exists
+
+- PB10/H3 was previously flagged as a non-5V-tolerant MCU input. MCU input voltage compliance must be established, not inferred from idle readings.
+- The six gate-input signals have not been proven to remain in a safe state through reset, startup, firmware fault, debugger disconnect, and power sequencing.
+- DMM measurements at MCU connector-side pins are not proof of actual L6398 input voltage or MOSFET gate-to-source voltage.
+- The L6398 input truth behavior noted in prior analysis:
+  - HIN low and LIN high is the intended driver-off command.
+  - HIN low and LIN low requests low-side conduction.
+  - Logic thresholds previously noted: LOW up to 0.8 V; HIGH from 2.25 V (verify against the exact device datasheet/revision before relying on them).
+  - Driver VCC UVLO turn-on was noted around 9–10 V (verify against exact datasheet).
+- A low LIN measurement near 0 V is **not** proof of safe-off when driver VCC is present.
+- The stock board's independent externally commanded gate-disable path has not been confirmed.
+- An interposer with hardware-latched six-channel isolation, forced safe input levels, hardwired stop, external overcurrent trip latch, and manual reset was proposed. It is **not confirmed implemented**.
+- A protection firmware target was built, but it does not itself establish a complete independent hardware safety path.
+
+### Recorded gate-input measurements
+
+With USB-only power, Jesverty disconnected, black probe at CN10-20 GND, the user reported:
+
+| Signal | Connector | Reported reading |
+|---|---|---:|
+| U-HIN | CN10-23 | 0 V |
+| U-LIN | CN10-15 | 0.05 V |
+| V-HIN | CN10-21 | 0 V |
+| V-LIN | CN7-34 | 0.05 V |
+| W-HIN | CN10-33 | 0 V |
+| W-LIN | CN10-24 | 0.05 V |
+
+These are connector-side DMM readings under the stated USB-only condition. They do not prove transient/reset behavior, driver-side levels, or gate-source voltage.
+
+### Bench supply observation
+
+The user reported a later test at 10 V with a 0.5 A current limit. Output was initially OFF and then ON; the display showed approximately 0.07 A / 0.700 W, no CC indication, and no obvious smell, noise, or heating. This is not a validated safe-off test and is not authorization to run the motor.
+
+### Safety prerequisites before motor-powered testing
+
+The responsible hardware engineer must verify and document, using the exact board revision and component datasheets:
+
+1. All Hall and control signal voltages are within MCU absolute maximum and recommended operating limits, including startup and fault cases.
+2. Actual board resistor/link population and signal paths match the assumed schematic.
+3. All six gate-driver inputs have defined safe levels during reset, boot, programming, watchdog reset, firmware crash, and loss of MCU power.
+4. A hardware-independent inhibit/disable path exists and has been tested, or an equivalent reviewed safety design is implemented.
+5. Overcurrent protection, trip path, latch behavior, and manual reset are verified.
+6. PWM timer break/fault behavior and output polarity are validated on the actual hardware.
+7. The motor is mechanically secured and power/current limits are established by a qualified test procedure.
+8. The first energized tests use a documented, supervised, staged commissioning procedure.
+
+Do not infer safety from a successful build, unit tests, UART output, low bench-supply current, or absence of visible heating.
+
+---
+
+## 5. Software architecture and reported implementation status
+
+All entries below are based on user-shared development reports. Verify current repository contents and tests before relying on them.
+
+### 5.1 Hall sensor module
+
+Files:
+- `firmware/motor_control/hall_sensor.c`
+- `firmware/motor_control/hall_sensor.h`
+
+Reported work:
+- Hall sensor initialization and reading.
+- Hall state validation; valid states 1..6, invalid states 0 and 7.
+- Logical sequence validation, forward/reverse transition handling.
+- Reset/init of transition history via `hall_reset_transition_history()` and `hall_init_transition_history()`.
+- Tests for history independence.
+
+Status: **DONE (reported); hardware sequence observed as described above.**
+
+### 5.2 Commutation mapping
+
+Files:
+- `firmware/motor_control/commutation_mapping.c`
+- `firmware/motor_control/commutation_mapping.h`
+
+Reported work:
+- Hall-state-to-sector mapping.
+- Six sectors.
+- Explicit mappings only; mappings initially unassigned.
+- No automatic phase alignment or invented motor-specific mapping.
+- Tests for valid/invalid/unassigned/explicit mapping.
+
+Status: **DONE (reported); actual motor phase alignment remains NOT STARTED / UNKNOWN.**
+
+### 5.3 Commutation command
+
+Files:
+- `firmware/motor_control/commutation_command.c`
+- `firmware/motor_control/commutation_command.h`
+
+Reported work:
+- Sector-to-phase role command.
+- Explicit SOURCE / SINK / FLOAT phase roles.
+- Lookup returns explicit statuses.
+- `commutation_command_validate()` checks exactly one SOURCE, one SINK, and one FLOAT.
+- Invalid configurations are rejected.
+
+Status: **DONE (reported).**
+
+### 5.4 Hall-to-commutation integration
+
+Files:
+- `firmware/motor_control/hall_commutation.c`
+- `firmware/motor_control/hall_commutation.h`
+- `firmware/motor_control/commutation_coordinator.c`
+- `firmware/motor_control/commutation_coordinator.h`
+
+Reported work:
+- Integrates Hall transition validation, mapping, command lookup, command validation, and safety API `is_safe()`.
+- Explicit statuses for invalid Hall, unassigned sector/command, and invalid mapping.
+- Failure paths return invalid output commands.
+- Tests reportedly use actual module implementations and reset Hall transition history between tests.
+
+Status: **DONE (reported); inspect integration and error paths before hardware use.**
+
+### 5.5 Safety state machine
+
+Files reported:
+- `firmware/application/safety_state_machine.c`
+- `firmware/application/safety_state_machine.h`
+- `drive_state.hpp`
+- `drive_state.cpp`
+- `test_control.cpp`
+
+Reported states include:
+- Disabled
+- Ready
+- Active (software state only)
+- FaultLatched
+
+Status: **IN PROGRESS / VERIFY.** A software `Active` state must never be treated as proof that the hardware is physically driving safely.
+
+### 5.6 Motor execution request
+
+Files:
+- `firmware/motor_control/motor_execution_request.h`
+- `firmware/motor_control/motor_execution_request.c`
+
+Reported work:
+- `motor_execution_request_t`
+- Initialization, validation, and construction from commutation command.
+- Validates motor ID, phase-role combination, duty cycle 0..1000 permille, and request validity.
+- Null pointer checks for request/command.
+- Tests for valid/invalid motor ID, invalid duty, malformed roles, unassigned/malformed command, multiple IDs, and null pointers.
+
+Status: **DONE (reported).**
+
+### 5.7 Generic motor backend
+
+Files:
+- `firmware/motor_control/motor_backend.h`
+- `firmware/motor_control/motor_backend.c`
+- `tests/test_motor_backend.c` (reported test location; verify actual path)
+
+Reported design:
+- `motor_backend_context_t` includes motor ID, controller ID, initialization state, confirmed motor state, last operation result, last error, backend data, and operations-table pointer.
+- `motor_backend_operations_t` callbacks: init, apply_request, disable, get_status.
+- Callbacks return explicit operation results.
+- Validates context, initialization, operations table, and requests.
+- Updates confirmed state only after successful backend confirmation.
+- Duty=0 is not implicitly treated as disable.
+- No global mutable state or dynamic allocation.
+- Backend selection is separate from execution.
+- Host tests reportedly cover successful operations, invalid requests, missing callbacks, uninitialized contexts, execution failures, hardware faults, and independent contexts.
+- Seven tests were reported passing in a later update.
+
+Status: **IMPLEMENTED (reported); Phase 13D verification is the immediate next task.**
+
+---
+
+## 6. Important backend correctness requirements
+
+The generic backend must preserve these invariants:
+
+1. Failed initialization must never leave the context marked initialized.
+2. Hardware faults must be recorded consistently and must never accidentally become `ACTIVE`.
+3. Failed disable operations must not falsely report `DISABLED`.
+4. Failed status retrieval must not overwrite the last confirmed state.
+5. Missing callbacks must return explicit errors without dereferencing `NULL`.
+6. Each motor context must remain independent.
+7. Invalid requests must never reach backend callbacks.
+8. Tests must cover success and failure paths, not just happy paths.
+9. The test target must be registered with the build/test system (e.g. CMake/CTest, if used).
+10. Requested state, last operation result, and last confirmed hardware state must remain distinct.
+
+---
+
+## 7. Roadmap
+
+The roadmap below reflects the intended sequence, not a claim that the phases are complete.
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1–12 | Earlier foundational work (Hall, commutation, safety abstractions, execution request) | Reported complete in parts; verify repository |
+| 13 | Generic motor backend | Implemented (reported) |
+| **13D** | Read-only correctness review of generic backend and tests | **NEXT** |
+| 13E | Fix only confirmed defects and add focused tests | Not started |
+| 14 | STM32G474RE-specific backend architecture | Not started |
+| 15 | TIM1 safe-output initialization and hardware-safe disable behavior | Not started / safety critical |
+| 16 | Six-step commutation integration with explicit phase mapping | Not started |
+| 17 | Fault protection integration (break inputs, overcurrent, fault latch, disable) | Not started / safety critical |
+| 18 | Supervised, staged motor commissioning | HOLD |
+| 19 | Multi-motor manager/registry and independent motor instances | Planned |
+| 20 | Peripheral subsystem integration (camera, LiDAR, sensors, legacy system) | Planned |
+
+### Architecture direction for scalability
+
+Keep these layers separate:
+
+- **Application / system manager:** owns lifecycle, policies, and orchestration.
+- **Motor manager / registry:** maps stable `motor_id` values to controller instances and backend contexts.
+- **Generic motor-control API:** hardware-independent requests, states, results, and errors.
+- **Motor backend interface:** common operations table and per-instance context.
+- **Controller-specific backend:** STM32G4 or future MCU-specific implementation.
+- **Board / power-stage layer:** exact inverter, gate-driver, pin, timer, and protection configuration.
+- **Peripheral subsystem interfaces:** camera, LiDAR, sensors, communications, etc.
+- **Legacy integration boundary:** explicit adapter/API; avoid coupling legacy code directly to STM32 register-level drivers.
+
+For multiple motors:
+- Each motor must have its own context and state.
+- A controller may own one or more motor channels, but the mapping must be explicit.
+- Never use a single global “current motor” state.
+- Identify both `motor_id` and `controller_id`.
+- Define resource ownership (timers, ADCs, DMA, GPIO, interrupts, communication buses).
+- Define fault containment: a fault on one motor should not silently corrupt another motor's state.
+- Add tests with at least two independent mock motor contexts before physical multi-motor work.
+
+For other peripherals:
+- Use subsystem-specific interfaces and lifecycle/state models.
+- Keep camera/LiDAR/sensor drivers out of the motor-control module.
+- Integrate through an application-level manager or message/API boundary.
+- Define timestamping, data ownership, error reporting, and communications explicitly.
+
+---
+
+## 8. Immediate next action — Phase 13D
+
+Do not start STM32 backend or hardware code until the generic backend review is complete.
+
+### Prompt 1 — read-only review
+
+Copy this prompt into Continue/Codex:
+
+```text
+Review the existing generic motor backend implementation. Do not modify any files.
+
+Inspect only:
+- firmware/motor_control/motor_backend.h
+- firmware/motor_control/motor_backend.c
+- the motor backend host test file (locate its exact path)
+- the build/test configuration needed to confirm the test is registered
+
+Check these requirements against the actual code and tests:
+
+1. Initialization failure never leaves the context marked initialized.
+2. Hardware faults are recorded consistently and cannot accidentally become ACTIVE.
+3. Failed disable operations do not falsely report DISABLED.
+4. Failed status retrieval does not overwrite the last confirmed state.
+5. Missing callbacks return explicit errors without dereferencing NULL.
+6. Each motor context remains independent.
+7. Invalid requests never reach backend callbacks.
+8. Tests cover each behavior, including failure paths.
+9. The motor backend test is registered and actually runs through the project test system.
+
+For every finding:
+- Give file and line numbers.
+- Quote or summarize the exact relevant branch.
+- State whether the requirement is PASS, FAIL, or NOT TESTED.
+- Distinguish a code defect from a missing test.
+- Do not infer behavior that is not visible in the code.
+
+Do not edit files, refactor, rename APIs, or touch STM32 hardware code.
+Finish with a concise list of confirmed defects and missing tests.
+```
+
+### Prompt 2 — only after Prompt 1 identifies findings
+
+```text
+Using the findings from the previous read-only review, fix only confirmed defects and add only the focused tests needed to cover them.
+
+Constraints:
+- Preserve the existing public API unless a specific defect cannot be fixed otherwise; explain first if an API change is unavoidable.
+- Keep the generic backend hardware-independent.
+- Do not add STM32 register access, PWM, GPIO, HAL calls, or hardware-specific behavior.
+- Do not add global mutable state or dynamic allocation.
+- Keep requested state separate from last confirmed state and operation result.
+- Ensure failed operations never falsely update the confirmed state.
+- Ensure invalid requests never invoke backend callbacks.
+- Add focused tests for every corrected failure path.
+- Run the relevant host test target and report the exact command and result.
+- List every changed file and explain each change.
+- Do not flash firmware or perform hardware tests.
+```
+
+After Phase 13D/13E, inspect the final generic backend and only then design Phase 14.
+
+---
+
+## 9. Next phases — implementation guidance
+
+### Phase 14 — STM32 backend architecture
+
+Goal: implement a controller-specific backend that satisfies the generic interface without changing generic logic.
+
+Before coding:
+- Inspect the existing project tree, build system, STM32 HAL/CMSIS setup, clock configuration, board pin definitions, and current startup code.
+- Identify resource ownership and the exact X-NUCLEO-IHM08M1 revision.
+- Define backend context and operations mapping.
+- Keep hardware initialization separate from enabling PWM.
+- Default to outputs disabled and fault-latched/disabled state.
+- Add host-testable logic where possible; isolate register/HAL-specific code.
+
+Do not enable PWM or energize the inverter in this phase.
+
+### Phase 15 — TIM1 safe-output setup
+
+Goal: implement deterministic startup and disable behavior for the six complementary TIM1 outputs.
+
+Must specify:
+- Pin AF configuration and polarity.
+- Timer channel/complementary channel setup.
+- Dead-time configuration based on actual power-stage requirements.
+- Break input and off-state behavior, where supported and correctly wired.
+- Output idle levels and behavior while GPIO/AF is transitioning.
+- Reset, startup, watchdog, and fault behavior.
+- A hardware-independent inhibit path.
+
+Do not assume the schematic path or fitted links without confirming the actual board revision/population.
+
+### Phase 16 — six-step commutation
+
+Goal: connect Hall state → validated sector → explicit phase command → backend request.
+
+Must not guess phase alignment. The mapping between Hall states, motor phases, direction, and commutation sectors must be established by a controlled and reviewed commissioning procedure.
+
+### Phase 17 — fault protection
+
+Goal: integrate overcurrent and hardware fault paths into a latched, fail-safe system.
+
+Verify actual CPOUT, BKIN/BKIN2, comparator, and board routing against the exact schematic and physical board. A software fault flag alone is not an independent hardware inhibit.
+
+### Phase 18 — supervised commissioning
+
+Only begin after the safety hold prerequisites in Section 4 are verified and documented. Use a staged test plan with a qualified operator, secured motor, defined limits, and emergency stop. No unreviewed “just try PWM” step.
+
+### Phase 19 — multi-motor support
+
+- Introduce motor manager and registry.
+- Add stable motor and controller IDs.
+- Add two-mock-motor independence tests.
+- Define scheduling, resource allocation, and per-motor fault isolation.
+- Scale to four motor/controller channels only after one-channel behavior is validated.
+
+### Phase 20 — cameras, LiDAR, sensors, and legacy system
+
+- Define independent subsystem interfaces.
+- Keep peripheral-specific drivers separate from motor control.
+- Define application-level integration and legacy adapter boundary.
+- Specify communication transport, data timestamps, health monitoring, and failure handling.
+- Add simulated/host tests for integration contracts.
+
+---
+
+## 10. Historical checkpoints and measurements
+
+This section preserves notable user-reported checkpoints. It is not a substitute for original logs.
+
+### Hall validation / M9
+
+- Hall-enabled image was reportedly flashed after explicit approval and with Jesverty disconnected / ST-LINK USB-only.
+- OpenOCD reported Verified OK.
+- UART heartbeat observed.
+- Forward/reverse logical direction transitions observed.
+- 141 decoded readings reviewed; errors=0.
+- Mechanical CW/CCW not assigned.
+- Hall sequence reported pushed to the repository.
+
+### Inverter-protection target
+
+Reported target:
+`firmware/target/stm32g474re/inverter_protection/`
+
+- Built using Arm GNU Toolchain 15.2.Rel1.
+- ELF size reported as 660 bytes.
+- Map/disassembly reportedly showed startup plus a TIM1 disable routine only.
+- Routine resets TIM1 and clears CR1, CCER, BDTR, AF1, AF2.
+- MOE/AOE/counter/channel outputs/BREAK enables reportedly remain off.
+- No GPIO/comparator/PWM initialization.
+- This is not proof of physical gate-driver safe-off or independent hardware protection.
+
+### Power-stage and fault routing notes
+
+Prior analysis reported:
+- CPOUT active-low overcurrent indication; schematic path to CN10-12 / PA12 (TIM1 ETR) was proposed.
+- Candidate BKIN CN10-13 / PA6 and BKIN2 CN10-14 / PA11; actual fitted paths unverified.
+- Possible COMP3 internal path.
+- No confirmed enabled BREAK/comparator path.
+- No confirmed stock independent externally commanded gate-disable path.
+- Proposed interposer/hardware latch remains a proposal until implementation and test evidence exist.
+
+### Mechanical / wiring notes
+
+- J9 was reported open.
+- J1 was reported fixed.
+- Motor was reported mechanically secured.
+- User reported connecting Hall cable and motor to J16.
+- These are historical user reports; re-check actual wiring before any future power-up.
+
+---
+
+## 11. Repository evidence to collect
+
+When resuming, inspect the actual repository and update this list:
+
+- [ ] `git status --short` and current branch/commit.
+- [ ] Current directory tree and build instructions.
+- [ ] Actual paths for all modules listed in Section 5.
+- [ ] Actual path and registration of `test_motor_backend`.
+- [ ] Exact host test command and full result.
+- [ ] Compiler/toolchain versions and build configuration.
+- [ ] Existing STM32 target(s), linker scripts, startup files, HAL/CMSIS versions.
+- [ ] Exact board revision and schematic revision.
+- [ ] Actual board resistor/link population relevant to gate and Hall signals.
+- [ ] Original UART/Hall test log and M9 commit hash.
+- [ ] Original inverter-protection build log, ELF/map/disassembly, and source.
+- [ ] Any existing safety review or test procedure.
+
+Do not fabricate missing commit hashes, test commands, file paths, or measurement conditions.
+
+---
+
+## 12. Working rules for AI coding assistants
+
+Use these rules in Continue/Codex prompts:
+
+- Inspect before editing.
+- One phase and one bounded task per prompt.
+- State exact files in scope.
+- Explicitly state files and features out of scope.
+- Do not perform broad refactors.
+- Do not invent hardware pin mappings, motor phase alignment, Hall order, polarity, or safety behavior.
+- Do not modify public APIs without explaining why.
+- Preserve explicit error returns and failure-path handling.
+- Add tests for both success and failure.
+- Run tests and report exact commands/results.
+- Report changed files and line references.
+- Never flash or energize hardware unless the user explicitly requests it and the required safety prerequisites have been met.
+- A passing host test is software evidence only, not hardware safety evidence.
+
+### Required completion report format
+
+```text
+Task:
+Files inspected:
+Files changed:
+Implementation summary:
+Tests run (exact commands):
+Test results:
+Unverified assumptions:
+Safety impact:
+Remaining issues:
+Recommended next step:
+```
+
+---
+
+## 13. Current snapshot
+
+**Where we are now:**
+
+- Hall sensing and logical sequence validation: reported implemented and observed.
+- Commutation mapping/command/coordinator: reported implemented; motor-specific phase alignment remains unresolved.
+- Execution request abstraction: reported implemented.
+- Generic motor backend: reported implemented; correctness review is the immediate next task.
+- STM32-specific backend: not started.
+- Safe TIM1 output implementation and complete hardware inhibit: not established.
+- Closed-loop / powered motor operation: not established.
+- Multi-motor runtime: planned, not implemented/verified.
+- Camera/LiDAR/sensor/legacy integration: planned, not implemented/verified.
+- Hardware commissioning: **HOLD**.
+
+**Next action:** Run the Phase 13D read-only review prompt in Section 8. Bring its complete report back, then fix only confirmed defects and missing tests. Do not skip ahead to PWM or motor-powered testing.
+
+---
+
+## 14. Change log
+
+| Date | Update |
+|---|---|
+| 2026-11-30 | Initial persistent project context reconstructed from available shared project conversation history. Captures reported implementation, hardware observations, safety hold, roadmap, and next prompts. |
+
