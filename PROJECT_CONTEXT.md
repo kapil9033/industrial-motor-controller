@@ -9,15 +9,28 @@
 
 ---
 
-## Phase 17B — current checkpoint (2026-11-30)
+## Phase 19B — current checkpoint (2026-11-30)
 
-**Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+**Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. Phase 18 and G1 HOLD.
+- Phase 17B HOST_VERIFIED: user log at 1cea0d7, changed mock coordinator and tests compiled; 6/6 CTest PASS (0.15 s), Python 5/5 PASS. Incremental build.
+- Phase 19A design recorded in docs/phase_19a_multi_motor_design.md. Phase 19B fixed-capacity simulation-only registry owns independent mock coordinators, explicit motor/controller/channel identity, duplicate resource checks, registration sealing, timed routing, explicit Independent or Group stop policy, all-stop report and sticky manager stop. Eight slots chosen as prototype capacity; tests exercise four motors across two logical controllers. No physical hardware mapping.
+- Group policy reacts to coordinator inhibit, not every ordinary disable; partial initialization failure stops all. Unknown/mismatched address rejected without dispatch. No automatic rearm, real scheduler, replay authentication, actual hardware resource allocation or simultaneous stop guarantee.
+- Changed files: simulation/include/multi_motor_manager.hpp, simulation/src/multi_motor_manager.cpp, tests/test_multi_motor_manager.cpp, CMakeLists.txt, docs/phase_19a_multi_motor_design.md, PROJECT_CONTEXT.md. Seventh CTest under BUILD_TESTING only. No production or target changes.
+- Local tests pending: git pull --ff-only origin main; git rev-parse --short HEAD; cmake --preset host-debug; cmake --build build --parallel; ctest --test-dir build --output-on-failure; python3 -m unittest discover -s tests -p test_motion_model.py.
+- Acceptance: [ ] seven CTest suites pass; [ ] Python 5/5 pass; [ ] evidence recorded; [x] no hardware changes.
+- Next prompt after pass: Phase 20A peripheral and legacy integration architecture; review existing platform interfaces and define host-only typed sensor/command contracts, freshness, source identity, frame/unit metadata and explicit supervisory boundaries. Phase 20B implementation and tests. No real device drivers or hardware enable. Continue until local verification. Commit <=50 chars. G1 HOLD.
+
+---
+
+## Phase 17B — prior checkpoint (2026-11-30)
+
+**Status:** HOST_VERIFIED (user log at 1cea0d7). G1 HOLD.
 - Phase 16B.2 HOST_VERIFIED: user log at 46fabf6 shows new mock coordinator and tests compiled, six CTest suites PASS (0.18 s), Python 5/5 PASS. Incremental build.
 - Phase 17A review completed in docs/phase_17a_fault_inhibit_design.md. Phase 17B simulation-only sticky coordinator inhibit, timed command validation, explicit serialized trip, separate post-apply fault/mismatch injection and regression tests implemented.
 - First cause retained, generic C fault latch separate; no implicit recovery. Untimed cycle retained for tests, not a watchdog. Tick units and max age supplied by test caller, no actual timing or hardware guarantees. No production firmware or target modifications.
 - Changed files: simulation/include/mock_motor_coordinator.hpp, simulation/src/mock_motor_coordinator.cpp, tests/test_mock_motor_coordinator.cpp, docs/phase_17a_fault_inhibit_design.md, PROJECT_CONTEXT.md.
 - Tests not run here. Local verification: git pull --ff-only origin main; git rev-parse --short HEAD; cmake --preset host-debug; cmake --build build --parallel; ctest --test-dir build --output-on-failure; python3 -m unittest discover -s tests -p test_motion_model.py.
-- Acceptance: [ ] six CTest suites pass; [ ] Python 5/5 pass; [ ] evidence recorded; [x] no hardware changes.
+- Acceptance: [x] six CTest suites pass; [x] Python 5/5 pass; [x] evidence recorded; [x] no hardware changes.
 - Next prompt after pass: Phase 19A simulation-only multi-motor registry architecture; Phase 18 commissioning remains HOLD. Review identity uniqueness, resource ownership, independent vs group stop policy, fault propagation, command routing and four-motor tests. No physical enable, flash or wiring. Continue automatically until local verification. Commit <=50 chars.
 
 ---

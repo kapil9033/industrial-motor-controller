@@ -92,6 +92,19 @@ if(BUILD_TESTING)
         target_compile_options(mock_motor_coordinator_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME mock_motor_coordinator_tests COMMAND mock_motor_coordinator_tests)
+    # Phase 19B: fixed-capacity host-only multi-motor manager.
+    add_executable(multi_motor_manager_tests
+        simulation/src/multi_motor_manager.cpp
+        simulation/src/mock_motor_coordinator.cpp
+        tests/test_multi_motor_manager.cpp)
+    target_include_directories(multi_motor_manager_tests PRIVATE simulation/include)
+    target_link_libraries(multi_motor_manager_tests PRIVATE execution_request_adapter_host)
+    if(MSVC)
+        target_compile_options(multi_motor_manager_tests PRIVATE /W4)
+    else()
+        target_compile_options(multi_motor_manager_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    endif()
+    add_test(NAME multi_motor_manager_tests COMMAND multi_motor_manager_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)
