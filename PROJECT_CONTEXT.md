@@ -9,7 +9,31 @@
 
 ---
 
-## Phase 15B.0 — current checkpoint (2026-11-30)
+## Phase 15B.1 — current checkpoint (2026-11-30)
+
+**Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. Physical Phase 15B and G1 remain HOLD.
+Source baseline: e680384993aa4600d3dfa32502e180590aae60d2. Phase 14C host verification is historical, not verification of these changes.
+
+- Implemented existing contract extensions: status_valid and dispatch_inhibited; invalidation before dispatch; sticky inhibit on dispatched failure or unknown/malformed status; hardware fault precedence; bound disable allowed after failed initialization. No reset/rearm API. Existing STM32 skeleton and all hardware targets unchanged.
+- Decisions: blocked apply/init returns HARDWARE_FAULT for latched hardware fault, otherwise EXECUTION_FAILURE even if uninitialized. Successful diagnostic status after software lockout updates historical state but status_valid remains false. Missing callback on an already bound context is treated conservatively as a failure and latches inhibit. A rejected caller request does not itself latch inhibit. A successful disable does not clear latches or confirm physical off.
+- Changed files: firmware/motor_control/motor_backend.{h,c}, tests/test_motor_backend.c, PROJECT_CONTEXT.md.
+- Tests expanded for invalidation, failed init, failed apply/disable/status, unknown and malformed status/result, fault latching, independent contexts and unsupported STM32. Existing CTest registration unchanged.
+- Tests NOT RUN in this GitHub editing session. Local verification required before progressing:
+  ```sh
+  git pull --ff-only origin main
+  git rev-parse --short HEAD
+  cmake --preset host-debug
+  cmake --build build --parallel
+  ctest --test-dir build --output-on-failure
+  python3 -m unittest discover -s tests -p test_motion_model.py
+  ```
+- Acceptance: [ ] host build and 4 CTest targets pass; [ ] Python 5 tests pass; [ ] results recorded; [x] no hardware target changes; [x] checkpoint updated. No flashing or bench activity.
+- Next prompt after passing local tests: Phase 15B.2 build-only target evidence. Follow the existing target READMEs and Phase 15B.0 design; build inverter_protection and six_step_control separately, collect compiler version, ELF hash, map, size, undefined symbols and disassembly, review against Phase 15A. No flashing. Record results and blockers in PROJECT_CONTEXT.md. If host tests fail, fix only failures first.
+- Workflow: continue directly through authorized software tasks until local verification or hardware decision is needed. Commit subject <=50 characters. Do not equate software inhibit with independent hardware protection.
+
+---
+
+## Phase 15B.0 — prior checkpoint (2026-11-30)
 
 **Status:** DESIGN_COMPLETE; Phase 15B.1 NEXT; physical Phase 15B HOLD; G1 HOLD.
 Source baseline: 860eaf31d9811f2b76b9702a6ccf5341ffb5853e. Phase 14C HOST_VERIFIED remains historical.

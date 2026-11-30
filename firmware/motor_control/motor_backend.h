@@ -58,13 +58,17 @@ struct motor_backend_context {
     motor_backend_result_t last_operation_result;
     motor_backend_error_t last_error;
     bool fault_latched;
+    bool status_valid;       /* local observation validity, not electrical proof */
+    bool dispatch_inhibited; /* sticky until lifetime ends; no recovery API */
     void *backend_data;
     const motor_backend_operations_t *operations;
 };
 
 /* Caller owns storage and serializes access. Configure fresh storage only;
  * this is not a fault reset or a physical disable. Callbacks must not mutate
- * generic lifecycle/state fields. They may update their own backend_data. */
+ * generic lifecycle/state fields. They may update their own backend_data.
+ * disable must tolerate partial initialization. On callback failure, status
+ * outputs are untrusted; report hardware faults via the result code. */
 motor_backend_result_t motor_backend_context_init(
     motor_backend_context_t *context, uint8_t motor_id, uint8_t controller_id,
     void *backend_data, const motor_backend_operations_t *operations);
@@ -72,9 +76,9 @@ motor_backend_result_t motor_backend_init(motor_backend_context_t *context);
 motor_backend_result_t motor_backend_apply_request(motor_backend_context_t *context,
                                                    const motor_execution_request_t *request);
 motor_backend_result_t motor_backend_disable(motor_backend_context_t *context);
-/* Only a successful status query confirms state; failed operations retain
- * the last observation (not a claim about current physical output). A reported
- * hardware fault latches and inhibits apply. No reset API in Phase 14C. */
+/* Successful known status updates the observation; a dispatched operation
+ * invalidates previous status. Fault or uncertain execution latches inhibit.
+ * Disable remains callable on a bound context. No reset/rearm API. */
 motor_backend_result_t motor_backend_get_status(motor_backend_context_t *context);
 
 #ifdef __cplusplus
