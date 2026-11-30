@@ -136,6 +136,28 @@ if(BUILD_TESTING)
         target_compile_options(system_scheduler_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME system_scheduler_tests COMMAND system_scheduler_tests)
+    # Phase 22: reusable host-only diagnostics and scenario runner.
+    add_library(system_diagnostics_host STATIC
+        simulation/src/system_diagnostics.cpp simulation/src/system_scheduler.cpp
+        simulation/src/peripheral_supervisor.cpp simulation/src/sensor_registry.cpp
+        simulation/src/multi_motor_manager.cpp simulation/src/mock_motor_coordinator.cpp)
+    target_include_directories(system_diagnostics_host PUBLIC simulation/include)
+    target_link_libraries(system_diagnostics_host PUBLIC execution_request_adapter_host)
+    add_executable(system_diagnostics_tests tests/test_system_diagnostics.cpp)
+    target_link_libraries(system_diagnostics_tests PRIVATE system_diagnostics_host)
+    add_executable(system_scenario_runner simulation/src/system_scenario_runner.cpp)
+    target_link_libraries(system_scenario_runner PRIVATE system_diagnostics_host)
+    foreach(target system_diagnostics_host system_diagnostics_tests system_scenario_runner)
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /W4)
+        else()
+            target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+        endif()
+    endforeach()
+    add_test(NAME system_diagnostics_tests COMMAND system_diagnostics_tests)
+    foreach(scenario nominal timeout obstacle replay)
+        add_test(NAME scenario_${scenario} COMMAND system_scenario_runner ${scenario})
+    endforeach()
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)

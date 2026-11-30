@@ -9,15 +9,29 @@
 
 ---
 
-## Phase 21A–D — current checkpoint (2026-11-30)
+## Phase 22A–D — current checkpoint (2026-11-30)
 
-**Status:** 21A DESIGN_COMPLETE; 21B/C/D IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+**Status:** 22A REVIEW_COMPLETE; 22B/C/D IMPLEMENTED / CLEAN_LOCAL_TESTS_PENDING. G1 HOLD.
+- Phase 21A–D HOST_VERIFIED: user log at 3f4fc7a, scheduler and supervisor compiled, 10/10 CTest PASS (0.35 s), Python 5/5 PASS. Incremental build.
+- Batched four steps: host verification review, bounded diagnostic event trace, deterministic executable scenario runner, regression/clean-build procedure. See docs/phase_22_host_verification.md.
+- EventLog fixed 128 entries, drop newest/count losses; numeric CSV, optional fields blank, stop outcomes in registration order. ObservedSystem logs delivered events and first stopped transition; no actual hardware or real-time assurance.
+- Four runner scenarios nominal, timeout, obstacle, replay; new diagnostics test plus four scenario registrations, total 15 CTest entries. No dependencies or target code added.
+- Changed files: CMakeLists.txt, simulation/include/system_diagnostics.hpp, simulation/src/system_diagnostics.cpp, simulation/src/system_scenario_runner.cpp, tests/test_system_diagnostics.cpp, docs/phase_22_host_verification.md, PROJECT_CONTEXT.md.
+- Local tests pending: follow fresh build commands in docs/phase_22_host_verification.md; use new directory if existing. Expected 15/15 CTest, Python 5/5, scenario CSV. No assistant execution.
+- Acceptance: [ ] fresh host configure/build; [ ] 15 CTest pass; [ ] Python 5/5; [ ] scenario CSV reviewed; [ ] evidence recorded; [x] no hardware changes.
+- Next prompt after pass: Phase 23A–D prototype release readiness review, requirements-to-test traceability, non-actuating ARM rebuild/static review plan and release evidence/hardware prerequisites. Batch compatible steps; target binaries need separate local evidence. G1 HOLD and Phase 18 HOLD. Commit <=50 chars.
+
+---
+
+## Phase 21A–D — prior checkpoint (2026-11-30)
+
+**Status:** HOST_VERIFIED (user log at 3f4fc7a). G1 HOLD.
 - Phase 20A–C HOST_VERIFIED: user log at 0313acd, new sensor/supervisor tests compiled, 9/9 CTest PASS (0.32 s), Python 5/5 PASS. Incremental build.
 - Batched four steps per user request: architecture review, command binding/replay validation, deterministic scheduler and integrated tests. See docs/phase_21_system_scheduler.md.
 - Fixed per-motor full address/source/epoch/age policy, monotonic sequence and issued timestamp. Caller-driven poll checks all running motors before routing; sensor ingest cannot conceal silent command expiry. Conservative all-stop after possible execution on invalid envelope or sensor failure, sticky rollback stop; supervisor arms on any apply attempt. No authentication, asynchronous watchdog, hardware safety claim or real driver.
 - New host-only system_scheduler_tests; total ten CTest suites. Changed files: simulation/include/system_scheduler.hpp, simulation/src/system_scheduler.cpp, simulation/include/peripheral_supervisor.hpp, simulation/src/peripheral_supervisor.cpp, tests/test_system_scheduler.cpp, CMakeLists.txt, docs/phase_21_system_scheduler.md, PROJECT_CONTEXT.md.
 - Local tests pending: git pull --ff-only origin main && git rev-parse --short HEAD && cmake --preset host-debug && cmake --build build --parallel && ctest --test-dir build --output-on-failure && python3 -m unittest discover -s tests -p test_motion_model.py.
-- Acceptance: [ ] 10 CTest suites pass; [ ] Python 5/5 pass; [ ] local evidence recorded; [x] no hardware changes.
+- Acceptance: [x] 10 CTest suites pass; [x] Python 5/5 pass; [x] local evidence recorded; [x] no hardware changes.
 - Next prompt after pass: Phase 22A–D host verification consolidation, diagnostic/event reporting, deterministic scenario runner and regression/clean-build evidence. Batch compatible steps, review actual source first. Phase 18 physical commissioning HOLD, G1 HOLD, no flash. Commit <=50 chars.
 
 ---
