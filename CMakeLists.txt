@@ -226,6 +226,8 @@ if(BUILD_TESTING)
         target_compile_options(hardware_profile_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME hardware_profile_tests COMMAND hardware_profile_tests)
+    add_test(NAME offline_release_tests COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_offline_release.py)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)

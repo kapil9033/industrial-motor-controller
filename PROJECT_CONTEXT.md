@@ -9,9 +9,20 @@
 
 ---
 
-## Phases 33–38 — current checkpoint (2026-11-30)
+## Offline release candidate — current checkpoint (2026-11-30)
 
-**Status:** DOCUMENTED / HOST IMPLEMENTATION PENDING LOCAL TESTS; G1 HOLD.
+**Status:** IMPLEMENTED / LOCAL VERIFICATION PENDING. G1 HOLD.
+- Phase33–38 CTEST_PASS: user reports 23/23 at ff84eec; full Python/scenario evidence not supplied.
+- Phases39–42 offline configuration inspection, static HTML diagnostic report, read-only qualification summary, integrated verification and remaining-program roadmap. See docs/offline_release_candidate.md.
+- Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 24 CTest, five motion tests, four repeatable traces, offline_report.html and HOST_EVIDENCE_PASS. No new tests executed here.
+- Acceptance: [ ] local evidence; [ ] record results; [x] no hardware changes.
+- Remaining hardware/production phases explicitly NOT COMPLETE. No further invented phase sequence. After verification, review G1 with qualified engineer and exact hardware evidence; separate authorization for physical work. No flash, power, wiring or motion. Commit <=50 chars.
+
+---
+
+## Phases 33–38 — prior checkpoint (2026-11-30)
+
+**Status:** CTEST_PASS (23/23 reported at ff84eec); full evidence unconfirmed. G1 HOLD.
 - Phase31–32 CTEST_PASS: user reports 22/22 at 1be80e6, full Python/scenario evidence not supplied.
 - Batched six numbered phases: readiness/protection review, portable motor profiles, board/inverter profiles, nominal compatibility screening, multi-axis planning, qualification register and regression. See docs/phase_33_38_hardware_readiness.md.
 - DB42S03 and encoder inventory profiles incomplete; no guessed pole pairs/encoder data. NominalMatchOnly never authorizes operation. Current bench logical capacity one axis is planning only. Four-axis test synthetic. No target build changes or hardware actions.
