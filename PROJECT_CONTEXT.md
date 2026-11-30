@@ -9,16 +9,30 @@
 
 ---
 
-## Phase 16B.0 — current checkpoint (2026-11-30)
+## Phase 16B.1 — current checkpoint (2026-11-30)
 
 **Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+- Phase 16B.0 HOST_VERIFIED: user terminal log at HEAD 854e8c4 shows changed C++ files rebuilt, all four CTest targets PASS (0.46 s total), Python 5/5 PASS. Not a clean build or assistant-executed test.
+- Added pure host-only application execution request adapter. Serialized drive command snapshot, explicit motor ID and simulation authorization; valid Active/no-fault snapshot maps to validated C request. All other outcomes are explicit Disable intent with reason and canonical invalid request. No callbacks or backend dispatch. No actual motor mapping.
+- Decisions: reject nonfinite/out-of-range duty; round represented float to nearest permille using double, halfway upward. Zero numeric duty stays Execute for valid pattern; all-off is separate Disable. Fault/invalid state/nonactive/unauthorized/malformed inputs fail closed. Snapshot is not measured or time-qualified; caller serializes access.
+- New host library and CTest target under BUILD_TESTING only. Tests cover six role permutations, duplicate roles, conflicting inputs, all-off, invalid state/ID, authorization, faults, finite duty and rounding, synthetic drive snapshot and independent contexts. Existing STM32 skeleton and target builds unchanged.
+- Changed files: CMakeLists.txt, firmware/application/include/application/execution_request_adapter.hpp, firmware/application/src/execution_request_adapter.cpp, tests/test_execution_request_adapter.cpp, PROJECT_CONTEXT.md.
+- Tests not run in GitHub editing session. Local commands: git pull --ff-only origin main; git rev-parse --short HEAD; cmake --preset host-debug; cmake --build build --parallel; ctest --test-dir build --output-on-failure; python3 -m unittest discover -s tests -p test_motion_model.py.
+- Acceptance: [ ] build and FIVE CTest targets pass; [ ] Python 5/5 pass; [ ] evidence recorded; [x] no hardware changes; [x] context updated.
+- Next prompt after pass: Phase 16B.2 mock-only coordinator design/implementation, using explicit per-instance ownership and serialized command snapshots, preserve disable results separately from request failure, sticky software inhibit and hardware fault, no real backend dispatch or target linkage. Review mock lifecycle/authorization/fault behavior first. No hardware configuration, flash, or physical mapping. Continue until local verification. Commit <=50 chars. G1 HOLD.
+
+---
+
+## Phase 16B.0 — prior checkpoint (2026-11-30)
+
+**Status:** HOST_VERIFIED (user log at 854e8c4). G1 HOLD.
 - Phase 15B.2 static binary review and Phase 16A design completed in 5a2ee74. See docs/phase_15b2_binary_audit.md and docs/phase_16a_integration_design.md.
 - Tightened C++ commutation table validation to exactly one source/sink/float per entry; invalid direction lookup returns all-off. Existing logical pattern semantics only, no physical mapping.
 - SixStepDrive now stops before configuration, PWM update, start and clear-fault attempts; failed authorization returns Disabled unless fault latched; start requires valid PWM. Invalid direction stops and preserves previous valid direction. A later explicit start may use that previous direction. Fault latch is preserved by stop. This is portable software behavior only.
 - Updated existing synthetic test fixture to supply PWM before start; added malformed pattern, invalid direction, failed restart, reconfiguration and independent-drive checks. No target CMake or MMIO changes; existing target binary audit remains specific to earlier ELF hashes, not rebuilt code.
 - Changed files: firmware/application/src/six_step_drive.cpp, firmware/motor_control/src/six_step_commutation.cpp, tests/test_six_step_drive.cpp, PROJECT_CONTEXT.md.
 - Local tests pending, no assistant execution. Run git pull --ff-only origin main; git rev-parse --short HEAD; cmake --preset host-debug; cmake --build build --parallel; ctest --test-dir build --output-on-failure; python3 -m unittest discover -s tests -p test_motion_model.py.
-- Acceptance: [ ] build and 4 CTest targets pass; [ ] Python 5/5 pass; [ ] local evidence recorded; [x] no hardware changes; [x] checkpoint updated.
+- Acceptance: [x] build and 4 CTest targets pass; [x] Python 5/5 pass; [x] local evidence recorded; [x] no hardware changes; [x] checkpoint updated.
 - Next prompt after pass: Phase 16B.1 pure host request adapter as specified in docs/phase_16a_integration_design.md, with regression tests, no backend dispatch or target linkage. Then Phase 16B.2 mock-only coordinator. Continue automatically until local verification. Preserve G1 HOLD.
 
 ---

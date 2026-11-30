@@ -65,6 +65,21 @@ if(BUILD_TESTING)
         target_compile_options(motor_backend_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME motor_backend_tests COMMAND motor_backend_tests)
+    # Phase 16B.1: pure host-only C++ / C request boundary.
+    add_library(execution_request_adapter_host STATIC
+        firmware/application/src/execution_request_adapter.cpp
+    )
+    target_link_libraries(execution_request_adapter_host PUBLIC motor_control motor_backend_host)
+    add_executable(execution_request_adapter_tests tests/test_execution_request_adapter.cpp)
+    target_link_libraries(execution_request_adapter_tests PRIVATE execution_request_adapter_host)
+    if(MSVC)
+        target_compile_options(execution_request_adapter_host PRIVATE /W4)
+        target_compile_options(execution_request_adapter_tests PRIVATE /W4)
+    else()
+        target_compile_options(execution_request_adapter_host PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+        target_compile_options(execution_request_adapter_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    endif()
+    add_test(NAME execution_request_adapter_tests COMMAND execution_request_adapter_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)
