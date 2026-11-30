@@ -9,7 +9,16 @@
 
 ---
 
-## M2 manufacturer protection review — current checkpoint (2026-11-30)
+## DB42S03 drawing incorporation — current checkpoint (2026-11-30)
+
+**Status:** MOTOR DATASHEET PROFILE UPDATED / G1 HOLD.
+- Operator uploaded Nanotec DB42S03 one-page drawing rev4 (2014-10-24); visual inspection confirms 8 poles, 4 pole pairs, delta winding, 24 Hall impulses/rev, motor ratings, wire labels and manufacturer commutation chart. Documentary motor alignment question resolved in part; installed harness correspondence, shaft-end direction, Hall electrical output type, peak duration and independent protection remain open.
+- Portable DB42S03 profile now stores documented ratings and pole count; inventory structural completeness and nominal compatibility tests updated. Existing observed Hall sequence retained, no executable commutation table or activation path introduced. Provenance remains Reported for mixed manufacturer/bench data. See docs/db42s03_datasheet_review.md.
+- Tests not executed here. Existing targeted host hardware_profile_tests should be checked when next building; no repeat of prior hardware checks requested. No G1 entry closed, no flash/power/wiring changes. Next substantive dependency: qualified electrical protection and installed correspondence.
+
+---
+
+## M2 manufacturer protection review — prior checkpoint (2026-11-30)
 
 **Status:** DOCUMENTARY REVIEW COMPLETE FOR AVAILABLE SOURCES / G1 HOLD.
 - Follow-up operator breakdown checked visually against DS12288 table13 and IHM08M1 schematic sheets1–3. MCU BREAK capability confirmed; reset pull-up assertion not supported, separate CPOUT/BKIN paths distinguished, motor wiring/offset/pole-pair claims unverified. Refined manufacturer questions recorded, not sent.

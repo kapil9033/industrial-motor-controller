@@ -1,4 +1,5 @@
 #include "hardware_profile_plan.hpp"
+#include "motor_control/profiles/db42s03_hall_profile.hpp"
 #include <cstdlib>
 #include <iostream>
 #include <limits>
@@ -9,8 +10,12 @@ void check(bool v,const char* m){if(!v){std::cerr<<m<<'\n';std::exit(EXIT_FAILUR
 }
 int main(){
     auto m=db42s03_inventory();auto b=nucleo_inventory();auto inv=ihm08_inventory();
-    check(validate_motor(m)==MotorProfileResult::Incomplete,"unverified pole pairs");
-    check(screen(m,b,inv)==Compatibility::Incomplete,"bench stays incomplete");
+    static_assert(DB42S03HallProfile::pole_pairs==4);
+    static_assert(DB42S03HallProfile::hall_impulses_per_rev==24);
+    static_assert(!DB42S03HallProfile::physical_mapping_qualified);
+    check(m.pole_pairs && *m.pole_pairs==4,"documented pole pairs");
+    check(validate_motor(m)==MotorProfileResult::Complete,"nominal fields complete");
+    check(screen(m,b,inv)==Compatibility::NominalMatchOnly,"not physical qualification");
     check(validate_motor(encoder_inventory())==MotorProfileResult::Incomplete,"encoder unknown");
     auto e=encoder_inventory();check(screen(e,b,inv)==Compatibility::Incompatible,"encoder not declared");
     auto bad=m;bad.rated_current_a=std::numeric_limits<float>::quiet_NaN();

@@ -1,0 +1,22 @@
+# Nanotec DB42S03 drawing review
+
+Source: operator-uploaded DB42S03.pdf, single-page Nanotec drawing DB42S03, revision 4, 24 October 2014. Visually inspected specification table (lower left) and wiring diagram (lower right). Manufacturer data are not commissioning settings.
+
+| Field | Drawing value |
+|---|---|
+| Connection | Delta |
+| Poles / phases | 8 / 3 |
+| Pole pairs (derived) | 4 |
+| Hall impulses/rev | 24 |
+| Rated voltage | 24 VDC |
+| No-load / rated / peak current | 0.2 / 1.79 / 5.4 A |
+| Phase-to-phase resistance | 1.5 ohm ±15% at 25 C |
+| Phase-to-phase inductance | 2.1 mH ±20% at 1 kHz |
+| Rated / no-load speed | 4000 / 6200 rpm |
+| Rated power | 26 W |
+| Rated / peak torque | 0.0625 / 0.19 Nm |
+| Torque constant | 0.035 Nm/A |
+
+Drawing wire labels: motor yellow U, red V, black W; Hall red +5 V, blue H1, white H2, green H3, black GND. Manufacturer six-column phase/Hall chart present; HI/LOW/X denote motor phase roles, not STM32 register values. Retain source drawing for future qualified mapping review rather than binding these to physical execution. Arrow does not explicitly identify shaft-end CW/CCW convention. Existing logical observed sequence 6,2,3,1,5,4 remains unchanged. No installed harness proof, Hall output topology, peak duration, or safe operating limits inferred.
+
+Portable profile constants updated, pole pairs populated in inventory. Existing host compatibility result becomes NominalMatchOnly rather than Incomplete; this is strictly structural/nameplate screening, never hardware authorization. No executable commutation table, ADC/PWM or target activation introduced. Tests updated but not run here. All G1 entries remain open. No repeat photos, flash, wiring or power changes requested.

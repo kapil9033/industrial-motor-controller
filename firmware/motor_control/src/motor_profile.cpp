@@ -24,8 +24,10 @@ MotorProfileResult validate_motor(const MotorProfile& p) noexcept
 }
 MotorProfile db42s03_inventory() noexcept
 {
-    return {"DB42S03",Feedback::Hall,Provenance::Reported,24.0F,1.79F,4000.0F,
-            DB42S03HallProfile::observed_sequence,std::nullopt,std::nullopt};
+    using P=DB42S03HallProfile;
+    return {"DB42S03",Feedback::Hall,Provenance::Reported,
+            P::rated_voltage_v,P::rated_current_a,P::rated_speed_rpm,
+            P::observed_sequence,std::nullopt,P::pole_pairs};
 }
 MotorProfile encoder_inventory() noexcept
 {
