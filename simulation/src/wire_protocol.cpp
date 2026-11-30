@@ -1,4 +1,4 @@
-#include "wire_protocol.hpp"
+#include "session_transport.hpp"
 
 namespace app::simulation::wire {
 namespace {
@@ -130,5 +130,87 @@ ReplyFrame Loopback::receive(const std::uint8_t* bytes,std::size_t length,
     if(result.supervised && result.supervised->routed && result.supervised->routed->cycle)
         reply.confirmed=result.supervised->routed->cycle->simulated_execution_confirmed;
     return encode_reply(reply);
+}
+std::optional<CommandFrame> encode_session(const Command& command) noexcept
+{
+    auto b=encode(command);
+    if(b) { (*b)[2]=2; put(b->data()+36,crc(b->data(),36),4); }
+    return b;
+}
+WireResult decode_session(const std::uint8_t* b,std::size_t n,Command& out) noexcept
+{
+    out={};
+    if(!b || n!=40) return WireResult::BadLength;
+    if(b[0]!=0x49 || b[1]!=0x4d || b[2]!=2 || b[3]!=1) return WireResult::BadHeader;
+    if(get(b+36,4)!=crc(b,36)) return WireResult::BadChecksum;
+    CommandFrame copy{};
+    for(std::size_t i=0;i<36;++i) copy[i]=b[i];
+    copy[2]=1; put(copy.data()+36,crc(copy.data(),36),4);
+    return decode(copy.data(),copy.size(),out);
+}
+SessionReplyFrame encode_session_reply(const SessionReply& r) noexcept
+{
+    SessionReplyFrame b{};
+    b[0]=0x49;b[1]=0x4d;b[2]=2;b[3]=2;
+    b[4]=static_cast<std::uint8_t>(r.outcome.wire); b[5]=r.outcome.motor;
+    b[6]=r.outcome.scheduler;
+    b[7]=static_cast<std::uint8_t>((r.outcome.confirmed?1U:0U)|(r.outcome.stopped?2U:0U));
+    put(b.data()+8,r.outcome.sequence,8);
+    b[16]=r.controller;b[17]=r.channel;put(b.data()+18,r.source,2);
+    put(b.data()+20,r.epoch,8);
+    b[28]=r.request_reason;b[29]=r.apply;b[30]=r.disable;b[31]=r.inhibit;
+    put(b.data()+36,crc(b.data(),36),4); return b;
+}
+WireResult decode_session_reply(const std::uint8_t* b,std::size_t n,SessionReply& out) noexcept
+{
+    out={};
+    if(!b || n!=40) return WireResult::BadLength;
+    if(b[0]!=0x49 || b[1]!=0x4d || b[2]!=2 || b[3]!=2) return WireResult::BadHeader;
+    if(get(b+36,4)!=crc(b,36)) return WireResult::BadChecksum;
+    if(get(b+32,4)!=0) return WireResult::BadField;
+    ReplyFrame v1{};
+    for(std::size_t i=0;i<16;++i) v1[i]=b[i];
+    v1[2]=1;put(v1.data()+20,crc(v1.data(),20),4);
+    Reply r{};
+    if(decode_reply(v1.data(),v1.size(),r)!=WireResult::Ok) return WireResult::BadField;
+    if(r.wire==WireResult::Ok) {
+        if(!b[16] || !b[17] || !get(b+18,2) || !get(b+20,8)) return WireResult::BadField;
+    } else if(get(b+16,4) || get(b+20,8) ||
+              b[28]!=255 || b[29]!=255 || b[30]!=255 || b[31]!=255) return WireResult::BadField;
+    if((b[28]>8 && b[28]!=255) || (b[29]>5 && b[29]!=255) ||
+       (b[30]>5 && b[30]!=255) || (b[31]>5 && b[31]!=255)) return WireResult::BadField;
+    if(r.confirmed && (b[28]!=0 || b[29]!=0 || b[30]!=255 || b[31]!=0))
+        return WireResult::BadField;
+    out={r,b[16],b[17],static_cast<std::uint16_t>(get(b+18,2)),get(b+20,8),
+         b[28],b[29],b[30],b[31]};
+    return WireResult::Ok;
+}
+std::optional<SessionReplyFrame> SessionLoopback::deliver(CommandQueue& q,const DriveCommandSnapshot& local,
+                                                          bool authorized,std::uint64_t now) noexcept
+{
+    auto frame=q.pop();
+    if(!frame) { (void)system_.poll(now); return std::nullopt; }
+    Command cmd{}; SessionReply reply{};
+    reply.outcome.wire=decode_session(frame->data(),frame->size(),cmd);
+    if(reply.outcome.wire!=WireResult::Ok) {
+        (void)system_.poll(now);reply.outcome.stopped=system_.stopped();
+        return encode_session_reply(reply);
+    }
+    auto snapshot=local; snapshot.duty=static_cast<float>(cmd.duty_permille)/1000.0F;
+    const auto result=system_.submit({cmd.address,cmd.source,cmd.epoch,cmd.sequence,
+        cmd.issued,snapshot,authorized && cmd.enable},now);
+    reply.outcome.motor=cmd.address.motor;reply.outcome.sequence=cmd.sequence;
+    reply.outcome.scheduler=result_code(result.result);reply.outcome.stopped=system_.stopped();
+    reply.controller=cmd.address.controller;reply.channel=cmd.address.channel;
+    reply.source=cmd.source;reply.epoch=cmd.epoch;
+    if(result.supervised && result.supervised->routed && result.supervised->routed->cycle) {
+        const auto& cycle=*result.supervised->routed->cycle;
+        reply.outcome.confirmed=cycle.simulated_execution_confirmed;
+        reply.request_reason=static_cast<std::uint8_t>(cycle.decision.reason);
+        reply.inhibit=static_cast<std::uint8_t>(cycle.inhibit);
+        if(cycle.apply) reply.apply=static_cast<std::uint8_t>(*cycle.apply);
+        if(cycle.disable) reply.disable=static_cast<std::uint8_t>(*cycle.disable);
+    }
+    return encode_session_reply(reply);
 }
 } // namespace app::simulation::wire

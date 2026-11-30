@@ -9,13 +9,25 @@
 
 ---
 
-## Phase 26A–D — current checkpoint (2026-11-30)
+## Phase 27A–D — current checkpoint (2026-11-30)
 
 **Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+- Phase 26 HOST_VERIFIED: user log at b6d44c6, 17/17 CTest PASS (1.87 s), Python 5/5, HOST_EVIDENCE_PASS, all four scenario hashes unchanged. Partial terminal log; compiler details not supplied this turn.
+- Phase 27A–D: V2 session-aware codec and loopback, fixed client binding, explicit response deadline and sticky client lock, extended diagnostic reply and regression tests. V1 preserved. See docs/phase_27_session_transport.md.
+- Client timeout does not cancel queued frames or guarantee remote stop. No authenticated session negotiation, actual transport or autonomous watchdog. No target code changes.
+- Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 18 CTest entries, Python 5/5, four repeatable traces. No new tests executed here.
+- Acceptance: [ ] fresh host verification; [ ] evidence recorded; [x] no hardware changes.
+- Next prompt: Phase 28A–D transport lifecycle review, queue cancellation/stop semantics, diagnostic code stabilization and host fault scenarios. Phase 18/G1 HOLD. Commit <=50 chars.
+
+---
+
+## Phase 26A–D — prior checkpoint (2026-11-30)
+
+**Status:** HOST_VERIFIED (user log at b6d44c6). G1 HOLD.
 - Phase 25 HOST_VERIFIED: user clean AppleClang 17 build at 04fe7d0, 16/16 CTest PASS (1.72 s), Python 5/5, HOST_EVIDENCE_PASS. All four scenario hashes match Phase 24. Raw traces not supplied.
 - Phase 26A–D implemented independent Python struct/zlib golden command/reply vectors, bounded eight-frame host FIFO, diagnostic client single outstanding request and correlated reply checks, integrated delayed delivery/negative tests. See docs/phase_26_queued_transport.md.
 - Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 17 CTest entries, Python 5/5, four repeatable traces. No new tests executed here.
-- Acceptance: [ ] fresh host verification; [ ] evidence recorded; [x] no hardware changes.
+- Acceptance: [x] fresh host verification; [x] evidence recorded; [x] no hardware changes.
 - Next prompt: Phase 27A–D explicit client timeout lifecycle, session correlation design, richer diagnostic outcomes and fault-injection regression. No real network or target activation. Phase 18/G1 HOLD. Commit <=50 chars.
 
 ---
