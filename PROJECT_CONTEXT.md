@@ -9,9 +9,20 @@
 
 ---
 
-## Phases 29–30 — current checkpoint (2026-11-30)
+## Phases 31–32 — current checkpoint (2026-11-30)
 
-**Status:** IMPLEMENTED / COMBINED LOCAL TESTS PENDING; G1 HOLD.
+**Status:** IMPLEMENTED / LOCAL_TESTS_PENDING. G1 HOLD.
+- User reports 21/21 CTest PASS at ef494ef, including Phase28 managed session and Phase29–30 offline PC tests. Python, scenario hashes and final HOST_EVIDENCE_PASS not included in excerpt; full evidence unconfirmed.
+- Phase31 A–D whole-system configuration validation and owned initialization; Phase32 A–D offline V2 datagram adapter, integrated four-motor regression and qualification backlog. See docs/phase_31_32_configuration.md.
+- Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 22 CTest, five standalone motion tests, four repeatable traces and diagnostic summary. No new tests executed here.
+- Acceptance: [ ] combined tests pass; [ ] evidence recorded; [x] no hardware changes.
+- Next: readiness review and prioritized G1 hardware prerequisites, formal interface/qualification requirements; no flash, power or motor activation. Commit <=50 chars.
+
+---
+
+## Phases 29–30 — prior checkpoint (2026-11-30)
+
+**Status:** CTEST_PASS (21/21 reported at ef494ef); full evidence unconfirmed. G1 HOLD.
 - User requested two complete numbered phases before testing; Phase28 remains implemented/unverified. No invented pass.
 - Phase29 A–D offline architecture, read-only diagnostic view, machine-readable protocol and Python codec, C++/Python interop.
 - Phase30 A–D evidence integrity inspection, automated summary, negative tests and documentation. See docs/phase_29_30_offline_pc.md.
@@ -23,7 +34,7 @@
 
 ## Phase 28A–D — prior checkpoint (2026-11-30)
 
-**Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+**Status:** CTEST_PASS in combined ef494ef run; full evidence unconfirmed. G1 HOLD.
 - Phase 27 CTEST_PASS: user reports 18/18 at d39fd1b, schema 2; no Python result, scenario hashes or HOST_EVIDENCE_PASS supplied this turn. Full evidence unconfirmed.
 - Phase 28A–D review, managed session owning queue/client/server, cancellation and explicit simulated group stop, stable V2 diagnostic mappings and regression tests. See docs/phase_28_managed_session.md. Legacy APIs retained; no network or hardware.
 - Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 19 CTest entries, Python 5/5, four repeatable traces. No new tests executed here.

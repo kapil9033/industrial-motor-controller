@@ -204,6 +204,16 @@ if(BUILD_TESTING)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_protocol_interop.py $<TARGET_FILE:protocol_reference>)
     add_test(NAME pc_offline_tests COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_pc_offline.py)
+    add_executable(configured_system_tests
+        simulation/src/system_configuration.cpp simulation/src/datagram_adapter.cpp
+        simulation/src/wire_protocol.cpp tests/test_configured_system.cpp)
+    target_link_libraries(configured_system_tests PRIVATE system_diagnostics_host)
+    if(MSVC)
+        target_compile_options(configured_system_tests PRIVATE /W4)
+    else()
+        target_compile_options(configured_system_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    endif()
+    add_test(NAME configured_system_tests COMMAND configured_system_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)
