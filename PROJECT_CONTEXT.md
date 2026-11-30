@@ -9,7 +9,31 @@
 
 ---
 
-## Phase 15A — current checkpoint (2026-11-30)
+## Phase 15B.0 — current checkpoint (2026-11-30)
+
+**Status:** DESIGN_COMPLETE; Phase 15B.1 NEXT; physical Phase 15B HOLD; G1 HOLD.
+Source baseline: 860eaf31d9811f2b76b9702a6ccf5341ffb5853e. Phase 14C HOST_VERIFIED remains historical.
+
+- Design: [docs/phase_15b0_safe_output_contract.md](docs/phase_15b0_safe_output_contract.md).
+- Existing STM32 skeleton already fails closed; no duplicate safe-output API needed.
+- Identified gaps: stale confirmed state not separately invalidated, failed init prevents best-effort disable, dispatched failures do not consistently inhibit subsequent requests.
+- Design decision: reuse generic backend, add per-context observation validity and sticky software dispatch inhibit in next phase; no recovery API or physical authorization. Bound disable remains callable after failure.
+- Changed files: design document and PROJECT_CONTEXT.md only. No firmware changes, tests or target build run. No hardware activity.
+- [x] Existing backend reviewed; [x] mock-test plan recorded; [x] no unsupported physical state claimed; [x] electrical prerequisites and ownership documented; [x] no register/hardware changes; [x] checkpoint updated.
+
+### Next prompt — Phase 15B.1
+
+Read AGENTS.md, this checkpoint and docs/phase_15b0_safe_output_contract.md. Implement the minimal host-only contract extensions in the existing generic backend header/source and tests, according to the design and acceptance cases. Preserve STM32 unsupported callbacks, no hardware operations or target linkage. Run all host checks or record pending local execution. Update PROJECT_CONTEXT.md with changes, actual results, blockers, next prompt and checklist. Commit subject <=50 characters. G1 HOLD.
+
+Acceptance: [ ] status validity distinct from historical state; [ ] dispatched failures latch software inhibit; [ ] bound disable callable after failed init; [ ] no implicit recovery; [ ] per-motor independence; [ ] STM32 remains non-actuating; [ ] host tests pass; [ ] context updated.
+
+### Subsequent Phase 15B.2 — build-only evidence
+
+Build existing disable-only ARM targets in separate directories, capture toolchain version, commit, ELF hashes, maps, sizes, undefined symbols and disassembly. Review against Phase 15A; record differences and missing evidence. No flashing or hardware actions. Physical Phase 15B remains HOLD until qualified electrical review.
+
+---
+
+## Phase 15A — prior checkpoint (2026-11-30)
 
 **Status:** SOURCE_AUDIT_COMPLETE; hardware verification UNKNOWN; G1 HOLD. Supersedes older next-action statements. Phase 14C HOST_VERIFIED remains unchanged.
 
