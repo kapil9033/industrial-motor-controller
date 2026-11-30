@@ -214,6 +214,18 @@ if(BUILD_TESTING)
         target_compile_options(configured_system_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME configured_system_tests COMMAND configured_system_tests)
+    # Phases 34–37: offline profile and compatibility planning only.
+    add_executable(hardware_profile_tests
+        firmware/motor_control/src/motor_profile.cpp
+        simulation/src/hardware_profile_plan.cpp tests/test_hardware_profiles.cpp)
+    target_include_directories(hardware_profile_tests PRIVATE simulation/include)
+    target_link_libraries(hardware_profile_tests PRIVATE motor_control)
+    if(MSVC)
+        target_compile_options(hardware_profile_tests PRIVATE /W4)
+    else()
+        target_compile_options(hardware_profile_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    endif()
+    add_test(NAME hardware_profile_tests COMMAND hardware_profile_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)

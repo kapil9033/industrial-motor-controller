@@ -1,0 +1,46 @@
+{
+  "scope": "documentary planning only; not authorization",
+  "gate": "HOLD",
+  "requirements": [
+    {
+      "id": "G1-01",
+      "title": "Exact installed board and schematic applicability",
+      "status": "open"
+    },
+    {
+      "id": "G1-02",
+      "title": "Verified pin routes and electrical limits",
+      "status": "open"
+    },
+    {
+      "id": "G1-03",
+      "title": "Independent hardware gate inhibit and qualified design review",
+      "status": "open"
+    },
+    {
+      "id": "G1-04",
+      "title": "Reset, halt, fault, brownout and partial-power response",
+      "status": "open"
+    },
+    {
+      "id": "G1-05",
+      "title": "Current scaling, protection, bus and regeneration qualification",
+      "status": "open"
+    },
+    {
+      "id": "G1-06",
+      "title": "Motor phase alignment and sensor compatibility",
+      "status": "open"
+    },
+    {
+      "id": "G1-07",
+      "title": "Mechanical guarding, load retention and accessible cutoff",
+      "status": "open"
+    },
+    {
+      "id": "G1-08",
+      "title": "Qualified procedure, instruments and independent reviewer",
+      "status": "open"
+    }
+  ]
+}

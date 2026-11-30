@@ -9,9 +9,21 @@
 
 ---
 
-## Phases 31–32 — current checkpoint (2026-11-30)
+## Phases 33–38 — current checkpoint (2026-11-30)
 
-**Status:** IMPLEMENTED / LOCAL_TESTS_PENDING. G1 HOLD.
+**Status:** DOCUMENTED / HOST IMPLEMENTATION PENDING LOCAL TESTS; G1 HOLD.
+- Phase31–32 CTEST_PASS: user reports 22/22 at 1be80e6, full Python/scenario evidence not supplied.
+- Batched six numbered phases: readiness/protection review, portable motor profiles, board/inverter profiles, nominal compatibility screening, multi-axis planning, qualification register and regression. See docs/phase_33_38_hardware_readiness.md.
+- DB42S03 and encoder inventory profiles incomplete; no guessed pole pairs/encoder data. NominalMatchOnly never authorizes operation. Current bench logical capacity one axis is planning only. Four-axis test synthetic. No target build changes or hardware actions.
+- Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 23 CTest, Python motion 5/5, four repeatable traces and diagnostic summary. No new tests executed here.
+- Acceptance: [ ] combined tests pass; [ ] evidence recorded; [x] no hardware changes. G1 requirements all open in hardware/prototypes/v0_1/qualification_register.json.
+- Next: record local verification; prioritize qualified G1 hardware design/review, exact board documentation and instrument access, before additional actuation-related work. No flash, wiring, power or motor commissioning. Commit <=50 chars.
+
+---
+
+## Phases 31–32 — prior checkpoint (2026-11-30)
+
+**Status:** CTEST_PASS (22/22 reported at 1be80e6); full evidence unconfirmed. G1 HOLD.
 - User reports 21/21 CTest PASS at ef494ef, including Phase28 managed session and Phase29–30 offline PC tests. Python, scenario hashes and final HOST_EVIDENCE_PASS not included in excerpt; full evidence unconfirmed.
 - Phase31 A–D whole-system configuration validation and owned initialization; Phase32 A–D offline V2 datagram adapter, integrated four-motor regression and qualification backlog. See docs/phase_31_32_configuration.md.
 - Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 22 CTest, five standalone motion tests, four repeatable traces and diagnostic summary. No new tests executed here.
