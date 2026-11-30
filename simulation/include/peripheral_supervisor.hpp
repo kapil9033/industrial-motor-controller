@@ -22,6 +22,7 @@ public:
     SupervisedCycle route(MotorAddress a, const DriveCommandSnapshot& s,
                           bool authorized, std::uint64_t issued, std::uint64_t now,
                           std::uint64_t max_age) noexcept;
+    StopReport stop_all() noexcept { return motors_.stop_all(); }
     bool stopped() const noexcept { return motors_.stopped(); }
     const StopReport& last_stop() const noexcept { return motors_.last_stop(); }
     std::optional<motor_backend_context_t> observation(std::uint8_t id) const noexcept {

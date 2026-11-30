@@ -38,7 +38,7 @@ SupervisedCycle PeripheralSupervisor::route(MotorAddress a, const DriveCommandSn
     if (!was_stopped && motors_.stopped()) result.stop = motors_.last_stop();
     if (result.sensors != SensorResult::Ok || motors_.stopped()) return result;
     result.routed = motors_.route(a,s,authorized,issued,now,max_age);
-    if (result.routed->cycle && result.routed->cycle->simulated_execution_confirmed)
+    if (result.routed->cycle && result.routed->cycle->apply.has_value())
         armed_ = true;
     if (result.routed->group_stopped) result.stop = motors_.last_stop();
     return result;

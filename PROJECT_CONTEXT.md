@@ -9,14 +9,27 @@
 
 ---
 
-## Phase 20A–C — current checkpoint (2026-11-30)
+## Phase 21A–D — current checkpoint (2026-11-30)
 
-**Status:** 20A DESIGN_COMPLETE; 20B/20C IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+**Status:** 21A DESIGN_COMPLETE; 21B/C/D IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+- Phase 20A–C HOST_VERIFIED: user log at 0313acd, new sensor/supervisor tests compiled, 9/9 CTest PASS (0.32 s), Python 5/5 PASS. Incremental build.
+- Batched four steps per user request: architecture review, command binding/replay validation, deterministic scheduler and integrated tests. See docs/phase_21_system_scheduler.md.
+- Fixed per-motor full address/source/epoch/age policy, monotonic sequence and issued timestamp. Caller-driven poll checks all running motors before routing; sensor ingest cannot conceal silent command expiry. Conservative all-stop after possible execution on invalid envelope or sensor failure, sticky rollback stop; supervisor arms on any apply attempt. No authentication, asynchronous watchdog, hardware safety claim or real driver.
+- New host-only system_scheduler_tests; total ten CTest suites. Changed files: simulation/include/system_scheduler.hpp, simulation/src/system_scheduler.cpp, simulation/include/peripheral_supervisor.hpp, simulation/src/peripheral_supervisor.cpp, tests/test_system_scheduler.cpp, CMakeLists.txt, docs/phase_21_system_scheduler.md, PROJECT_CONTEXT.md.
+- Local tests pending: git pull --ff-only origin main && git rev-parse --short HEAD && cmake --preset host-debug && cmake --build build --parallel && ctest --test-dir build --output-on-failure && python3 -m unittest discover -s tests -p test_motion_model.py.
+- Acceptance: [ ] 10 CTest suites pass; [ ] Python 5/5 pass; [ ] local evidence recorded; [x] no hardware changes.
+- Next prompt after pass: Phase 22A–D host verification consolidation, diagnostic/event reporting, deterministic scenario runner and regression/clean-build evidence. Batch compatible steps, review actual source first. Phase 18 physical commissioning HOLD, G1 HOLD, no flash. Commit <=50 chars.
+
+---
+
+## Phase 20A–C — prior checkpoint (2026-11-30)
+
+**Status:** HOST_VERIFIED (user log at 0313acd). G1 HOLD.
 - Phase 19B HOST_VERIFIED: user log at 28df91e, new manager and tests compiled; 7/7 CTest PASS (0.19 s), Python 5/5 PASS. Incremental build.
 - Batched three steps per user request. Design docs/phase_20_peripheral_integration.md; normalized sensor contracts and supervisor implemented in simulation only. Camera/LiDAR derived clearance in metres, legacy boolean, explicit source/frame/unit/sequence/ticks and freshness; all required inputs. No actual device protocol or production threshold. Supervisor owns registry and manager; permits only valid sensors plus existing explicit command authorization; after confirmed simulated execution, rejected input or invalid poll trips all registered motors. No automatic rearm or real scheduler.
 - Changed files: simulation/include/sensor_registry.hpp, simulation/src/sensor_registry.cpp, simulation/include/peripheral_supervisor.hpp, simulation/src/peripheral_supervisor.cpp, tests/test_sensor_registry.cpp, tests/test_peripheral_supervisor.cpp, CMakeLists.txt, docs/phase_20_peripheral_integration.md, PROJECT_CONTEXT.md.
 - Tests not executed here. One consolidated local check from root: git pull --ff-only origin main; git rev-parse --short HEAD; cmake --preset host-debug; cmake --build build --parallel; ctest --test-dir build --output-on-failure; python3 -m unittest discover -s tests -p test_motion_model.py.
-- Acceptance: [ ] 9 CTest suites pass; [ ] Python 5/5 pass; [ ] local evidence recorded; [x] no hardware changes.
+- Acceptance: [x] 9 CTest suites pass; [x] Python 5/5 pass; [x] local evidence recorded; [x] no hardware changes.
 - Next prompt after pass: Phase 21A system integration review, 21B command identity/replay and deterministic scheduler design/host implementation, 21C system regression as justified. Batch compatible software steps before local verification. Do not equate simulation with physical safety. Phase 18 remains HOLD. Commit <=50 chars.
 
 ---

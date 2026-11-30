@@ -123,6 +123,19 @@ if(BUILD_TESTING)
         endif()
     endforeach()
     add_test(NAME peripheral_supervisor_tests COMMAND peripheral_supervisor_tests)
+    # Phase 21: integrated deterministic host scheduler.
+    add_executable(system_scheduler_tests
+        simulation/src/system_scheduler.cpp simulation/src/peripheral_supervisor.cpp
+        simulation/src/sensor_registry.cpp simulation/src/multi_motor_manager.cpp
+        simulation/src/mock_motor_coordinator.cpp tests/test_system_scheduler.cpp)
+    target_include_directories(system_scheduler_tests PRIVATE simulation/include)
+    target_link_libraries(system_scheduler_tests PRIVATE execution_request_adapter_host)
+    if(MSVC)
+        target_compile_options(system_scheduler_tests PRIVATE /W4)
+    else()
+        target_compile_options(system_scheduler_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    endif()
+    add_test(NAME system_scheduler_tests COMMAND system_scheduler_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)

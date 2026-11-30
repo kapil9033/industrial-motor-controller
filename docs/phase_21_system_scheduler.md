@@ -1,0 +1,9 @@
+# Phase 21A–D — Integrated deterministic simulation
+
+Reviewed 0313acd9ca66ee2ea80f129a0869b87b06230363, supervisor, manager, coordinator and build boundaries. Phase 20 verified. Gaps: per-motor expiry previously evaluated only when that motor receives a command, caller could vary age budget, no command source/epoch/sequence binding, supervisor armed only on confirmed execution rather than possible dispatch. No actual scheduler or transport.
+
+21B: fixed per-motor source/epoch/full address and max age, nonzero increasing sequence, nondecreasing issued tick; consume valid envelope once even if execution denied. IDs are routing checks, not cryptographic authentication. No epoch rollover or recovery. 21C: caller-driven monotonic tick, poll all running motors before accepting a new command, expiry at age >= configured budget, sensor ingest also checks silent motors. Clock rollback stops all. Sensor and command rejections after possible execution conservatively stop all; successful explicit local disable is not confirmation. Supervisor arms on attempted apply, not only confirmed apply. No automatic rearm. 21D: integrated four-motor regression covering silent motor expiry, identity mismatch, replay, invalid time, unauthorized command, obstacle and sticky stop.
+
+No actual clock, autonomous watchdog, queue, task deadline, network transport, synchronized stop, mechanical protection or hardware enable. Existing direct simulation APIs remain test fixtures; new scheduler owns its supervisor. Poll and ingest must be explicitly called; no protection when process stalls. Prototype group stop policy is conservative, not a physical safety determination. Phase 18/G1 HOLD.
+
+Next: Phase 22A–D host verification consolidation, diagnostic/event reporting, deterministic scenario runner, regression/clean-build evidence. Review gaps before implementation. No target activation.
