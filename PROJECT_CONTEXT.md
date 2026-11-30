@@ -9,7 +9,16 @@
 
 ---
 
-## M1–M3 commissioning — current checkpoint (2026-11-30)
+## M2 manufacturer protection review — current checkpoint (2026-11-30)
+
+**Status:** DOCUMENTARY REVIEW COMPLETE FOR AVAILABLE SOURCES / G1 HOLD.
+- Official ST and Nanotec source review recorded in docs/m2_protection_review.md. Existing comparator protection, timer BREAK capability, gate-driver polarity/interlock/dead time and motor ratings confirmed on paper. No installed-board validation or independent inhibit proof.
+- All eight G1 qualification entries remain open. Nanotec PDF visual retrieval unavailable; motor alignment unresolved. No new runtime firmware or test requested. Manufacturer inquiry drafts prepared, not sent.
+- Next: obtain revision-specific manufacturer answers and qualified protection assessment, then validate with appropriate instruments. Supply reported off; keep disconnected. No flash/power/wiring changes.
+
+---
+
+## M1–M3 commissioning — prior checkpoint (2026-11-30)
 
 **Status:** M1 PARTIAL TARGET STATIC_BINARY_REVIEW_PASS; M2 AND M3 BLOCKED. G1 HOLD.
 - Operator supplied successful link log for commissioning diagnostics: text 2024 B, data 0, bss 48 B; FLASH 0.39%, static RAM 0.04%. Checklist confirms commit, configuration, build, ELF, empty undefined-symbol output and disassembly generation. Original ELF/map/disassembly subsequently received and reviewed; ZIP CRC passed, ELF SHA256 2440db874e8e2d0de8ae91da21154747ac2c954bd1bce6476cddd28411b2d287. See M1–M3 plan.
