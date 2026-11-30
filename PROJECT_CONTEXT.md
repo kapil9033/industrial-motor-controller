@@ -11,14 +11,14 @@
 
 ## M1–M3 commissioning — current checkpoint (2026-11-30)
 
-**Status:** M1 PARTIAL TARGET REPORTED_BUILD_PASS / BINARY REVIEW PENDING; M2 AND M3 BLOCKED. G1 HOLD.
-- Operator supplied successful link log for commissioning diagnostics: text 2024 B, data 0, bss 48 B; FLASH 0.39%, static RAM 0.04%. Checklist confirms commit, configuration, build, ELF, empty undefined-symbol output and disassembly generation. No ELF/map/disassembly inspected yet.
+**Status:** M1 PARTIAL TARGET STATIC_BINARY_REVIEW_PASS; M2 AND M3 BLOCKED. G1 HOLD.
+- Operator supplied successful link log for commissioning diagnostics: text 2024 B, data 0, bss 48 B; FLASH 0.39%, static RAM 0.04%. Checklist confirms commit, configuration, build, ELF, empty undefined-symbol output and disassembly generation. Original ELF/map/disassembly subsequently received and reviewed; ZIP CRC passed, ELF SHA256 2440db874e8e2d0de8ae91da21154747ac2c954bd1bce6476cddd28411b2d287. See M1–M3 plan.
 - Three nonfatal C compiler warnings from C++-only flags; scoped four C++ flags to CXX in CMake. No runtime source changes. Corrected build not yet verified. Preserve original build evidence before rebuilding.
 - Operator confirms original hardware unchanged and prior photos sufficient as working baseline; DMM only, keep supply disconnected. No repeat photos/host simulation requested.
 - New isolated target commissioning_diagnostics: real disabled TIM1 init/readback, existing Hall input adapter + portable drive fault observation, ADC12 clock observation only (no ADC conversions). No gate GPIO, PWM enable or actual current feedback. Existing targets unchanged.
-- M1 next: upload original ELF, map and disassembly for static review; no repeated host tests. Corrected CMake flags can be checked in a separate build directory after preserving original artifacts. No target execution.
+- M1 partial build/static review complete; no repeated build or host tests needed for reviewed artifact. CMake warning fix remains untested. Next M2 qualified protection review; actual ADC/PWM integration and M3 remain blocked. No target execution.
 - M2 qualification requirements and M3 commissioning acceptance defined in docs/m1_m3_commissioning.md. Independent inhibit, dynamic protection and phase alignment unresolved; no power, flash, wiring or activation. Actual ADC/PWM integration remains pending.
-- Acceptance: [x] M1 reported build; [ ] independent binary review; [ ] remaining M1 electrical prerequisites and integration; [ ] M2 qualified acceptance; [ ] M3 commissioning. No further speculative simulation phases.
+- Acceptance: [x] M1 reported build; [x] independent binary review; [ ] remaining M1 electrical prerequisites and integration; [ ] M2 qualified acceptance; [ ] M3 commissioning. No further speculative simulation phases.
 
 ---
 
