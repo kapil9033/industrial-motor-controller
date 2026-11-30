@@ -11,10 +11,12 @@
 
 ## Phase 15B.2 — current checkpoint (2026-11-30)
 
-**Status:** LOCAL_ARM_BUILD_PENDING. Phase 15B.1 HOST_VERIFIED. Physical Phase 15B and G1 remain HOLD.
+**Status:** PARTIAL_ARM_BUILD / BLOCKED_TOOLCHAIN. Phase 15B.1 HOST_VERIFIED. Physical Phase 15B and G1 remain HOLD.
 
 - Phase 15B.1 evidence: user-provided terminal output confirms local HEAD f3e1d19, successful configure/build, all four CTest targets PASS (total 0.01 s), Python motion-model tests 5/5 PASS. Incremental build, not a clean build or assistant-executed test.
 - Phase 15B.2 is build-only binary verification of the existing inverter_protection and six_step_control targets; no source changes, no debugger, no connected board needed. Preserve installed M9 image.
+- Attempt at local HEAD d569fef: Homebrew ARM GCC/G++ 16.2.0 selected; inverter_protection configured, compiled and linked successfully; six_step_control failed compiling standard C++ headers <cstdint> and <array>. ELF hashes, size, map/disassembly review not yet received. No source defect established. Do not change motor-control code to compensate for missing toolchain headers.
+- Recovery: locate previously used complete Arm GNU Toolchain 15.2.Rel1 bin directory, prepend it to PATH, verify both compiler paths/versions and compile a minimal C++ header probe. Reconfigure both targets with fresh build directories (or CMake --fresh) to avoid cached Homebrew paths. No hardware activity.
 - Run from repository root with complete Arm GNU Toolchain 15.2.Rel1 on PATH. Use new build directories and stop on any command failure:
   ```sh
   git pull --ff-only origin main
