@@ -71,6 +71,8 @@ void test_configurable_lookup_for_all_hall_states()
 
     check(mc::SixStepCommutator::is_valid_table(table), "test table is complete");
     check(commutator.configure(table), "explicit test table configures");
+    check(commutator.output_for(sequence[0], static_cast<mc::CommutationDirection>(99)) ==
+              mc::GatePattern::all_off(), "invalid direction stays all off");
     for (std::size_t index = 0U; index < sequence.size(); ++index) {
         check(commutator.output_for(sequence[index], mc::CommutationDirection::Forward) ==
                   table.forward[index],
@@ -140,6 +142,7 @@ void test_drive_hall_fault_and_shutdown_behavior()
 
     app::SixStepDrive skipped(sequence);
     check(skipped.configure_commutation(table), "second drive configures");
+    check(skipped.set_pwm({20000U, 0.4F}), "second drive configures PWM");
     skipped.sample_hall(sequence[0]);
     check(skipped.start(true, true, true), "second drive starts");
     skipped.sample_hall(sequence[2]);
@@ -149,6 +152,54 @@ void test_drive_hall_fault_and_shutdown_behavior()
           "unexpected transition requests all-off");
 }
 
+void test_contract_hardening()
+{
+    const auto sequence = mc::profiles::DB42S03HallProfile::observed_sequence;
+    const auto table = test_table();
+    auto invalid = table;
+    invalid.forward[0] = pattern(true, false, false, false, false, true);
+    check(!mc::SixStepCommutator::is_valid_table(invalid), "conflicting phase rejected");
+    invalid = table;
+    invalid.reverse[0] = pattern(true, true, true, true, false, false);
+    check(!mc::SixStepCommutator::is_valid_table(invalid), "duplicate source rejected");
+    invalid = table;
+    invalid.forward[0] = mc::GatePattern::all_off();
+    check(!mc::SixStepCommutator::is_valid_table(invalid), "all-off entry rejected");
+
+    app::SixStepDrive a(sequence), b(sequence);
+    check(a.configure_commutation(table), "a table");
+    a.sample_hall(sequence[0]);
+    check(!a.start(true, true, true), "missing PWM cannot start");
+    check(a.state() == app::DriveState::Disabled, "missing PWM leaves disabled");
+    check(a.set_pwm({20000U, 0.4F}), "a PWM");
+    check(a.start(true, true, true), "a start");
+    check(b.configure_commutation(table), "b table");
+    check(b.set_pwm({20000U, 0.4F}), "b PWM");
+    b.sample_hall(sequence[0]);
+    check(b.start(true, true, true), "b start");
+    check(!a.start(false, true, true), "failed restart authorization");
+    check(a.state() == app::DriveState::Disabled &&
+          a.commanded_pattern() == mc::GatePattern::all_off(), "failed restart stops a");
+    check(b.state() == app::DriveState::Active, "b independent");
+    check(a.start(true, true, true), "a restart");
+    a.set_direction(static_cast<mc::CommutationDirection>(99));
+    check(a.state() == app::DriveState::Disabled, "invalid direction stops");
+    check(a.commanded_duty_cycle() == 0.0F, "invalid direction zero duty");
+    check(a.start(true, true, true), "a restart after invalid direction");
+    check(!a.configure_commutation(invalid), "bad table rejected while active");
+    check(a.state() == app::DriveState::Disabled &&
+          a.commanded_pattern() == mc::GatePattern::all_off(), "bad table stops");
+    check(a.configure_commutation(table), "restore table");
+    check(a.start(true, true, true), "restart after valid table");
+    check(a.set_pwm({20000U, 0.2F}), "valid PWM update");
+    check(a.state() == app::DriveState::Disabled, "PWM update requires restart");
+    check(a.start(true, true, true), "restart after PWM");
+    check(!a.set_pwm({0U, 0.2F}), "bad PWM rejected");
+    check(a.state() == app::DriveState::Disabled && a.commanded_duty_cycle() == 0.0F,
+          "bad PWM stops");
+    check(b.state() == app::DriveState::Active, "b remains independent");
+}
+
 } // namespace
 
 int main()
@@ -156,5 +207,6 @@ int main()
     test_default_and_pwm_limits();
     test_configurable_lookup_for_all_hall_states();
     test_drive_hall_fault_and_shutdown_behavior();
+    test_contract_hardening();
     std::cout << "PASS: six-step commutation and drive tests\n";
 }

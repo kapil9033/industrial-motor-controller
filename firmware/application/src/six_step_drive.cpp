@@ -9,19 +9,23 @@ SixStepDrive::SixStepDrive(mc::HallDecoder::Sequence hall_sequence) noexcept
 
 bool SixStepDrive::configure_commutation(const mc::CommutationTable& table) noexcept
 {
-    force_all_off();
+    stop();
     return commutator_.configure(table);
 }
 
 bool SixStepDrive::set_pwm(mc::PwmSettings settings) noexcept
 {
-    force_all_off();
+    stop();
     return commutator_.set_pwm(settings);
 }
 
 bool SixStepDrive::start(bool authorized, bool hardware_ready, bool sensors_ready) noexcept
 {
-    if (!commutator_.configured() || !hall_decoder_.snapshot().valid ||
+    // Every start request requires a new successful software authorization.
+    stop();
+    if (!commutator_.configured() ||
+        !mc::SixStepCommutator::is_valid_pwm(commutator_.pwm_settings()) ||
+        !hall_decoder_.snapshot().valid ||
         faults_.has_fault()) {
         if (!hall_decoder_.snapshot().valid) {
             latch_sensor_fault();
@@ -33,7 +37,7 @@ bool SixStepDrive::start(bool authorized, bool hardware_ready, bool sensors_read
     if (!state_machine_.request_ready(hardware_ready, sensors_ready) ||
         !state_machine_.request_active(authorized, hardware_ready, sensors_ready,
                                       faults_.has_fault())) {
-        force_all_off();
+        stop();
         return false;
     }
 
@@ -55,7 +59,7 @@ void SixStepDrive::disable() noexcept
 
 bool SixStepDrive::clear_fault(bool hardware_ready, bool operator_acknowledged) noexcept
 {
-    force_all_off();
+    stop();
     if (!faults_.clear_all(hardware_ready, operator_acknowledged)) {
         return false;
     }
@@ -64,6 +68,11 @@ bool SixStepDrive::clear_fault(bool hardware_ready, bool operator_acknowledged) 
 
 void SixStepDrive::set_direction(mc::CommutationDirection direction) noexcept
 {
+    if (direction != mc::CommutationDirection::Forward &&
+        direction != mc::CommutationDirection::Reverse) {
+        stop();
+        return;
+    }
     direction_ = direction;
     if (state_machine_.state() == DriveState::Active) {
         commanded_pattern_ =

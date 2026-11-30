@@ -9,7 +9,21 @@
 
 ---
 
-## Phase 16A — current checkpoint (2026-11-30)
+## Phase 16B.0 — current checkpoint (2026-11-30)
+
+**Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+- Phase 15B.2 static binary review and Phase 16A design completed in 5a2ee74. See docs/phase_15b2_binary_audit.md and docs/phase_16a_integration_design.md.
+- Tightened C++ commutation table validation to exactly one source/sink/float per entry; invalid direction lookup returns all-off. Existing logical pattern semantics only, no physical mapping.
+- SixStepDrive now stops before configuration, PWM update, start and clear-fault attempts; failed authorization returns Disabled unless fault latched; start requires valid PWM. Invalid direction stops and preserves previous valid direction. A later explicit start may use that previous direction. Fault latch is preserved by stop. This is portable software behavior only.
+- Updated existing synthetic test fixture to supply PWM before start; added malformed pattern, invalid direction, failed restart, reconfiguration and independent-drive checks. No target CMake or MMIO changes; existing target binary audit remains specific to earlier ELF hashes, not rebuilt code.
+- Changed files: firmware/application/src/six_step_drive.cpp, firmware/motor_control/src/six_step_commutation.cpp, tests/test_six_step_drive.cpp, PROJECT_CONTEXT.md.
+- Local tests pending, no assistant execution. Run git pull --ff-only origin main; git rev-parse --short HEAD; cmake --preset host-debug; cmake --build build --parallel; ctest --test-dir build --output-on-failure; python3 -m unittest discover -s tests -p test_motion_model.py.
+- Acceptance: [ ] build and 4 CTest targets pass; [ ] Python 5/5 pass; [ ] local evidence recorded; [x] no hardware changes; [x] checkpoint updated.
+- Next prompt after pass: Phase 16B.1 pure host request adapter as specified in docs/phase_16a_integration_design.md, with regression tests, no backend dispatch or target linkage. Then Phase 16B.2 mock-only coordinator. Continue automatically until local verification. Preserve G1 HOLD.
+
+---
+
+## Phase 16A — prior checkpoint (2026-11-30)
 
 **Status:** DESIGN_COMPLETE; Phase 16B.0 NEXT; G1 HOLD.
 Phase 15B.2 STATIC_BINARY_REVIEW_PASS (uploaded maps/disassembly reviewed). See [binary audit](docs/phase_15b2_binary_audit.md) and [integration design](docs/phase_16a_integration_design.md).

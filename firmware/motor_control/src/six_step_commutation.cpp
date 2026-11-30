@@ -52,9 +52,11 @@ GatePattern SixStepCommutator::output_for(
         return all_off();
     }
 
-    return direction == CommutationDirection::Forward
-        ? table_.forward[index]
-        : table_.reverse[index];
+    switch (direction) {
+    case CommutationDirection::Forward: return table_.forward[index];
+    case CommutationDirection::Reverse: return table_.reverse[index];
+    default: return all_off();
+    }
 }
 
 GatePattern SixStepCommutator::all_off() const noexcept
@@ -70,18 +72,20 @@ bool SixStepCommutator::is_valid_pwm(PwmSettings settings) noexcept
 
 bool SixStepCommutator::is_valid_table(const CommutationTable& table) noexcept
 {
-    const auto contains_invalid_phase = [](const GatePattern& pattern) noexcept {
-        const auto is_all_off = [](const PhaseInputs& phase) noexcept {
-            return phase == PhaseInputs{};
-        };
-        return is_all_off(pattern.u) && is_all_off(pattern.v) && is_all_off(pattern.w);
-    };
-
-    for (std::size_t index = 0U; index < table.forward.size(); ++index) {
-        if (contains_invalid_phase(table.forward[index]) ||
-            contains_invalid_phase(table.reverse[index])) {
-            return false;
+    const auto valid_pattern = [](const GatePattern& pattern) noexcept {
+        const std::array<PhaseInputs, 3U> phases{{pattern.u, pattern.v, pattern.w}};
+        unsigned sources = 0U, sinks = 0U, floating = 0U;
+        for (const auto& phase : phases) {
+            if (phase.hin && phase.lin) ++sources;
+            else if (!phase.hin && !phase.lin) ++sinks;
+            else if (!phase.hin && phase.lin) ++floating;
+            else return false;
         }
+        return sources == 1U && sinks == 1U && floating == 1U;
+    };
+    for (std::size_t index = 0U; index < table.forward.size(); ++index) {
+        if (!valid_pattern(table.forward[index]) || !valid_pattern(table.reverse[index]))
+            return false;
     }
     return true;
 }
