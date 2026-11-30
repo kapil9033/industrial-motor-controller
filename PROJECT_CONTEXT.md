@@ -11,11 +11,12 @@
 
 ## Phases 49–54 — current checkpoint (2026-11-30)
 
-**Status:** PHASE49 STATIC_BINARY_REVIEW_PASS; 50–54 HOST IMPLEMENTATION / LOCAL VERIFICATION PENDING. G1 HOLD.
+**Status:** PHASE49 STATIC_BINARY_REVIEW_PASS (prior artifact); PHASE54 REPORTED_HOST_AND_ARM_BUILD_PASS. G1 HOLD.
+- 2026-11-30: user reports matching source_commit 94f43a66f6729d1c730c4593a3d9114a27ffeeb8, CTest 26/26, Python motion 5/5, ARM builds 2/2. Full scenario hashes, report/final marker and new ARM archive not supplied; independent review of new binaries pending.
 - Uploaded phase23-evidence-3255psox.zip independently checked: CRC pass, source c20b03d, both actual ELF SHA256 identical to historical reviewed binaries; manifest sizes 660/1412 and undefined NONE. Supplied disassembly confirms non-actuating path. See docs/phase_49_54_pwm_review.md.
 - Previous host checklist reported completed; raw host output not provided. Phase50–53 read-only review interface, symbolic stage/observe lifecycle, sticky stop and synthetic Hall-to-PWM integration. Phase54 existing combined verification.
-- Local next: git pull --ff-only origin main; set known Cube ARM PATH; python3 scripts/verify_host_prototype.py && python3 scripts/collect_arm_evidence.py. Expected 26 CTest. New tests not executed here.
-- Acceptance: [ ] host verification; [ ] new ARM evidence; [x] no hardware changes. No target activation. Next G1 qualified review, not additional speculative phase numbering.
+- Local next: preserve existing full host evidence and upload latest ARM evidence archive for independent review. No repeat build needed for documentation-only checkpoint.
+- Acceptance: [x] reported CTest and motion pass; [x] reported ARM builds; [ ] full host evidence; [ ] independent review of latest ARM archive; [x] no hardware changes. No target activation. Next G1 qualified review, not additional speculative phase numbering.
 
 ---
 
