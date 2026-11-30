@@ -11,7 +11,7 @@
 
 ## Phase 14C — current authoritative checkpoint (2026-11-30)
 
-**Status:** implementation prepared in GitHub; local compilation and tests PENDING. G1 HOLD remains unchanged; no flashing, register access, PWM or motor power. This checkpoint supersedes older phase-status statements below, which remain historical.
+**Status:** Phase 14C HOST_VERIFIED (user-provided local logs); Phase 15A NEXT. G1 HOLD remains unchanged; no flashing, register access, PWM or motor power. This checkpoint supersedes older phase-status statements below, which remain historical.
 
 - Phase 13D REOPENED: prior reported passes did not match repository evidence. The generic header used an undeclared operations type and had no request parameter; generic source and execution-request header were absent. Request source dereferenced NULL, accepted duplicate roles and constructed motor ID zero. Root CMake was C++ only and no reported C tests existed in the tree.
 - Phase 14B REPAIRED IN 14C: duplicate target motor_backend.c was malformed, target motor_backend.h duplicated generic context and returned false success, and stm32_motor_backend.c had unconditional OK stubs. Replace duplicate files with the canonical stm32_motor_backend pair; no hardware target build is modified.
@@ -26,7 +26,8 @@
   ctest --test-dir build --output-on-failure
   python3 -m unittest discover -s tests -p test_motion_model.py
   ```
-- Acceptance: [ ] fresh host configure/build succeeds; [ ] motor_backend_tests actually runs and passes; [ ] existing C++ tests and Python tests pass; [ ] local output recorded here; [ ] no hardware code or actuation. Do not mark verified before evidence.
+- Acceptance: [x] host configure/build succeeds (AppleClang 17.0.0.17000013); [x] motor_backend_tests actually runs and passes; [x] existing C++ tests and Python tests pass; [x] local output recorded here; [x] no hardware actuation performed by assistant. Fresh build directory not independently demonstrated; user ran configure/build in existing build directory.
+- Local verification received for Phase 14C on 2026-11-30: `cmake --preset host-debug` configure/generate successful; `cmake --build build --parallel` 100% including C backend sources and test executable; `ctest --test-dir build --output-on-failure` 4/4 PASS (motor_backend_tests 0.23 s, host_motor_tests 0.14 s, hall_diagnostics_tests 0.15 s, six_step_drive_tests 0.14 s; total 0.66 s); `python3 -m unittest discover -s tests -p test_motion_model.py` 5/5 PASS. Evidence: user-supplied terminal output, not assistant-executed. Commit on main inspected: fe62c34ad49c569f9cd9e8fbdee3cc06af6e41aa; local HEAD not included in log. Host-only acceptance, not target build or physical safety evidence.
 - Next prompt (after local test success): Phase 15A read-only TIM1 startup and gate safety audit. Read AGENTS.md, this checkpoint and exact STM32 target sources. Identify actual startup order, pin AF and polarity, timer CR1/CCER/BDTR/CR2/CCMR/CCR/ARR/CNT and break/off-state behavior from code and board documentation; mark unverified physical behavior UNKNOWN. No code change, register configuration, flash, or motor power. Record paths, findings, missing evidence, next prompt and checklist in PROJECT_CONTEXT.md. If Phase 14C tests fail, fix only those failures first.
 - Workflow: assistant may implement and commit directly on GitHub when user authorizes; user tests locally. Every commit includes project-context update and subject <=50 characters. Preserve G1 HOLD.
 
