@@ -9,16 +9,29 @@
 
 ---
 
-## Phase 16B.2 — current checkpoint (2026-11-30)
+## Phase 17B — current checkpoint (2026-11-30)
 
 **Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+- Phase 16B.2 HOST_VERIFIED: user log at 46fabf6 shows new mock coordinator and tests compiled, six CTest suites PASS (0.18 s), Python 5/5 PASS. Incremental build.
+- Phase 17A review completed in docs/phase_17a_fault_inhibit_design.md. Phase 17B simulation-only sticky coordinator inhibit, timed command validation, explicit serialized trip, separate post-apply fault/mismatch injection and regression tests implemented.
+- First cause retained, generic C fault latch separate; no implicit recovery. Untimed cycle retained for tests, not a watchdog. Tick units and max age supplied by test caller, no actual timing or hardware guarantees. No production firmware or target modifications.
+- Changed files: simulation/include/mock_motor_coordinator.hpp, simulation/src/mock_motor_coordinator.cpp, tests/test_mock_motor_coordinator.cpp, docs/phase_17a_fault_inhibit_design.md, PROJECT_CONTEXT.md.
+- Tests not run here. Local verification: git pull --ff-only origin main; git rev-parse --short HEAD; cmake --preset host-debug; cmake --build build --parallel; ctest --test-dir build --output-on-failure; python3 -m unittest discover -s tests -p test_motion_model.py.
+- Acceptance: [ ] six CTest suites pass; [ ] Python 5/5 pass; [ ] evidence recorded; [x] no hardware changes.
+- Next prompt after pass: Phase 19A simulation-only multi-motor registry architecture; Phase 18 commissioning remains HOLD. Review identity uniqueness, resource ownership, independent vs group stop policy, fault propagation, command routing and four-motor tests. No physical enable, flash or wiring. Continue automatically until local verification. Commit <=50 chars.
+
+---
+
+## Phase 16B.2 — prior checkpoint (2026-11-30)
+
+**Status:** HOST_VERIFIED (user log at 46fabf6). G1 HOLD.
 - Phase 16B.1 HOST_VERIFIED: user terminal log at bd8b156, adapter and tests newly compiled, five CTest suites PASS (0.18 s total), Python 5/5 PASS (0.003 s). Incremental local build, not assistant execution.
 - Phase 16B.2 owns a generic backend context and private mock operations in a noncopyable/nonmovable simulation-only coordinator. Explicit motor/controller IDs, serialized snapshot and authorization. No external operations injection or real backend pointer. Diagnostic copy strips callable pointers.
 - Cycle produces adapter decision, optional pre-status/apply/disable/post-status results, and explicit simulated execution confirmation. Requires valid pre-status without latch, successful apply and valid ACTIVE post-status. All other paths attempt disable; original failures retained separately. No automatic reinit/rearm. Software fault/authorization rejection is disable intent; backend-reported fault/inhibit remains sticky. Disable success does not confirm physical or simulated status until queried.
 - Test coverage: normal dispatch, independent IDs, zero duty, authorization withdrawal, drive fault, apply/status failures, dual apply/disable failures, failed init, invalid identity, no retry after inhibit. Mock fault injection is limited to per-operation result codes; post-apply-only status failure and asynchronous events deferred to Phase 17 review.
 - Changed files: simulation/include/mock_motor_coordinator.hpp, simulation/src/mock_motor_coordinator.cpp, tests/test_mock_motor_coordinator.cpp, CMakeLists.txt, PROJECT_CONTEXT.md. New sixth CTest registered only under BUILD_TESTING; no target changes or real hardware dispatch.
 - Local tests pending: git pull --ff-only origin main; git rev-parse --short HEAD; cmake --preset host-debug; cmake --build build --parallel; ctest --test-dir build --output-on-failure; python3 -m unittest discover -s tests -p test_motion_model.py.
-- Acceptance: [ ] build and six CTest suites pass; [ ] Python 5/5 pass; [ ] evidence recorded; [x] no hardware changes; [x] context updated.
+- Acceptance: [x] build and six CTest suites pass; [x] Python 5/5 pass; [x] evidence recorded; [x] no hardware changes; [x] context updated.
 - Next prompt after pass: Phase 17A fault/inhibit architecture review. Inspect actual C++ fault state, C backend and mock coordinator; document fault propagation, asynchronous freshness/timeout needs, independent inhibit requirements and explicit recovery ownership. Then host-only Phase 17B regression/hardening as justified. Do not select hardware settings, flash or energize. Continue automatically until local verification. Commit <=50 chars. G1 HOLD.
 
 ---

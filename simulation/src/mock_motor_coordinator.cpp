@@ -54,16 +54,24 @@ motor_backend_result_t MockMotorCoordinator::status_cb(motor_backend_context_t* 
                                                        motor_backend_error_t* e) noexcept
 {
     const auto& m = self(c);
-    if (m.responses_.status == MOTOR_BACKEND_RESULT_OK) {
-        *s = m.mock_state_;
+    const auto result = m.post_query_ && m.responses_.post_status.has_value()
+        ? *m.responses_.post_status : m.responses_.status;
+    if (result == MOTOR_BACKEND_RESULT_OK) {
+        *s = m.post_query_ && m.responses_.post_state_mismatch
+            ? MOTOR_BACKEND_STATE_DISABLED : m.mock_state_;
         *e = MOTOR_BACKEND_ERROR_OK;
     }
-    return m.responses_.status;
+    return result;
 }
 
 motor_backend_result_t MockMotorCoordinator::initialize() noexcept
 {
-    return motor_backend_init(&context_);
+    if (inhibit_ != SimulationInhibit::None)
+        return context_.fault_latched ? MOTOR_BACKEND_RESULT_HARDWARE_FAULT
+                                      : MOTOR_BACKEND_RESULT_EXECUTION_FAILURE;
+    const auto result = motor_backend_init(&context_);
+    if (context_.dispatch_inhibited) latch(SimulationInhibit::BackendFailure);
+    return result;
 }
 
 motor_backend_context_t MockMotorCoordinator::observation() const noexcept
@@ -80,14 +88,18 @@ CycleResult MockMotorCoordinator::cycle(const DriveCommandSnapshot& snapshot,
 {
     CycleResult result{};
     result.decision = make_execution_request(snapshot, context_.motor_id, authorized);
-    if (result.decision.intent == RequestIntent::Execute) {
+    if (snapshot.fault || snapshot.state == DriveState::FaultLatched)
+        latch(SimulationInhibit::DriveFault);
+    if (result.decision.intent == RequestIntent::Execute && inhibit_ == SimulationInhibit::None) {
         // Refresh simulated observation; never dispatch on unknown/fault/inhibit.
         result.pre_status = motor_backend_get_status(&context_);
         if (*result.pre_status == MOTOR_BACKEND_RESULT_OK && context_.status_valid &&
             !context_.dispatch_inhibited && !context_.fault_latched) {
             result.apply = motor_backend_apply_request(&context_, &result.decision.request);
             if (*result.apply == MOTOR_BACKEND_RESULT_OK) {
+                post_query_ = true;
                 result.post_status = motor_backend_get_status(&context_);
+                post_query_ = false;
                 if (*result.post_status == MOTOR_BACKEND_RESULT_OK &&
                     context_.status_valid && context_.confirmed_state == MOTOR_BACKEND_STATE_ACTIVE) {
                     result.simulated_execution_confirmed = true;
@@ -95,11 +107,40 @@ CycleResult MockMotorCoordinator::cycle(const DriveCommandSnapshot& snapshot,
                 }
             }
         }
+        latch(SimulationInhibit::BackendFailure);
     }
     // Preserve original operation outcomes even when fallback disable succeeds.
     result.disable = motor_backend_disable(&context_);
+    if (*result.disable != MOTOR_BACKEND_RESULT_OK)
+        latch(SimulationInhibit::BackendFailure);
+    result.inhibit = inhibit_;
     // No implicit retry, reinitialization, or clearing either latch.
     return result;
+}
+
+void MockMotorCoordinator::latch(SimulationInhibit reason) noexcept
+{
+    if (inhibit_ == SimulationInhibit::None && reason != SimulationInhibit::None)
+        inhibit_ = reason;
+}
+
+motor_backend_result_t MockMotorCoordinator::trip(SimulationInhibit reason) noexcept
+{
+    // Serialized synthetic event delivery, not asynchronous hardware protection.
+    latch(reason == SimulationInhibit::None ? SimulationInhibit::ExternalTrip : reason);
+    return motor_backend_disable(&context_);
+}
+
+CycleResult MockMotorCoordinator::timed_cycle(const DriveCommandSnapshot& snapshot,
+                                              bool authorized, std::uint64_t issued_tick,
+                                              std::uint64_t now_tick, std::uint64_t max_age) noexcept
+{
+    if ((last_tick_ && now_tick < *last_tick_) || issued_tick > now_tick || max_age == 0U)
+        latch(SimulationInhibit::ClockInvalid);
+    else if (now_tick - issued_tick >= max_age)
+        latch(SimulationInhibit::CommandExpired);
+    last_tick_ = now_tick;
+    return cycle(snapshot, authorized);
 }
 
 } // namespace app::simulation

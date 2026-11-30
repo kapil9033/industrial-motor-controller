@@ -84,6 +84,47 @@ void test_failures()
     check(r.decision.reason == RequestReason::InvalidMotor && !r.apply &&
           r.disable == MOTOR_BACKEND_RESULT_INVALID_REQUEST,"unbound");
 }
+void test_supervision()
+{
+    for (unsigned i=0;i<2;++i) {
+        MockMotorCoordinator a(1,1);
+        check(a.initialize() == MOTOR_BACKEND_RESULT_OK,"post fixture");
+        MockResponses responses{};
+        if (i==0) responses.post_status = MOTOR_BACKEND_RESULT_HARDWARE_FAULT;
+        else responses.post_state_mismatch = true;
+        a.set_responses(responses);
+        auto r = a.cycle(active,true);
+        check(r.apply == MOTOR_BACKEND_RESULT_OK && r.disable == MOTOR_BACKEND_RESULT_OK &&
+              !r.simulated_execution_confirmed && r.inhibit == SimulationInhibit::BackendFailure,
+              "post apply failure/mismatch disables");
+        check(r.post_status == (i==0 ? MOTOR_BACKEND_RESULT_HARDWARE_FAULT :
+                                      MOTOR_BACKEND_RESULT_OK),"post outcome preserved");
+        a.set_responses({});
+        r = a.cycle(active,true);
+        check(!r.apply && a.apply_count()==1,"sticky coordinator inhibit");
+    }
+    MockMotorCoordinator a(1,1), b(2,1);
+    check(a.initialize()==MOTOR_BACKEND_RESULT_OK && b.initialize()==MOTOR_BACKEND_RESULT_OK,"timed init");
+    check(a.timed_cycle(active,true,10,14,5).simulated_execution_confirmed,"fresh command");
+    auto r=a.timed_cycle(active,true,10,15,5);
+    check(!r.apply && r.disable==MOTOR_BACKEND_RESULT_OK &&
+          r.inhibit==SimulationInhibit::CommandExpired,"expiry boundary");
+    check(!a.timed_cycle(active,true,16,16,5).apply,"fresh cannot clear expiry");
+    check(b.timed_cycle(active,true,16,16,5).simulated_execution_confirmed,"independent");
+    r=b.timed_cycle(active,true,15,15,5);
+    check(!r.apply && r.inhibit==SimulationInhibit::ClockInvalid,"clock regression");
+    MockMotorCoordinator future(3,1), zero(4,1), trip(5,1), fault(6,1);
+    check(future.initialize()==MOTOR_BACKEND_RESULT_OK && zero.initialize()==MOTOR_BACKEND_RESULT_OK &&
+          trip.initialize()==MOTOR_BACKEND_RESULT_OK && fault.initialize()==MOTOR_BACKEND_RESULT_OK,"init");
+    check(future.timed_cycle(active,true,11,10,5).inhibit==SimulationInhibit::ClockInvalid,"future timestamp");
+    check(zero.timed_cycle(active,true,10,10,0).inhibit==SimulationInhibit::ClockInvalid,"zero age");
+    check(trip.cycle(active,true).simulated_execution_confirmed,"before event");
+    check(trip.trip(SimulationInhibit::ExternalTrip)==MOTOR_BACKEND_RESULT_OK,"event disable");
+    check(!trip.cycle(active,true).apply,"event sticky");
+    auto f=active; f.fault=true;
+    check(fault.cycle(f,true).inhibit==SimulationInhibit::DriveFault,"drive fault latch");
+    check(!fault.cycle(active,true).apply,"drive fault cannot auto recover");
+}
 }
 int main()
 {
@@ -91,5 +132,6 @@ int main()
     static_assert(!std::is_move_constructible_v<MockMotorCoordinator>);
     test_normal();
     test_failures();
+    test_supervision();
     std::cout << "PASS: mock coordinator\n";
 }
