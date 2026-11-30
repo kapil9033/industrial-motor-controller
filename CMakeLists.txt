@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(industrial_motor_controller VERSION 0.1.0 LANGUAGES CXX)
+project(industrial_motor_controller VERSION 0.1.0 LANGUAGES C CXX)
 
 option(BUILD_TESTING "Build host-side tests" ON)
 set(CMAKE_CXX_STANDARD 17)
@@ -42,6 +42,29 @@ target_link_libraries(motor_demo PRIVATE motor_control)
 
 if(BUILD_TESTING)
     enable_testing()
+
+    # Phase 14C: host-only, non-actuating backend contract.
+    add_library(motor_backend_host STATIC
+        firmware/motor_control/motor_execution_request.c
+        firmware/motor_control/motor_backend.c
+        firmware/target/stm32g474re/stm32_motor_backend.c
+    )
+    target_include_directories(motor_backend_host PUBLIC
+        firmware/motor_control
+        firmware/target/stm32g474re
+    )
+    set_target_properties(motor_backend_host PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+    add_executable(motor_backend_tests tests/test_motor_backend.c)
+    target_link_libraries(motor_backend_tests PRIVATE motor_backend_host)
+    set_target_properties(motor_backend_tests PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED YES C_EXTENSIONS NO)
+    if(MSVC)
+        target_compile_options(motor_backend_host PRIVATE /W4)
+        target_compile_options(motor_backend_tests PRIVATE /W4)
+    else()
+        target_compile_options(motor_backend_host PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+        target_compile_options(motor_backend_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    endif()
+    add_test(NAME motor_backend_tests COMMAND motor_backend_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)

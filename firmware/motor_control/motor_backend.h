@@ -1,25 +1,21 @@
-/*
-* Motor backend interface
-*
-* Copyright (c) [Year] [Author]
-*
-* Licensed under the [License] license.
-*
-*/
+#ifndef MOTOR_BACKEND_H
+#define MOTOR_BACKEND_H
 
-#include <stdint.h>
-#include "motor_control.h"
+#include "motor_execution_request.h"
 
-// Define operation result enum
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef enum {
     MOTOR_BACKEND_RESULT_OK,
     MOTOR_BACKEND_RESULT_INVALID_REQUEST,
     MOTOR_BACKEND_RESULT_UNINITIALIZED_CONTEXT,
     MOTOR_BACKEND_RESULT_EXECUTION_FAILURE,
-    MOTOR_BACKEND_RESULT_HARDWARE_FAULT
+    MOTOR_BACKEND_RESULT_HARDWARE_FAULT,
+    MOTOR_BACKEND_RESULT_UNSUPPORTED
 } motor_backend_result_t;
 
-// Define confirmed motor state enum
 typedef enum {
     MOTOR_BACKEND_STATE_UNKNOWN,
     MOTOR_BACKEND_STATE_DISABLED,
@@ -27,44 +23,61 @@ typedef enum {
     MOTOR_BACKEND_STATE_FAULT
 } motor_backend_state_t;
 
-// Define initialization state enum
 typedef enum {
-    MOTOR_BACKEND_INIT_STATE_OK,
-    MOTOR_BACKEND_INIT_STATE_INVALID_REQUEST,
-    MOTOR_BACKEND_INIT_STATE_UNINITIALIZED_CONTEXT
+    MOTOR_BACKEND_INIT_STATE_UNINITIALIZED_CONTEXT = 0,
+    MOTOR_BACKEND_INIT_STATE_OK
 } motor_backend_init_state_t;
 
-// Define detailed error enum
+/* Operation error is separate from the last confirmed state. */
 typedef enum {
     MOTOR_BACKEND_ERROR_OK,
     MOTOR_BACKEND_ERROR_INVALID_REQUEST,
     MOTOR_BACKEND_ERROR_UNINITIALIZED_CONTEXT,
     MOTOR_BACKEND_ERROR_EXECUTION_FAILURE,
-    MOTOR_BACKEND_ERROR_HARDWARE_FAULT
+    MOTOR_BACKEND_ERROR_HARDWARE_FAULT,
+    MOTOR_BACKEND_ERROR_UNSUPPORTED
 } motor_backend_error_t;
 
-// Define motor backend context structure
+typedef struct motor_backend_context motor_backend_context_t;
+
 typedef struct {
+    motor_backend_result_t (*init)(motor_backend_context_t *context);
+    motor_backend_result_t (*apply_request)(motor_backend_context_t *context,
+                                           const motor_execution_request_t *request);
+    motor_backend_result_t (*disable)(motor_backend_context_t *context);
+    motor_backend_result_t (*get_status)(motor_backend_context_t *context,
+                                        motor_backend_state_t *state,
+                                        motor_backend_error_t *error);
+} motor_backend_operations_t;
+
+struct motor_backend_context {
     uint8_t motor_id;
     uint8_t controller_id;
     motor_backend_init_state_t init_state;
     motor_backend_state_t confirmed_state;
     motor_backend_result_t last_operation_result;
     motor_backend_error_t last_error;
-    void* backend_data;
-    const motor_backend_operations_t* operations;
-} motor_backend_context_t;
+    bool fault_latched;
+    void *backend_data;
+    const motor_backend_operations_t *operations;
+};
 
-// Define motor backend operations structure
-typedef struct {
-    motor_backend_result_t (*init)(motor_backend_context_t* context);
-    motor_backend_result_t (*apply_request)(motor_backend_context_t* context);
-    motor_backend_result_t (*disable)(motor_backend_context_t* context);
-    motor_backend_result_t (*get_status)(motor_backend_context_t* context);
-} motor_backend_operations_t;
+/* Caller owns storage and serializes access. Configure fresh storage only;
+ * this is not a fault reset or a physical disable. Callbacks must not mutate
+ * generic lifecycle/state fields. They may update their own backend_data. */
+motor_backend_result_t motor_backend_context_init(
+    motor_backend_context_t *context, uint8_t motor_id, uint8_t controller_id,
+    void *backend_data, const motor_backend_operations_t *operations);
+motor_backend_result_t motor_backend_init(motor_backend_context_t *context);
+motor_backend_result_t motor_backend_apply_request(motor_backend_context_t *context,
+                                                   const motor_execution_request_t *request);
+motor_backend_result_t motor_backend_disable(motor_backend_context_t *context);
+/* Only a successful status query confirms state; failed operations retain
+ * the last observation (not a claim about current physical output). A reported
+ * hardware fault latches and inhibits apply. No reset API in Phase 14C. */
+motor_backend_result_t motor_backend_get_status(motor_backend_context_t *context);
 
-// Define motor backend interface
-void motor_backend_init(motor_backend_context_t* context);
-void motor_backend_apply_request(motor_backend_context_t* context);
-void motor_backend_disable(motor_backend_context_t* context);
-void motor_backend_get_status(motor_backend_context_t* context);
+#ifdef __cplusplus
+}
+#endif
+#endif
