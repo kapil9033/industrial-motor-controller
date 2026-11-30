@@ -55,6 +55,45 @@ std::uint8_t result_code(SchedulerResult r) noexcept
     }
     return 255;
 }
+std::uint8_t reason_code(RequestReason r) noexcept
+{
+    switch(r) {
+    case RequestReason::Accepted: return 0;
+    case RequestReason::NotActive: return 1;
+    case RequestReason::Fault: return 2;
+    case RequestReason::Unauthorized: return 3;
+    case RequestReason::InvalidMotor: return 4;
+    case RequestReason::InvalidState: return 5;
+    case RequestReason::AllOff: return 6;
+    case RequestReason::InvalidPattern: return 7;
+    case RequestReason::InvalidDuty: return 8;
+    }
+    return 254; // unmapped value: decoder rejects
+}
+std::uint8_t backend_code(motor_backend_result_t r) noexcept
+{
+    switch(r) {
+    case MOTOR_BACKEND_RESULT_OK: return 0;
+    case MOTOR_BACKEND_RESULT_INVALID_REQUEST: return 1;
+    case MOTOR_BACKEND_RESULT_UNINITIALIZED_CONTEXT: return 2;
+    case MOTOR_BACKEND_RESULT_EXECUTION_FAILURE: return 3;
+    case MOTOR_BACKEND_RESULT_HARDWARE_FAULT: return 4;
+    case MOTOR_BACKEND_RESULT_UNSUPPORTED: return 5;
+    }
+    return 254; // unmapped value: decoder rejects
+}
+std::uint8_t inhibit_code(SimulationInhibit r) noexcept
+{
+    switch(r) {
+    case SimulationInhibit::None: return 0;
+    case SimulationInhibit::DriveFault: return 1;
+    case SimulationInhibit::CommandExpired: return 2;
+    case SimulationInhibit::ClockInvalid: return 3;
+    case SimulationInhibit::ExternalTrip: return 4;
+    case SimulationInhibit::BackendFailure: return 5;
+    }
+    return 254; // unmapped value: decoder rejects
+}
 }
 std::optional<CommandFrame> encode(const Command& c) noexcept
 {
@@ -206,10 +245,10 @@ std::optional<SessionReplyFrame> SessionLoopback::deliver(CommandQueue& q,const 
     if(result.supervised && result.supervised->routed && result.supervised->routed->cycle) {
         const auto& cycle=*result.supervised->routed->cycle;
         reply.outcome.confirmed=cycle.simulated_execution_confirmed;
-        reply.request_reason=static_cast<std::uint8_t>(cycle.decision.reason);
-        reply.inhibit=static_cast<std::uint8_t>(cycle.inhibit);
-        if(cycle.apply) reply.apply=static_cast<std::uint8_t>(*cycle.apply);
-        if(cycle.disable) reply.disable=static_cast<std::uint8_t>(*cycle.disable);
+        reply.request_reason=reason_code(cycle.decision.reason);
+        reply.inhibit=inhibit_code(cycle.inhibit);
+        if(cycle.apply) reply.apply=backend_code(*cycle.apply);
+        if(cycle.disable) reply.disable=backend_code(*cycle.disable);
     }
     return encode_session_reply(reply);
 }

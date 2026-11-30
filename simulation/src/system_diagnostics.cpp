@@ -82,4 +82,13 @@ SchedulerCycle ObservedSystem::submit(const CommandEnvelope& cmd,std::uint64_t n
     }
     record(e,before); return r;
 }
+StopReport ObservedSystem::stop_all(std::uint64_t now) noexcept
+{
+    const bool before=stopped();
+    const auto report=before ? scheduler_.last_stop() : scheduler_.stop_all();
+    DiagnosticEvent e{}; e.kind=EventKind::ExplicitStop; e.tick=now;
+    e.scheduler=SchedulerResult::Stopped;
+    record(e,before);
+    return report;
+}
 } // namespace app::simulation

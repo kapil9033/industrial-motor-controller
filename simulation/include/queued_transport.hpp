@@ -14,6 +14,7 @@ public:
         if(!size_) return std::nullopt;
         auto frame=frames_[head_]; head_=(head_+1)%capacity; --size_; return frame;
     }
+    std::size_t clear() noexcept { const auto n=size_; head_=0; size_=0; return n; }
     std::size_t size() const noexcept { return size_; }
 private:
     std::array<CommandFrame,capacity> frames_{};

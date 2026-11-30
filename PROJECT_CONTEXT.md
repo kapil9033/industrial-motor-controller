@@ -9,9 +9,20 @@
 
 ---
 
-## Phase 27A–D — current checkpoint (2026-11-30)
+## Phase 28A–D — current checkpoint (2026-11-30)
 
 **Status:** IMPLEMENTED / LOCAL_HOST_TESTS_PENDING. G1 HOLD.
+- Phase 27 CTEST_PASS: user reports 18/18 at d39fd1b, schema 2; no Python result, scenario hashes or HOST_EVIDENCE_PASS supplied this turn. Full evidence unconfirmed.
+- Phase 28A–D review, managed session owning queue/client/server, cancellation and explicit simulated group stop, stable V2 diagnostic mappings and regression tests. See docs/phase_28_managed_session.md. Legacy APIs retained; no network or hardware.
+- Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 19 CTest entries, Python 5/5, four repeatable traces. No new tests executed here.
+- Acceptance: [ ] fresh host verification; [ ] evidence recorded; [x] no hardware changes.
+- Next prompt: Phase 29A–D architecture consolidation, read-only PC diagnostic views, machine-readable protocol specification and cross-language codec, integrated host regression. G1/Phase 18 HOLD. Commit <=50 chars.
+
+---
+
+## Phase 27A–D — prior checkpoint (2026-11-30)
+
+**Status:** CTEST_PASS (18/18 reported at d39fd1b); full evidence unconfirmed. G1 HOLD.
 - Phase 26 HOST_VERIFIED: user log at b6d44c6, 17/17 CTest PASS (1.87 s), Python 5/5, HOST_EVIDENCE_PASS, all four scenario hashes unchanged. Partial terminal log; compiler details not supplied this turn.
 - Phase 27A–D: V2 session-aware codec and loopback, fixed client binding, explicit response deadline and sticky client lock, extended diagnostic reply and regression tests. V1 preserved. See docs/phase_27_session_transport.md.
 - Client timeout does not cancel queued frames or guarantee remote stop. No authenticated session negotiation, actual transport or autonomous watchdog. No target code changes.

@@ -37,6 +37,7 @@ public:
     SensorResult ingest(const SensorObservation& sample, std::uint64_t now) noexcept;
     SchedulerResult poll(std::uint64_t now) noexcept;
     SchedulerCycle submit(const CommandEnvelope& command, std::uint64_t now) noexcept;
+    StopReport stop_all() noexcept { return supervisor_.stop_all(); }
     bool stopped() const noexcept { return supervisor_.stopped(); }
     const StopReport& last_stop() const noexcept { return supervisor_.last_stop(); }
     std::optional<motor_backend_context_t> observation(std::uint8_t id) const noexcept {

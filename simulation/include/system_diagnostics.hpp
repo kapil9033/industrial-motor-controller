@@ -5,7 +5,7 @@
 
 namespace app::simulation {
 
-enum class EventKind { Initialize, Command, Sensor, Poll };
+enum class EventKind { Initialize, Command, Sensor, Poll, ExplicitStop };
 struct DiagnosticEvent {
     EventKind kind{};
     std::uint64_t tick{};
@@ -49,6 +49,7 @@ public:
     SensorResult ingest(const SensorObservation& sample,std::uint64_t now) noexcept;
     SchedulerResult poll(std::uint64_t now) noexcept;
     SchedulerCycle submit(const CommandEnvelope& cmd,std::uint64_t now) noexcept;
+    StopReport stop_all(std::uint64_t now) noexcept;
     const EventLog& log() const noexcept { return log_; }
     bool stopped() const noexcept { return scheduler_.stopped(); }
 private:

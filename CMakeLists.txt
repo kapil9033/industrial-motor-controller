@@ -185,6 +185,16 @@ if(BUILD_TESTING)
         target_compile_options(session_transport_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME session_transport_tests COMMAND session_transport_tests)
+    add_executable(managed_session_tests simulation/src/wire_protocol.cpp
+        simulation/src/session_transport.cpp simulation/src/managed_session.cpp
+        tests/test_managed_session.cpp)
+    target_link_libraries(managed_session_tests PRIVATE system_diagnostics_host)
+    if(MSVC)
+        target_compile_options(managed_session_tests PRIVATE /W4)
+    else()
+        target_compile_options(managed_session_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+    endif()
+    add_test(NAME managed_session_tests COMMAND managed_session_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)
