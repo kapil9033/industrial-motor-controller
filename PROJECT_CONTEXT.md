@@ -11,13 +11,14 @@
 
 ## Phase 15B.2 — current checkpoint (2026-11-30)
 
-**Status:** PARTIAL_ARM_BUILD / BLOCKED_TOOLCHAIN. Phase 15B.1 HOST_VERIFIED. Physical Phase 15B and G1 remain HOLD.
+**Status:** PARTIAL_ARM_BUILD / CANDIDATE_TOOLCHAIN_PROBE_PASS / LOCAL_REBUILD_PENDING. Phase 15B.1 HOST_VERIFIED. Physical Phase 15B and G1 remain HOLD.
 
 - Phase 15B.1 evidence: user-provided terminal output confirms local HEAD f3e1d19, successful configure/build, all four CTest targets PASS (total 0.01 s), Python motion-model tests 5/5 PASS. Incremental build, not a clean build or assistant-executed test.
 - Phase 15B.2 is build-only binary verification of the existing inverter_protection and six_step_control targets; no source changes, no debugger, no connected board needed. Preserve installed M9 image.
 - Attempt at local HEAD d569fef: Homebrew ARM GCC/G++ 16.2.0 selected; inverter_protection configured, compiled and linked successfully; six_step_control failed compiling standard C++ headers <cstdint> and <array>. ELF hashes, size, map/disassembly review not yet received. No source defect established. Do not change motor-control code to compensate for missing toolchain headers.
 - Recovery attempt 2 (user terminal evidence): search found STM32Cube GNU tools 14.3.1+st.2 under `$HOME/Library/Application Support/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2/bin` and Homebrew GCC 16.2.0; official Arm 15.2.Rel1 not found by search. Placeholder `/actual/toolchain/bin` did not select a compiler; header probe and repeated six-step build failed with Homebrew, protection built again. Try existing STM32Cube toolchain as a candidate (not yet verified or approved as new baseline): prepend exact quoted bin path, rehash, verify both compiler paths/versions and run C++ header probe. If it passes, build both targets using new `build/phase15b2-cube-protection` and `build/phase15b2-cube-six-step` directories, collect ELF evidence and identify toolchain deviation explicitly. If it fails, restore complete Arm 15.2.Rel1 baseline. No firmware changes or hardware activity.
-- Run from repository root with complete Arm GNU Toolchain 15.2.Rel1 on PATH. Use new build directories and stop on any command failure:
+- Recovery attempt 3: user confirmed both compiler paths resolve to STM32Cube bundle `14.3.1+st.2/bin`; both report GNU Tools for STM32 14.3.rel1.20251027-0700, GCC 14.3.1 20250623. C++17 syntax-only probe including <cstdint> and <array> passed. Candidate toolchain header blocker resolved; actual target compilation/link and binary inspection remain pending. Use fresh cube-protection and cube-six-step build directories. Original Arm 15.2.Rel1 baseline is unchanged pending review.
+- Original baseline commands below use complete Arm GNU Toolchain 15.2.Rel1 on PATH. Use new build directories and stop on any command failure:
   ```sh
   git pull --ff-only origin main
   git rev-parse HEAD
