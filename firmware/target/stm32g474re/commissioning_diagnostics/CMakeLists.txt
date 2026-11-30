@@ -38,10 +38,10 @@ set(M13_CORE_FLAGS -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16)
 target_compile_options(stm32g474re_commissioning_diagnostics PRIVATE
     ${M13_CORE_FLAGS}
     -ffreestanding
-    -fno-exceptions
-    -fno-rtti
-    -fno-threadsafe-statics
-    -fno-use-cxa-atexit
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-threadsafe-statics>
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-use-cxa-atexit>
     -fno-unwind-tables
     -fno-asynchronous-unwind-tables
     -ffunction-sections

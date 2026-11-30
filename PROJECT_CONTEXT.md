@@ -11,12 +11,14 @@
 
 ## M1–M3 commissioning — current checkpoint (2026-11-30)
 
-**Status:** M1 PARTIAL TARGET IMPLEMENTED / BUILD PENDING; M2 AND M3 BLOCKED. G1 HOLD.
+**Status:** M1 PARTIAL TARGET REPORTED_BUILD_PASS / BINARY REVIEW PENDING; M2 AND M3 BLOCKED. G1 HOLD.
+- Operator supplied successful link log for commissioning diagnostics: text 2024 B, data 0, bss 48 B; FLASH 0.39%, static RAM 0.04%. Checklist confirms commit, configuration, build, ELF, empty undefined-symbol output and disassembly generation. No ELF/map/disassembly inspected yet.
+- Three nonfatal C compiler warnings from C++-only flags; scoped four C++ flags to CXX in CMake. No runtime source changes. Corrected build not yet verified. Preserve original build evidence before rebuilding.
 - Operator confirms original hardware unchanged and prior photos sufficient as working baseline; DMM only, keep supply disconnected. No repeat photos/host simulation requested.
 - New isolated target commissioning_diagnostics: real disabled TIM1 init/readback, existing Hall input adapter + portable drive fault observation, ADC12 clock observation only (no ADC conversions). No gate GPIO, PWM enable or actual current feedback. Existing targets unchanged.
-- M1 next: build new target only, inspect disassembly/map and undefined symbols. See firmware/target/stm32g474re/commissioning_diagnostics/README.md. No ARM build executed here. Collector includes third target for optional complete evidence.
+- M1 next: upload original ELF, map and disassembly for static review; no repeated host tests. Corrected CMake flags can be checked in a separate build directory after preserving original artifacts. No target execution.
 - M2 qualification requirements and M3 commissioning acceptance defined in docs/m1_m3_commissioning.md. Independent inhibit, dynamic protection and phase alignment unresolved; no power, flash, wiring or activation. Actual ADC/PWM integration remains pending.
-- Acceptance: [ ] M1 build and binary review; [ ] remaining M1 electrical prerequisites and integration; [ ] M2 qualified acceptance; [ ] M3 commissioning. No further speculative simulation phases.
+- Acceptance: [x] M1 reported build; [ ] independent binary review; [ ] remaining M1 electrical prerequisites and integration; [ ] M2 qualified acceptance; [ ] M3 commissioning. No further speculative simulation phases.
 
 ---
 

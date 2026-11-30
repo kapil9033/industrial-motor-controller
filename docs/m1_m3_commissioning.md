@@ -13,3 +13,7 @@ Acceptance after M2 and actual reviewed target integration: approved first rotat
 
 ## Test M1 first
 Use known Cube toolchain PATH and build the new isolated target only, see README. Existing collector now includes all three targets if a complete evidence bundle is desired; no repeated host test required for target-only change. Local build/manual review pending. No power, wiring or flash changes.
+
+## M1 local build result
+
+Operator reported successful compile/link of new target at expected checkpoint 18e35f7 via completed checklist, text 2024 B, data 0, bss 48 B. Three nonfatal warnings from C++-specific flags on C adapter. Scoped C++ flags to CXX in CMake; no runtime source changes; corrected build not tested. Checklist reports no undefined symbols and generated disassembly. Original ELF, linker map and disassembly still required for static review; preserve before rebuilding. Reported build PASS is not runtime or electrical qualification. M2/M3 remain blocked.
