@@ -15,6 +15,7 @@ add_library(motor_control STATIC
     firmware/application/src/drive_state.cpp
     firmware/application/src/fault_manager.cpp
     firmware/application/src/six_step_drive.cpp
+    firmware/application/src/motor_run_gate.cpp
 )
 target_include_directories(motor_control PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/firmware/motor_control/include

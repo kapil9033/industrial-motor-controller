@@ -12,13 +12,14 @@ test is requested or permitted by this checklist.
 - [x] Obtain and inspect the official NUCLEO-G474RE
       MB1367-G474RE-D01 schematic. It identifies MB1367, G474RE, Revision D
       01, dated 26-Sep-2025.
-- [x] Record user-reported X-NUCLEO-IHM08M1 identifier MB1191-C01 / Rev C
-      (reported as current production revision; physical marking not
-      independently reviewed here).
+- [x] Record user-confirmed physical X-NUCLEO-IHM08M1 marking
+      MB1191-C01 / Rev C (user visually inspected the board label on
+      2026-12-01; current-production status remains user-reported).
 - [x] Obtain and inspect the official X-NUCLEO-IHM08M1 version 3 schematic
       and UM1996 Rev 4.
 - [ ] Establish that schematic version 3 applies to the installed
-      MB1191-C01 / Rev C; the schematic does not identify this board revision.
+      MB1191-C01 / Rev C; the physical label confirms board identity, but the
+      schematic does not identify this board revision.
 - [ ] Confirm STM32G474RE package/ordering code from a reliable board record.
 - [x] Record inspected document IDs, revisions, pages, and schematic net
       names in `firmware_pin_mapping.md` and `references.md`.

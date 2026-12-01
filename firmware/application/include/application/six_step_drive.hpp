@@ -2,6 +2,7 @@
 
 #include "application/drive_state.hpp"
 #include "application/fault_manager.hpp"
+#include "application/motor_run_gate.hpp"
 #include "motor_control/hall_decoder.hpp"
 #include "motor_control/six_step_commutation.hpp"
 
@@ -19,6 +20,9 @@ public:
     bool clear_fault(bool hardware_ready, bool operator_acknowledged) noexcept;
     void set_direction(mc::CommutationDirection direction) noexcept;
     void sample_hall(std::uint8_t raw_state) noexcept;
+    bool arm_motor_run(const MotorRunPrerequisites& prerequisites) noexcept;
+    void disarm_motor_run() noexcept;
+    bool motor_run_armed() const noexcept;
 
     DriveState state() const noexcept;
     bool has_fault() const noexcept;
@@ -35,6 +39,7 @@ private:
     mc::HallDecoder hall_decoder_;
     mc::SixStepCommutator commutator_;
     mc::CommutationDirection direction_{mc::CommutationDirection::Forward};
+    MotorRunGate motor_run_gate_{};
     mc::GatePattern commanded_pattern_{mc::GatePattern::all_off()};
     float commanded_duty_cycle_{0.0F};
 };

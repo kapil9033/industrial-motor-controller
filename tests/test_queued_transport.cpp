@@ -50,7 +50,7 @@ void integration(){
     check(s.ingest({1,SensorKind::Legacy,1,SensorUnit::Boolean,1,0,1,true},0)==SensorResult::Ok,"feed");
     CommandQueue q;DiagnosticClient client;QueuedLoopback link(s);
     Command cmd{{1,1,1},10,1,1,0,true,400};
-    const DriveCommandSnapshot local{DriveState::Active,false,{{true,true},{false,false},{false,true}},0.4F};
+    const DriveCommandSnapshot local{DriveState::Active,false,{{true,false},{false,false},{false,true}},0.4F};
     check(client.send(cmd,q)==ClientResult::Ok && client.pending(),"send");
     check(client.send(cmd,q)==ClientResult::Busy,"one outstanding");
     check(client.accept(encode_reply({WireResult::Ok,2,1,0,true,false}))==ClientResult::Uncorrelated,"wrong motor");

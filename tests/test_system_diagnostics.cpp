@@ -20,7 +20,7 @@ int main()
     check(s.add_motor({{1,1,1},10,1,10})==SchedulerResult::Ok,"motor");
     check(s.initialize()==SchedulerResult::Ok,"init");
     check(s.ingest({1,SensorKind::Legacy,1,SensorUnit::Boolean,1,0,1,true},0)==SensorResult::Ok,"feed");
-    const DriveCommandSnapshot active{DriveState::Active,false,{{true,true},{false,false},{false,true}},0.4F};
+    const DriveCommandSnapshot active{DriveState::Active,false,{{true,false},{false,false},{false,true}},0.4F};
     check(s.submit({{1,1,1},10,1,1,0,active,true},0).result==SchedulerResult::Ok,"command");
     check(s.poll(10)==SchedulerResult::Expired,"timeout");
     check(s.poll(11)==SchedulerResult::Stopped,"sticky");

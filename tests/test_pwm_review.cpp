@@ -11,9 +11,12 @@ int main(){
     check(timing.has_value(),"synthetic timing");
     const mc::HallDecoder::Sequence seq{1,3,2,6,4,5};
     SixStepDrive drive(seq);
+    check(drive.arm_motor_run({
+        true,true,true,true,true,true,true,true,true
+    }),"arm synthetic PWM fixture");
     // Deliberately artificial table with repeated logical entries. Not a motor map.
     mc::CommutationTable table{};
-    const mc::GatePattern fixture{{true,true},{false,false},{false,true}};
+    const mc::GatePattern fixture{{true,false},{false,false},{false,true}};
     table.forward.fill(fixture);table.reverse.fill(fixture);
     check(drive.configure_commutation(table),"fixture table");
     check(drive.set_pwm({1000,0.4F}),"fixture timing");
@@ -34,6 +37,9 @@ int main(){
           !review.observation().image.simulated_request,"clear");
     check(review.stage(drive,true,7,7,10)==PwmModelResult::Inhibited,"sticky");
     SixStepDrive other(seq);
+    check(other.arm_motor_run({
+        true,true,true,true,true,true,true,true,true
+    }),"arm second synthetic PWM fixture");
     check(other.configure_commutation(table) && other.set_pwm({1000,0.4F}),"setup");
     other.sample_hall(seq[0]);check(other.start(true,true,true),"start");
     PwmReviewLifecycle stale(2,1,*timing,2);

@@ -10,6 +10,8 @@
 ## P1 — Controlled motor experiments
 - [ ] Add a physics-based BLDC/PMSM model and measured motor parameters (`simulation/README.md`).
 - [ ] Generate real STM32 CubeMX startup/linker/BSP into a separate vendor directory (`firmware/README.md`).
+- [ ] Bench-qualify the DB42S03 candidate phase/Hall table and independently verify gate inhibit before target execution.
+- [ ] Complete the M55 guarded target into a real Motor RUN implementation only after independent gate-inhibit, phase alignment and protection evidence are accepted.
 - [ ] Implement PWM and ADC synchronized capture on target; gate all outputs behind independent safety checks.
 - [ ] Tune current loop with hardware-aware saturation, fault response and oscillation monitoring.
 - [ ] Add encoder and Hall feedback; validate direction, offsets and plausibility.

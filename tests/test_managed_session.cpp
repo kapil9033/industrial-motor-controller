@@ -7,7 +7,7 @@ using namespace app::simulation::wire;
 namespace {
 void check(bool v,const char* m){if(!v){std::cerr<<m<<'\n';std::exit(EXIT_FAILURE);}}
 const Command cmd{{1,1,1},10,7,1,0,true,400};
-const DriveCommandSnapshot local{DriveState::Active,false,{{true,true},{false,false},{false,true}},0.4F};
+const DriveCommandSnapshot local{DriveState::Active,false,{{true,false},{false,false},{false,true}},0.4F};
 void setup(ManagedSession& s){
     for(std::uint8_t i=1;i<=4;++i)
         check(s.add_motor({{i,1,i},10,7,10})==SchedulerResult::Ok,"motor");

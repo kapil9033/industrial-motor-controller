@@ -32,7 +32,7 @@ void rejected(const app::DriveCommandSnapshot& s, std::uint8_t id, bool auth,
 
 void test_patterns()
 {
-    constexpr std::array<mc::PhaseInputs, 3> phases{{{true,true},{false,false},{false,true}}};
+    constexpr std::array<mc::PhaseInputs, 3> phases{{{true,false},{false,false},{false,true}}};
     constexpr std::array<motor_phase_role_t, 3> roles{{MOTOR_PHASE_SOURCE,MOTOR_PHASE_SINK,MOTOR_PHASE_FLOAT}};
     unsigned accepted = 0;
     for (std::size_t u = 0; u < 3; ++u)
@@ -62,7 +62,7 @@ void test_patterns()
 void test_rejections_and_duty()
 {
     const app::DriveCommandSnapshot good{app::DriveState::Active,false,
-        {{true,true},{false,false},{false,true}},0.5F};
+        {{true,false},{false,false},{false,true}},0.5F};
     rejected(good, 0, true, RequestReason::InvalidMotor);
     rejected(good, 1, false, RequestReason::Unauthorized);
     auto s = good;
@@ -76,7 +76,7 @@ void test_rejections_and_duty()
     rejected(s, 1, true, RequestReason::NotActive);
     s.state = static_cast<app::DriveState>(99);
     rejected(s, 1, true, RequestReason::InvalidState);
-    s = good; s.pattern.u = {true,false};
+    s = good; s.pattern.u = {true,true};
     rejected(s, 1, true, RequestReason::InvalidPattern);
     for (float duty : {-0.01F,1.01F,std::numeric_limits<float>::quiet_NaN(),
                        std::numeric_limits<float>::infinity(),
@@ -98,7 +98,10 @@ void test_drive_snapshot()
 {
     const mc::HallDecoder::Sequence sequence{{1,3,2,6,4,5}};
     app::SixStepDrive a(sequence), b(sequence);
-    const mc::GatePattern p{{true,true},{false,false},{false,true}};
+    const mc::GatePattern p{{true,false},{false,false},{false,true}};
+    check(a.arm_motor_run({
+        true,true,true,true,true,true,true,true,true
+    }), "execution adapter fixture arms motor run");
     mc::CommutationTable table{};
     // Synthetic fixture, deliberately not a physical motor alignment table.
     table.forward.fill(p);

@@ -22,6 +22,10 @@ bool SixStepDrive::set_pwm(mc::PwmSettings settings) noexcept
 bool SixStepDrive::start(bool authorized, bool hardware_ready, bool sensors_ready) noexcept
 {
     // Every start request requires a new successful software authorization.
+    if (!motor_run_gate_.armed()) {
+        stop();
+        return false;
+    }
     stop();
     if (!commutator_.configured() ||
         !mc::SixStepCommutator::is_valid_pwm(commutator_.pwm_settings()) ||
@@ -54,6 +58,7 @@ void SixStepDrive::stop() noexcept
 
 void SixStepDrive::disable() noexcept
 {
+    motor_run_gate_.disarm();
     stop();
 }
 
@@ -118,6 +123,22 @@ float SixStepDrive::commanded_duty_cycle() const noexcept
 mc::PwmSettings SixStepDrive::pwm_settings() const noexcept
 {
     return commutator_.pwm_settings();
+}
+
+bool SixStepDrive::arm_motor_run(const MotorRunPrerequisites& prerequisites) noexcept
+{
+    return motor_run_gate_.arm(prerequisites);
+}
+
+void SixStepDrive::disarm_motor_run() noexcept
+{
+    motor_run_gate_.disarm();
+    stop();
+}
+
+bool SixStepDrive::motor_run_armed() const noexcept
+{
+    return motor_run_gate_.armed();
 }
 
 void SixStepDrive::latch_sensor_fault() noexcept

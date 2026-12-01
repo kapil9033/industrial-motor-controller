@@ -1,6 +1,7 @@
 #pragma once
 
 #include "motor_control/hall_decoder.hpp"
+#include "motor_control/six_step_commutation.hpp"
 
 namespace mc::profiles {
 
@@ -25,6 +26,30 @@ struct DB42S03HallProfile final {
     // Historical observed sequence, not a mechanical direction convention.
     static constexpr HallDecoder::Sequence observed_sequence{
         6U, 2U, 3U, 1U, 5U, 4U
+    };
+
+    // Source: Nanotec DB42S03 drawing wiring/phase chart, reordered to the
+    // STM32 firmware bit order H1=bit0, H2=bit1, H3=bit2.
+    // HI maps to HIN high/LIN low, LOW to HIN low/LIN low, X to HIN low/LIN high.
+    // Host candidate only: physical_mapping_qualified=false until bench
+    // phase alignment and an independent gate inhibit are verified.
+    static constexpr CommutationTable commutation_table{
+        {{
+            {{true, false}, {false, true}, {false, false}},  // Hall 6
+            {{true, false}, {false, false}, {false, true}},  // Hall 2
+            {{false, true}, {false, false}, {true, false}},  // Hall 3
+            {{false, false}, {false, true}, {true, false}},  // Hall 1
+            {{false, false}, {true, false}, {false, true}},  // Hall 5
+            {{false, true}, {true, false}, {false, false}}   // Hall 4
+        }},
+        {{
+            {{false, true}, {true, false}, {false, false}},  // Hall 6
+            {{true, false}, {false, true}, {false, false}},  // Hall 2
+            {{true, false}, {false, false}, {false, true}},  // Hall 3
+            {{false, true}, {false, false}, {true, false}},  // Hall 1
+            {{false, false}, {false, true}, {true, false}},  // Hall 5
+            {{false, false}, {true, false}, {false, true}}   // Hall 4
+        }}
     };
 };
 

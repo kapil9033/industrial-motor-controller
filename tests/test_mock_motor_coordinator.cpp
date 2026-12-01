@@ -14,7 +14,7 @@ void check(bool value, const char* message)
     }
 }
 const DriveCommandSnapshot active{DriveState::Active,false,
-    {{true,true},{false,false},{false,true}},0.4F};
+    {{true,false},{false,false},{false,true}},0.4F};
 
 void test_normal()
 {

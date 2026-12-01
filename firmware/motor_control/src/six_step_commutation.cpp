@@ -76,7 +76,7 @@ bool SixStepCommutator::is_valid_table(const CommutationTable& table) noexcept
         const std::array<PhaseInputs, 3U> phases{{pattern.u, pattern.v, pattern.w}};
         unsigned sources = 0U, sinks = 0U, floating = 0U;
         for (const auto& phase : phases) {
-            if (phase.hin && phase.lin) ++sources;
+            if (phase.hin && !phase.lin) ++sources;
             else if (!phase.hin && !phase.lin) ++sinks;
             else if (!phase.hin && phase.lin) ++floating;
             else return false;

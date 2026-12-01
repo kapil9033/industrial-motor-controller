@@ -11,10 +11,15 @@ RequestDecision reject(RequestReason reason) noexcept
 
 bool phase_role(const mc::PhaseInputs& phase, motor_phase_role_t& role) noexcept
 {
-    if (phase.hin && !phase.lin) return false;
-    if (phase.hin) role = MOTOR_PHASE_SOURCE;
-    else if (!phase.lin) role = MOTOR_PHASE_SINK;
-    else role = MOTOR_PHASE_FLOAT;
+    if (phase.hin && !phase.lin) {
+        role = MOTOR_PHASE_SOURCE;
+    } else if (!phase.hin && !phase.lin) {
+        role = MOTOR_PHASE_SINK;
+    } else if (!phase.hin && phase.lin) {
+        role = MOTOR_PHASE_FLOAT;
+    } else {
+        return false;
+    }
     return true;
 }
 

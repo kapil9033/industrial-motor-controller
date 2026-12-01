@@ -27,6 +27,26 @@ The table fixture in `tests/test_six_step_drive.cpp` is a synthetic test
 fixture. It verifies array indexing, direction selection and fail-off behavior.
 It must never be copied into target configuration or used to drive the motor.
 
+## DB42S03 candidate from the motor drawing
+
+With the STM32 bit order `H1=bit0`, `H2=bit1`, `H3=bit2`, the drawing chart
+maps the logical forward sequence `6 -> 2 -> 3 -> 1 -> 5 -> 4` to these
+portable gate roles:
+
+| Hall code | U | V | W |
+| --- | --- | --- | --- |
+| 6 | HI | X | LOW |
+| 2 | HI | LOW | X |
+| 3 | X | LOW | HI |
+| 1 | LOW | X | HI |
+| 5 | LOW | HI | X |
+| 4 | X | HI | LOW |
+
+The candidate is retained as `DB42S03HallProfile::commutation_table` for
+host-only modeling and tests. `physical_mapping_qualified=false` and no STM32
+target configures or executes this table. HI is HIN high/LIN low, LOW is
+HIN low/LIN low, and X is HIN low/LIN high.
+
 ## Required source for each future entry
 
 Each row needs a reviewed record that identifies the motor phase connected to

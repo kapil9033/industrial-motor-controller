@@ -26,22 +26,59 @@ mc::CommutationTable test_table()
 {
     return {
         {{
-            pattern(true, true, false, true, false, false),
-            pattern(false, true, true, true, false, false),
-            pattern(false, false, true, true, false, true),
-            pattern(false, false, false, true, true, true),
-            pattern(false, true, false, false, true, true),
-            pattern(true, true, false, false, false, true)
+            pattern(true, false, false, false, false, true),
+            pattern(true, false, false, true, false, false),
+            pattern(false, true, false, false, true, false),
+            pattern(false, false, false, true, true, false),
+            pattern(false, false, true, false, false, true),
+            pattern(false, true, true, false, false, false)
         }},
         {{
-            pattern(true, true, false, false, false, true),
-            pattern(false, true, false, false, true, true),
-            pattern(false, false, false, true, true, true),
-            pattern(false, false, true, true, false, true),
-            pattern(false, true, true, true, false, false),
-            pattern(true, true, false, true, false, false)
+            pattern(false, true, true, false, false, false),
+            pattern(false, false, true, false, false, true),
+            pattern(false, false, false, true, true, false),
+            pattern(false, true, false, false, true, false),
+            pattern(true, false, false, true, false, false),
+            pattern(true, false, false, false, false, true)
         }}
     };
+}
+
+app::MotorRunPrerequisites test_motor_run_prerequisites()
+{
+    return {
+        true, true, true, true, true,
+        true, true, true, true
+    };
+}
+
+void test_db42s03_candidate_table()
+{
+    using mc::profiles::DB42S03HallProfile;
+
+    check(DB42S03HallProfile::physical_mapping_qualified == false,
+          "DB42S03 physical mapping remains unqualified");
+    check(mc::SixStepCommutator::is_valid_table(DB42S03HallProfile::commutation_table),
+          "DB42S03 drawing candidate has source sink float in every sector");
+
+    mc::SixStepCommutator commutator(DB42S03HallProfile::observed_sequence);
+    check(commutator.configure(DB42S03HallProfile::commutation_table),
+          "DB42S03 candidate configures in the host model");
+
+    const std::array<mc::GatePattern, 6U> forward{
+        pattern(true, false, false, true, false, false),
+        pattern(true, false, false, false, false, true),
+        pattern(false, true, false, false, true, false),
+        pattern(false, false, false, true, true, false),
+        pattern(false, false, true, false, false, true),
+        pattern(false, true, true, false, false, false)
+    };
+
+    for (std::size_t index = 0U; index < forward.size(); ++index) {
+        check(commutator.output_for(DB42S03HallProfile::observed_sequence[index],
+                                    mc::CommutationDirection::Forward) == forward[index],
+              "DB42S03 Hall code uses the drawing phase role");
+    }
 }
 
 void test_default_and_pwm_limits()
@@ -96,6 +133,8 @@ void test_drive_hall_fault_and_shutdown_behavior()
     app::SixStepDrive drive(sequence);
 
     check(drive.state() == app::DriveState::Disabled, "drive starts disabled");
+    check(drive.arm_motor_run(test_motor_run_prerequisites()),
+          "test fixture arms motor run after explicit prerequisites");
     check(drive.commanded_pattern() == mc::GatePattern::all_off(),
           "drive starts with all-off request");
     check(!drive.start(true, true, true), "unconfigured drive cannot start");
@@ -141,6 +180,8 @@ void test_drive_hall_fault_and_shutdown_behavior()
           "invalid Hall requests zero PWM duty immediately");
 
     app::SixStepDrive skipped(sequence);
+    check(skipped.arm_motor_run(test_motor_run_prerequisites()),
+          "second test fixture arms motor run explicitly");
     check(skipped.configure_commutation(table), "second drive configures");
     check(skipped.set_pwm({20000U, 0.4F}), "second drive configures PWM");
     skipped.sample_hall(sequence[0]);
@@ -157,7 +198,7 @@ void test_contract_hardening()
     const auto sequence = mc::profiles::DB42S03HallProfile::observed_sequence;
     const auto table = test_table();
     auto invalid = table;
-    invalid.forward[0] = pattern(true, false, false, false, false, true);
+    invalid.forward[0] = pattern(true, true, false, false, false, true);
     check(!mc::SixStepCommutator::is_valid_table(invalid), "conflicting phase rejected");
     invalid = table;
     invalid.reverse[0] = pattern(true, true, true, true, false, false);
@@ -167,6 +208,10 @@ void test_contract_hardening()
     check(!mc::SixStepCommutator::is_valid_table(invalid), "all-off entry rejected");
 
     app::SixStepDrive a(sequence), b(sequence);
+    check(a.arm_motor_run(test_motor_run_prerequisites()),
+          "a test fixture arms motor run");
+    check(b.arm_motor_run(test_motor_run_prerequisites()),
+          "b test fixture arms motor run");
     check(a.configure_commutation(table), "a table");
     a.sample_hall(sequence[0]);
     check(!a.start(true, true, true), "missing PWM cannot start");
@@ -200,13 +245,46 @@ void test_contract_hardening()
     check(b.state() == app::DriveState::Active, "b remains independent");
 }
 
+void test_motor_run_gate()
+{
+    app::MotorRunGate gate;
+    app::MotorRunPrerequisites all{};
+
+    check(!gate.armed(), "motor run gate starts disarmed");
+    check(!gate.arm(all), "motor run rejects empty prerequisites");
+
+    all.commutation_table_qualified = true;
+    all.hall_mapping_verified = true;
+    all.independent_gate_inhibit_verified = true;
+    all.timer_break_verified = true;
+    all.adc_calibrated = true;
+    all.overcurrent_verified = true;
+    all.bus_voltage_verified = true;
+    all.mechanical_guard_verified = true;
+    all.operator_authorized = true;
+    check(gate.arm(all), "motor run accepts every explicit prerequisite");
+    gate.disarm();
+    check(!gate.armed(), "motor run disarm is sticky until re-armed");
+
+    all.operator_authorized = false;
+    check(!gate.arm(all), "one missing operator prerequisite denies motor run");
+
+    app::SixStepDrive drive{mc::profiles::DB42S03HallProfile::observed_sequence};
+    check(!drive.motor_run_armed(), "drive starts with motor run disarmed");
+    check(!drive.start(true, true, true), "drive cannot start by default");
+    check(drive.state() == app::DriveState::Disabled,
+          "default-deny start leaves drive disabled");
+}
+
 } // namespace
 
 int main()
 {
     test_default_and_pwm_limits();
     test_configurable_lookup_for_all_hall_states();
+    test_db42s03_candidate_table();
     test_drive_hall_fault_and_shutdown_behavior();
     test_contract_hardening();
+    test_motor_run_gate();
     std::cout << "PASS: six-step commutation and drive tests\n";
 }

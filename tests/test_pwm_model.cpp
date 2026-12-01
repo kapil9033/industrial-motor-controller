@@ -18,7 +18,7 @@ int main(){
     static_assert(!Tim1ReviewImage::physical_output_enabled);
     PwmExecutionModel model(1,1,*timing,2);
     // Synthetic commutation snapshot, not DB42S03 phase alignment.
-    DriveCommandSnapshot s{DriveState::Active,false,{{true,true},{false,false},{false,true}},0.4F};
+    DriveCommandSnapshot s{DriveState::Active,false,{{true,false},{false,false},{false,true}},0.4F};
     check(model.step(s,false,0,0,10)==PwmModelResult::Disabled,"unauthorized");
     check(!model.image().simulated_request,"clear");
     check(model.step(s,true,0,0,10)==PwmModelResult::Planned,"plan");

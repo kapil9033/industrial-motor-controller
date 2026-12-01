@@ -27,7 +27,7 @@ void adapter(){
     const auto c=fixture();ConfiguredSystem s(c);check(s.result()==ConfigResult::Ok,"configuration");
     check(s.ingest({1,SensorKind::Legacy,1,SensorUnit::Boolean,1,0,1,true},0)==SensorResult::Ok,"feed");
     DatagramAdapter a(s);
-    LocalCommandContext local{{DriveState::Active,false,{{true,true},{false,false},{false,true}},0.4F},false};
+    LocalCommandContext local{{DriveState::Active,false,{{true,false},{false,false},{false,true}},0.4F},false};
     wire::Command command{{1,1,1},10,7,1,0,true,400};
     auto frame=wire::encode_session(command);check(frame.has_value(),"encode");
     check(a.receive(frame->data(),frame->size(),local,0).result==AdapterResult::Rejected,"local authorization");

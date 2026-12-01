@@ -13,9 +13,10 @@ schematic trace, not a physical-board verification or authorization to energize.
 - **UNRESOLVED** — the evidence does not establish a safe unique route or
   electrical behavior.
 
-The user identifies the installed inverter board as X-NUCLEO-IHM08M1
-MB1191-C01 / Rev C and reports it is the current production revision. The ST
-IHM schematic obtained for this review is titled **“X-NUCLEO-IHM08M1 Schematic
+The user visually confirmed the installed inverter board label as
+X-NUCLEO-IHM08M1 MB1191-C01 / Rev C on 2026-12-01 and reports it is the
+current production revision. The ST IHM schematic obtained for this review
+is titled **“X-NUCLEO-IHM08M1 Schematic
 diagram version 3”**; it does not identify MB1191-C01 or Rev C. Applicability
 of that schematic to the installed revision is therefore **not formally
 established**. Treat all IHM mappings below as schematic traces pending
