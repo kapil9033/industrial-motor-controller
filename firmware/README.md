@@ -1,8 +1,10 @@
 # Firmware platform — SYS-02 / SYS-06
 
 `motor_control/` contains portable host-tested control code, including a
-timestamped Hall speed estimator configured with the caller's Hall transitions
-per mechanical revolution. The estimator is not integrated into target firmware.
+timestamped Hall speed estimator and a host-side tracker that joins it to the
+Hall decoder. Both require caller-supplied timestamps and transitions per
+mechanical revolution. The velocity controller accepts valid tracker readings;
+none of this path is integrated into target firmware.
 `application/` contains the drive state machine and fault manager.
 `include/platform_interfaces.hpp` declares hardware interfaces.
 
