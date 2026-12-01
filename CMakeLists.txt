@@ -249,6 +249,10 @@ if(BUILD_TESTING)
         target_compile_options(pwm_review_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME pwm_review_tests COMMAND pwm_review_tests)
+    add_executable(bench_control_tests
+        firmware/application/src/bench_control.cpp tests/test_bench_control.cpp)
+    target_link_libraries(bench_control_tests PRIVATE motor_control)
+    add_test(NAME bench_control_tests COMMAND bench_control_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)

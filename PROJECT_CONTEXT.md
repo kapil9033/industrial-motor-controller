@@ -2,14 +2,23 @@
 
 > **Purpose:** Persistent project memory for ChatGPT, Continue, Codex, and developers.
 >
-> **Last updated:** 2026-11-30  
+> **Last updated:** 2026-12-01  
 > **Status:** Software foundation in progress; hardware motor commissioning is **HOLD**.
 >
 > **Important:** This document is reconstructed from the project conversation history available at the time of writing. It is not a verbatim export of every historical prompt, source file, test log, or measurement. Treat user-reported test results as reported evidence until independently checked against the repository, build output, or hardware.
 
 ---
 
-## DB42S03 drawing incorporation — current checkpoint (2026-11-30)
+## Bench tuning branch — current checkpoint (2026-12-01)
+
+- Branch bench-control-config based on 555016a2bb6eae37a4dbfc696ef40d7a66687c3b. User reports manually verified power stage, current sense and thermal/fault lines; scope/results not supplied. Existing G1 HOLD not released by report.
+- Added portable configurable demand planner, BENCH_TEST_MODE flag, centralized duty/current/ramp/freshness limits, sticky current/thermal/hardware/feedback/clock faults and read-only status. No physical output or motor-run gate bypass. Host test registered; tests not executed in connector environment. Main unchanged.
+- Inspected latest main: DB42S03 candidate commutation table and MotorRunGate already present. Existing table retained; its polarity/physical qualification not established by this change. Not a motor rotation image.
+- Next dependency remains qualified physical backend and verified protection. No repeat prior checks requested.
+
+---
+
+## DB42S03 drawing incorporation — prior checkpoint (2026-11-30)
 
 **Status:** MOTOR DATASHEET PROFILE UPDATED; M1 REPORTED_RUNTIME_OBSERVATION_PASS / G1 HOLD.
 - Operator supplied successful 12-word diagnostic snapshot: counter 20070618, all five TIM1 observations zero, timer mismatch zero, Hall code 1, Hall fault zero, ADC clock/validity and physical authorization zero. One snapshot confirms diagnostic execution, not electrical protection or timing. No repeat readback/build/flash needed. See M1–M3 plan.
