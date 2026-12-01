@@ -2,8 +2,8 @@
 
 | Item | Quantity | Role | Status / notes |
 |---|---:|---|---|
-| STM32 NUCLEO-G474RE (MB1367-G474RE-D01) | 1 | MCU, debugger, USB/ST-LINK | Board revision confirmed from physical marking 2026-11-27; STM32G474RE board variant, chip package mark not separately photographed |
-| ST X-NUCLEO-IHM08M1 (MB1191-C01, Rev C) | 1 | 3-phase inverter, gate drivers, shunts and Hall interface | Stacked; user visually confirmed the physical MB1191-C01 / Rev C board label on 2026-12-01; current-production status remains user-reported. User also supplied SN/lot/PO/E308301 label. ST version 3 schematic and UM1996 Rev 4 reviewed; applicability of version 3 to MB1191-C01 Rev C and installed assembly options remain unverified. |
+| STM32 NUCLEO-G474RE (MB1367-G474RE-D01) | 1 | MCU, debugger, USB/ST-LINK | Board revision confirmed from physical marking 2026-11-27; user reports fitted STM32G474RET6 in LQFP64 and confirms it against a reliable board record on 2026-12-01; supporting record not attached here |
+| ST X-NUCLEO-IHM08M1 (MB1191-C01, Rev C) | 1 | 3-phase inverter, gate drivers, shunts and Hall interface | Stacked; user visually confirmed the physical MB1191-C01 / Rev C board label and confirms ST version 3 schematic applicability on 2026-12-01; supporting revision-matched record not attached here. Current-production status remains user-reported. User also supplied SN/lot/PO/E308301 label. Installed assembly options remain unverified. |
 | AstroAI AM33C 2000-count DMM | 1 | Resistance, continuity, voltage | Low-ohm readings need probe-lead correction |
 | Jesverty DC supply 30V/10A/300W | 1 | Controlled DC supply | Current-limit mode is not a substitute for fast hardware overcurrent protection; verify OCP / OPN behavior from supply manual |
 | Nanotec DB42S03 BLDC | 1 | Initial motor-under-test | 24 V nominal, 26 W, 4000 rpm, 1.79 A nominal per manufacturer DB42 overview; Hall harness was previously reported connected to IHM08M1 J3, current physical state not rechecked—treat as possibly connected |
