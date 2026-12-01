@@ -1,6 +1,10 @@
 # Firmware platform — SYS-02 / SYS-06
 
-`motor_control/` contains portable host-tested control code. `application/` contains the drive state machine and fault manager. `include/platform_interfaces.hpp` declares hardware interfaces.
+`motor_control/` contains portable host-tested control code, including a
+timestamped Hall speed estimator configured with the caller's Hall transitions
+per mechanical revolution. The estimator is not integrated into target firmware.
+`application/` contains the drive state machine and fault manager.
+`include/platform_interfaces.hpp` declares hardware interfaces.
 
 M13 adds a portable configurable six-step commutator and a drive wrapper that
 is disabled by default. It has no DB42S03 phase-alignment table. The separate

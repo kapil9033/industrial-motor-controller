@@ -11,6 +11,7 @@ add_library(motor_control STATIC
     firmware/motor_control/src/pi_controller.cpp
     firmware/motor_control/src/velocity_controller.cpp
     firmware/motor_control/src/hall_decoder.cpp
+    firmware/motor_control/src/hall_speed_estimator.cpp
     firmware/motor_control/src/six_step_commutation.cpp
     firmware/application/src/drive_state.cpp
     firmware/application/src/fault_manager.cpp
@@ -257,6 +258,10 @@ if(BUILD_TESTING)
     add_executable(hall_diagnostics_tests tests/test_hall_diagnostics.cpp)
     target_link_libraries(hall_diagnostics_tests PRIVATE hall_telemetry Threads::Threads)
     add_test(NAME hall_diagnostics_tests COMMAND hall_diagnostics_tests)
+
+    add_executable(hall_speed_estimator_tests tests/test_hall_speed_estimator.cpp)
+    target_link_libraries(hall_speed_estimator_tests PRIVATE motor_control)
+    add_test(NAME hall_speed_estimator_tests COMMAND hall_speed_estimator_tests)
 
     add_executable(six_step_drive_tests tests/test_six_step_drive.cpp)
     target_link_libraries(six_step_drive_tests PRIVATE motor_control)
