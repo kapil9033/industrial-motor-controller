@@ -26,7 +26,7 @@ Once uploaded, embed in `../README.md` with Markdown relative paths. Never infer
 Copy four photographs to the filenames above, then:
 
 ```sh
-git add hardware/prototypes/v0_1/photos/*.jpg
+git add hardware/v0_1/photos/*.jpg
 git commit -m "docs(hw): attach as-found hardware photos"
 git push
 ```

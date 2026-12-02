@@ -95,7 +95,7 @@ Next engineering handoff: [G1 review](docs/g1_review_handoff.md).
 - Batched six numbered phases: readiness/protection review, portable motor profiles, board/inverter profiles, nominal compatibility screening, multi-axis planning, qualification register and regression. See docs/phase_33_38_hardware_readiness.md.
 - DB42S03 and encoder inventory profiles incomplete; no guessed pole pairs/encoder data. NominalMatchOnly never authorizes operation. Current bench logical capacity one axis is planning only. Four-axis test synthetic. No target build changes or hardware actions.
 - Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 23 CTest, Python motion 5/5, four repeatable traces and diagnostic summary. No new tests executed here.
-- Acceptance: [ ] combined tests pass; [ ] evidence recorded; [x] no hardware changes. G1 requirements all open in hardware/prototypes/v0_1/qualification_register.json.
+- Acceptance: [ ] combined tests pass; [ ] evidence recorded; [x] no hardware changes. G1 requirements all open in hardware/v0_1/qualification_register.json.
 - Next: record local verification; prioritize qualified G1 hardware design/review, exact board documentation and instrument access, before additional actuation-related work. No flash, wiring, power or motor commissioning. Commit <=50 chars.
 
 ---

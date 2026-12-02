@@ -17,8 +17,12 @@ option(M55_ENABLE_MOTOR_OUTPUT "Explicitly permit motor-output code to compile" 
 if(M55_ENABLE_MOTOR_OUTPUT)
     message(FATAL_ERROR
         "M55 motor output remains build-disabled: enablement requires an approved "
-        "independent hardware inhibit, measured commutation table and separate flash approval")
+        "independent hardware inhibit, verified BKIN route, measured commutation "
+        "table and separate flash/run approval; see inverter_protection/README.md")
 endif()
+
+set(M55_TIM1_DEADTIME_DTG 32 CACHE STRING
+    "TIM1 DTG value in the linear 0..127 encoding (default 2 us at HSI16)")
 
 get_filename_component(PROJECT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
 set(STARTUP "${PROJECT_ROOT}/firmware/target/stm32g474re/diagnostics/startup_stm32g474xx.s")
@@ -27,19 +31,25 @@ set(LINKER_SCRIPT "${PROJECT_ROOT}/firmware/target/stm32g474re/diagnostics/STM32
 add_executable(stm32g474re_motor_run_test
     "${STARTUP}"
     main.cpp
+    stm32_tim1_pwm_adapter.cpp
     "${PROJECT_ROOT}/firmware/motor_control/src/hall_decoder.cpp"
     "${PROJECT_ROOT}/firmware/motor_control/src/six_step_commutation.cpp"
     "${PROJECT_ROOT}/firmware/application/src/drive_state.cpp"
     "${PROJECT_ROOT}/firmware/application/src/fault_manager.cpp"
     "${PROJECT_ROOT}/firmware/application/src/six_step_drive.cpp"
     "${PROJECT_ROOT}/firmware/application/src/motor_run_gate.cpp"
+    "${PROJECT_ROOT}/firmware/application/src/motor_run_executor.cpp"
 )
 
 target_include_directories(stm32g474re_motor_run_test PRIVATE
     "${PROJECT_ROOT}/firmware/motor_control/include"
     "${PROJECT_ROOT}/firmware/application/include"
+    "${PROJECT_ROOT}/firmware/include"
 )
-target_compile_definitions(stm32g474re_motor_run_test PRIVATE M55_ENABLE_MOTOR_OUTPUT=0)
+target_compile_definitions(stm32g474re_motor_run_test PRIVATE
+    M55_ENABLE_MOTOR_OUTPUT=0
+    M55_TIM1_DEADTIME_DTG=${M55_TIM1_DEADTIME_DTG}
+)
 
 set(M55_CORE_FLAGS -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16)
 target_compile_options(stm32g474re_motor_run_test PRIVATE

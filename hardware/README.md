@@ -13,4 +13,4 @@ First prototype: evaluation boards with **no custom PCB**. For commercial hardwa
 
 ## Active prototype V0.1: actual bench setup
 
-See [STM32G474 + X-NUCLEO-IHM08M1 + DB42S03 hardware guide](prototypes/v0_1/README.md) for equipment inventory, board and sensor connections, jumper checks, manufacturer references, labeled connection diagram, photograph record, and pre-power/bring-up safety gates. This documentation does **not** constitute authorization to energize the inverter.
+See [STM32G474 + X-NUCLEO-IHM08M1 + DB42S03 hardware guide](v0_1/README.md) for equipment inventory, board and sensor connections, jumper checks, manufacturer references, labeled connection diagram, photograph record, and pre-power/bring-up safety gates. This documentation does **not** constitute authorization to energize the inverter.

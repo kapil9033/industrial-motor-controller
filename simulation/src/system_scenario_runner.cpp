@@ -10,7 +10,7 @@ bool run(std::string_view scenario)
     ObservedSystem system(StopPolicy::Group);
     const MotorAddress motors[]{{1,1,1},{2,1,2},{3,2,1},{4,2,2}};
     const DriveCommandSnapshot active{DriveState::Active,false,
-        {{true,false},{false,false},{false,true}},0.4F};
+        {{true,true},{false,false},{false,true}},0.4F};
     if(system.add_sensor({1,SensorKind::Lidar,1,SensorUnit::Metres,100,1})!=SensorResult::Ok)
         return false;
     for(auto a:motors)

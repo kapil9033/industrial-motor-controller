@@ -9,7 +9,7 @@ void check(bool value, const char* message) {
     if (!value) { std::cerr << "FAIL: " << message << '\n'; std::exit(EXIT_FAILURE); }
 }
 const DriveCommandSnapshot active{DriveState::Active,false,
-    {{true,false},{false,false},{false,true}},0.4F};
+    {{true,true},{false,false},{false,true}},0.4F};
 const MotorAddress addresses[]{{1,1,1},{2,1,2},{3,2,1},{4,2,2}};
 void populate(MultiMotorManager& m) {
     for (auto a : addresses) check(m.add(a)==RegistryResult::Ok,"register");

@@ -18,10 +18,12 @@ add_library(motor_control STATIC
     firmware/application/src/fault_manager.cpp
     firmware/application/src/six_step_drive.cpp
     firmware/application/src/motor_run_gate.cpp
+    firmware/application/src/motor_run_executor.cpp
 )
 target_include_directories(motor_control PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/firmware/motor_control/include
     ${CMAKE_CURRENT_SOURCE_DIR}/firmware/application/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/firmware/include
 )
 
 add_library(hall_telemetry STATIC
@@ -279,6 +281,10 @@ if(BUILD_TESTING)
     add_executable(six_step_drive_tests tests/test_six_step_drive.cpp)
     target_link_libraries(six_step_drive_tests PRIVATE motor_control)
     add_test(NAME six_step_drive_tests COMMAND six_step_drive_tests)
+
+    add_executable(motor_run_executor_tests tests/test_motor_run_executor.cpp)
+    target_link_libraries(motor_run_executor_tests PRIVATE motor_control)
+    add_test(NAME motor_run_executor_tests COMMAND motor_run_executor_tests)
 endif()
 
 # STM32 target builds are isolated under firmware/target/stm32g474re;

@@ -5,7 +5,7 @@ using namespace app;
 using namespace app::simulation;
 namespace {
 void check(bool v,const char* m) { if (!v) { std::cerr<<m<<'\n'; std::exit(EXIT_FAILURE); } }
-const DriveCommandSnapshot active{DriveState::Active,false,{{true,false},{false,false},{false,true}},0.4F};
+const DriveCommandSnapshot active{DriveState::Active,false,{{true,true},{false,false},{false,true}},0.4F};
 const MotorAddress addresses[]{{1,1,1},{2,1,2},{3,2,1},{4,2,2}};
 void setup(PeripheralSupervisor& s) {
     check(s.add_sensor({1,SensorKind::Camera,1,SensorUnit::Metres,10,1})==SensorResult::Ok,"camera");

@@ -32,7 +32,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(len(q["open_requirements"]),8)
         with tempfile.TemporaryDirectory() as d:
             p=pathlib.Path(d)/"register.json"
-            data=json.loads((ROOT/"hardware/prototypes/v0_1/qualification_register.json").read_text())
+            data=json.loads((ROOT/"hardware/v0_1/qualification_register.json").read_text())
             data["gate"]="PASS";p.write_text(json.dumps(data))
             with self.assertRaises(ValueError):inspect_register(p)
     def test_report(self):

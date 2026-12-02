@@ -3,6 +3,7 @@
 namespace app {
 
 struct MotorRunPrerequisites {
+    // Caller assertions; these flags are not measurements or hardware interlocks.
     bool commutation_table_qualified{false};
     bool hall_mapping_verified{false};
     bool independent_gate_inhibit_verified{false};

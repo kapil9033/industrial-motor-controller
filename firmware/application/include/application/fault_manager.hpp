@@ -1,7 +1,15 @@
 #pragma once
 #include <cstdint>
 namespace app {
-enum class Fault : std::uint32_t { None=0, OverCurrent=1, OverVoltage=2, SensorInvalid=4, CommTimeout=8 };
+enum class Fault : std::uint32_t {
+    None = 0,
+    OverCurrent = 1,
+    OverVoltage = 2,
+    SensorInvalid = 4,
+    CommTimeout = 8,
+    HardwareTrip = 16,
+    OutputFailure = 32
+};
 class FaultManager {
 public:
     void report(Fault fault) noexcept;
