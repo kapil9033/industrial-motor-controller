@@ -9,6 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(motor_control STATIC
     firmware/motor_control/src/transforms.cpp
     firmware/motor_control/src/pi_controller.cpp
+    firmware/motor_control/src/six_step_current_controller.cpp
     firmware/motor_control/src/velocity_controller.cpp
     firmware/motor_control/src/hall_decoder.cpp
     firmware/motor_control/src/hall_speed_estimator.cpp
@@ -16,6 +17,7 @@ add_library(motor_control STATIC
     firmware/motor_control/src/six_step_commutation.cpp
     firmware/application/src/drive_state.cpp
     firmware/application/src/fault_manager.cpp
+    firmware/application/src/motor_run_command.cpp
     firmware/application/src/six_step_drive.cpp
     firmware/application/src/motor_run_gate.cpp
     firmware/application/src/motor_run_executor.cpp
@@ -28,6 +30,7 @@ target_include_directories(motor_control PUBLIC
 
 add_library(hall_telemetry STATIC
     firmware/communication/src/hall_telemetry.cpp
+    firmware/communication/src/motor_run_protocol.cpp
 )
 target_include_directories(hall_telemetry PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/firmware/communication/include
@@ -277,6 +280,16 @@ if(BUILD_TESTING)
     add_executable(hall_velocity_path_tests tests/test_hall_velocity_path.cpp)
     target_link_libraries(hall_velocity_path_tests PRIVATE motor_control)
     add_test(NAME hall_velocity_path_tests COMMAND hall_velocity_path_tests)
+
+    add_executable(motor_run_protocol_tests tests/test_motor_run_protocol.cpp)
+    target_link_libraries(motor_run_protocol_tests PRIVATE hall_telemetry)
+    add_test(NAME motor_run_protocol_tests COMMAND motor_run_protocol_tests)
+
+    add_executable(six_step_current_controller_tests
+        tests/test_six_step_current_controller.cpp)
+    target_link_libraries(six_step_current_controller_tests PRIVATE motor_control)
+    add_test(NAME six_step_current_controller_tests
+        COMMAND six_step_current_controller_tests)
 
     add_executable(six_step_drive_tests tests/test_six_step_drive.cpp)
     target_link_libraries(six_step_drive_tests PRIVATE motor_control)

@@ -1,11 +1,12 @@
 # M11 STM32G474 inverter protection review
 
-**Build only. G1 HOLD.** Keep Jesverty disconnected. This target is separate
-from the M9 Hall diagnostics. The host drive state machine has no connection
-to MCU output controls. Reset startup calls the target entry point, which
-resets TIM1, enables its bus clock for readback and clears CR1, CCER, BDTR,
-AF1 and AF2. GPIO, comparators, DMA and interrupts are untouched. There is no
-path to activate the timer counter or outputs or to recover automatically.
+**Build/review only. G1 HOLD. Keep Jesverty disconnected.** The motor-run
+target currently compiles with `M55_ENABLE_MOTOR_OUTPUT=1`; its PWM adapter
+can set MOE when called. Its current main leaves PWM settings unset, has no
+target START-command source, and defaults to no start request, but this is not
+a compile-time output lock. Do not flash or execute it. The adapter configures
+TIM1 and phase GPIO during initialization while leaving MOE clear; no motor
+power or gate test is authorized.
 
 ## Manufacturer evidence and remaining assembly checks
 
@@ -69,6 +70,23 @@ These resistance readings do not establish valid logic voltages during reset,
 startup, brownout or partial power, and do not demonstrate the intended
 inactive state (HIN low, LIN high) at the driver pins. The off-state and
 independent hardware-inhibit/BREAK behavior therefore remain unverified.
+
+## User-reported bench checks — 2026-12-07
+
+These are operator reports, not independently reviewed measurements or G1
+sign-offs. The individual inspection dates were not supplied; 2026-12-07 is
+the date this repository record was entered.
+
+| Check | Reported status | Scope still unknown |
+| --- | --- | --- |
+| J1 wiring and insulation | Checked/addressed | Exact findings, corrective work, method and evidence were not supplied. |
+| J9 | Confirmed OPEN | This does not establish driver supply state or gate-off behavior. |
+| JP1, JP2, JP3, J5 and J6 | Checked | Individual positions were not supplied; no route or protection qualification follows from the checks alone. |
+| DB42S03 motor and L6398/IHM08M1 ratings | Reviewed against manufacturer datasheets | The review does not define verified operating current, duty, thermal limits, or protection thresholds for the installed assembly. |
+
+The user has also previously reported physical Hall/phase mapping
+verification. Its detailed measurement record is not in this repository.
+None of these reports closes a complete M55 sign-off item or releases G1.
 
 The previously read `tim1_bkin_idle_test` register state reported HSI16,
 `PSC=0` and `ARR=799`, corresponding nominally to 20 kHz (50 µs); this verifies
@@ -136,11 +154,13 @@ or a functional safety claim.
 
 ## M55 motor-output enable sign-offs
 
-The M55 motor-run target remains build-locked with MOE disabled. Do not remove
-the `M55_ENABLE_MOTOR_OUTPUT` CMake rejection or compile-time assertion, and
-do not enable MOE, until every item below has signed evidence and a separate
-test authorization. The current-limited bench supply does not replace
-hardware overcurrent protection.
+The target is not build-locked: CMake defines `M55_ENABLE_MOTOR_OUTPUT=1`,
+and the adapter's `apply()` path can set MOE. The present `main.cpp` does not
+set PWM duty or request a start, but that runtime state is not a hard compile
+barrier. Keep G1 HOLD; do not flash or execute the target. Do not authorize
+output until every item below has signed evidence and separate test
+authorization. The current-limited bench supply does not replace hardware
+overcurrent protection.
 
 - [ ] **Exact board revision and signal routes:** Obtain matching
   MB1191-C01 Rev C schematics/layout and assembly/BOM evidence. Trace the
@@ -168,11 +188,11 @@ hardware overcurrent protection.
   limit below the motor, inverter, wiring, and supply ratings. Demonstrate
   that the independent trip acts faster than the permitted fault energy.
 - [ ] **Hall and phase mapping:** Confirm DB42S03 Hall supply, output type,
-  logic levels, and valid six-state sequence. Establish the physical U/V/W
-  phase correspondence and direction against the Hall sequence using
-  authoritative motor/board evidence and a separately approved, controlled
-  procedure. Record reverse behavior and all six expected gate patterns.
-  The current profile table and passive voltage snapshots do not qualify this.
+  logic levels, and valid six-state sequence. The user reports physical U/V/W
+  phase correspondence verification; record its method and evidence and
+  independently review it against authoritative motor/board data. Record
+  reverse behavior and all six expected gate patterns. The report and current
+  profile table do not qualify the driver-side gate patterns or release G1.
 - [ ] **Timer, polarity, and deadtime:** Verify the actual clock tree and
   TIM1 input clock in the built target. Review complementary output polarity,
   idle/off-state settings, break filtering, and DTG encoding against the exact

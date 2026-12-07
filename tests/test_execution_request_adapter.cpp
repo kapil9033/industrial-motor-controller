@@ -105,7 +105,7 @@ void test_drive_snapshot()
     table.reverse.fill(p);
     check(a.configure_commutation(table) && a.set_pwm({20000U,0.25F}), "setup a");
     check(a.arm_motor_run({
-        true,true,true,true,true,true,true,true,true
+        true,true,true,true,true,true,true,true,true,true
     }), "execution adapter fixture arms motor run");
     a.sample_hall(sequence[0]);
     check(a.start(true,true,true), "software start");

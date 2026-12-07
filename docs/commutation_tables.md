@@ -42,9 +42,12 @@ portable gate roles:
 | 5 | LOW | HI | X |
 | 4 | X | HI | LOW |
 
-The candidate is retained as `DB42S03HallProfile::commutation_table` for
-host-only modeling and tests. `physical_mapping_qualified=false` and no STM32
-target configures or executes this table. HI is HIN high/LIN low, LOW is
+The table is retained as `DB42S03HallProfile::commutation_table` for host
+modeling and target-side software configuration/preview. The user reports
+physical Hall/phase mapping verification, reflected by
+`physical_mapping_qualified=true`; no detailed measurement record or
+driver-side waveform evidence is present here. The current motor-run main
+does not set PWM duty or request a start. HI is HIN high/LIN low, LOW is
 HIN low/LIN low, and X is HIN low/LIN high.
 
 ## Required source for each future entry

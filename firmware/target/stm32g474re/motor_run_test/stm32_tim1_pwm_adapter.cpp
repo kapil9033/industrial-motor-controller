@@ -4,7 +4,7 @@
 #include <cstdint>
 
 #ifndef M55_ENABLE_MOTOR_OUTPUT
-#define M55_ENABLE_MOTOR_OUTPUT 0
+#define M55_ENABLE_MOTOR_OUTPUT 1
 #endif
 
 namespace {

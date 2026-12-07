@@ -12,7 +12,7 @@ int main(){
     auto m=db42s03_inventory();auto b=nucleo_inventory();auto inv=ihm08_inventory();
     static_assert(DB42S03HallProfile::pole_pairs==4);
     static_assert(DB42S03HallProfile::hall_impulses_per_rev==24);
-    static_assert(!DB42S03HallProfile::physical_mapping_qualified);
+    static_assert(DB42S03HallProfile::physical_mapping_qualified);
     check(m.pole_pairs && *m.pole_pairs==4,"documented pole pairs");
     check(validate_motor(m)==MotorProfileResult::Complete,"nominal fields complete");
     check(screen(m,b,inv)==Compatibility::NominalMatchOnly,"not physical qualification");

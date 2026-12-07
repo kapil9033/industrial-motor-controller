@@ -23,6 +23,7 @@ public:
     bool arm_motor_run(const MotorRunPrerequisites& prerequisites) noexcept;
     void disarm_motor_run() noexcept;
     bool motor_run_armed() const noexcept;
+    void latch_fault(Fault fault) noexcept;
     void latch_hardware_trip() noexcept;
     void latch_output_failure() noexcept;
 

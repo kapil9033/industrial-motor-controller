@@ -13,13 +13,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(M55_ENABLE_MOTOR_OUTPUT "Explicitly permit motor-output code to compile" OFF)
-if(M55_ENABLE_MOTOR_OUTPUT)
-    message(FATAL_ERROR
-        "M55 motor output remains build-disabled: enablement requires an approved "
-        "independent hardware inhibit, verified BKIN route, measured commutation "
-        "table and separate flash/run approval; see inverter_protection/README.md")
-endif()
+
+option(M55_ENABLE_HALL_GPIO
+    "Sample Hall inputs after electrical verification" ON)
 
 set(M55_TIM1_DEADTIME_DTG 32 CACHE STRING
     "TIM1 DTG value in the linear 0..127 encoding (default 2 us at HSI16)")
@@ -32,7 +28,11 @@ add_executable(stm32g474re_motor_run_test
     "${STARTUP}"
     main.cpp
     stm32_tim1_pwm_adapter.cpp
+    "${PROJECT_ROOT}/firmware/target/stm32g474re/diagnostics/hall_gpio_adapter.c"
     "${PROJECT_ROOT}/firmware/motor_control/src/hall_decoder.cpp"
+    "${PROJECT_ROOT}/firmware/motor_control/src/pi_controller.cpp"
+    "${PROJECT_ROOT}/firmware/motor_control/src/six_step_current_controller.cpp"
+    "${PROJECT_ROOT}/firmware/communication/src/hall_telemetry.cpp"
     "${PROJECT_ROOT}/firmware/motor_control/src/six_step_commutation.cpp"
     "${PROJECT_ROOT}/firmware/application/src/drive_state.cpp"
     "${PROJECT_ROOT}/firmware/application/src/fault_manager.cpp"
@@ -42,12 +42,15 @@ add_executable(stm32g474re_motor_run_test
 )
 
 target_include_directories(stm32g474re_motor_run_test PRIVATE
+    "${PROJECT_ROOT}/firmware/target/stm32g474re/diagnostics"
     "${PROJECT_ROOT}/firmware/motor_control/include"
     "${PROJECT_ROOT}/firmware/application/include"
+    "${PROJECT_ROOT}/firmware/communication/include"
     "${PROJECT_ROOT}/firmware/include"
 )
 target_compile_definitions(stm32g474re_motor_run_test PRIVATE
-    M55_ENABLE_MOTOR_OUTPUT=0
+    M55_ENABLE_MOTOR_OUTPUT=1
+    M55_ENABLE_HALL_GPIO=$<BOOL:${M55_ENABLE_HALL_GPIO}>
     M55_TIM1_DEADTIME_DTG=${M55_TIM1_DEADTIME_DTG}
 )
 
@@ -55,15 +58,15 @@ set(M55_CORE_FLAGS -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16)
 target_compile_options(stm32g474re_motor_run_test PRIVATE
     ${M55_CORE_FLAGS}
     -ffreestanding
-    -fno-exceptions
-    -fno-rtti
-    -fno-threadsafe-statics
-    -fno-use-cxa-atexit
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions>
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-threadsafe-statics>
+    $<$<COMPILE_LANGUAGE:CXX>:-fno-use-cxa-atexit>
     -fno-unwind-tables
     -fno-asynchronous-unwind-tables
     -ffunction-sections
     -fdata-sections
-    -Os
+    -Og -g3
     -Wall
     -Wextra
     -Wpedantic

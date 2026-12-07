@@ -8,7 +8,8 @@ enum class Fault : std::uint32_t {
     SensorInvalid = 4,
     CommTimeout = 8,
     HardwareTrip = 16,
-    OutputFailure = 32
+    OutputFailure = 32,
+    FeedbackStale = 64
 };
 class FaultManager {
 public:

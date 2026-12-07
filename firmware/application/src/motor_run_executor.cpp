@@ -2,6 +2,8 @@
 
 namespace app {
 
+// Keep references to the drive, PWM output, and fault input, then request a
+// safe disabled output before the executor can issue any active command.
 MotorRunExecutor::MotorRunExecutor(SixStepDrive& drive, platform::IPwm& output,
                                    platform::IFaultInput& fault_input) noexcept
     : drive_(drive), output_(output), fault_input_(fault_input)
@@ -9,6 +11,8 @@ MotorRunExecutor::MotorRunExecutor(SixStepDrive& drive, platform::IPwm& output,
     (void)force_output_disabled();
 }
 
+// Configure the Hall-to-phase commutation table while output is disabled.
+// Returns false if a hardware/output fault is present or the table is invalid.
 bool MotorRunExecutor::configure_commutation(const mc::CommutationTable& table) noexcept
 {
     if (!poll_hardware_fault()) {
@@ -25,6 +29,8 @@ bool MotorRunExecutor::configure_commutation(const mc::CommutationTable& table) 
     return drive_.configure_commutation(table);
 }
 
+// Set the PWM frequency and duty settings while output is disabled; the drive
+// validates the settings, which are applied later when the drive becomes active.
 bool MotorRunExecutor::set_pwm(mc::PwmSettings settings) noexcept
 {
     if (!poll_hardware_fault()) {
@@ -41,6 +47,8 @@ bool MotorRunExecutor::set_pwm(mc::PwmSettings settings) noexcept
     return drive_.set_pwm(settings);
 }
 
+// Arm the software motor-run gate only when hardware and drive fault checks
+// pass and the supplied run prerequisites are accepted by the drive.
 bool MotorRunExecutor::arm_motor_run(
     const MotorRunPrerequisites& prerequisites) noexcept
 {
@@ -57,6 +65,8 @@ bool MotorRunExecutor::arm_motor_run(
     return drive_.arm_motor_run(prerequisites);
 }
 
+// Start only after a fresh Hall sample, successful authorization/readiness
+// checks, and a fault-free drive; then send the active pattern to the PWM output.
 bool MotorRunExecutor::start(bool authorized, bool hardware_ready,
                              bool sensors_ready) noexcept
 {
@@ -78,6 +88,8 @@ bool MotorRunExecutor::start(bool authorized, bool hardware_ready,
     return synchronize_output();
 }
 
+// Check the physical fault input. An asserted trip is latched into the drive
+// and causes the PWM output to be commanded off.
 bool MotorRunExecutor::poll_hardware_fault() noexcept
 {
     if (!fault_input_.hardware_trip_active()) {
@@ -87,6 +99,20 @@ bool MotorRunExecutor::poll_hardware_fault() noexcept
     return false;
 }
 
+// Latch a reported software or hardware fault in the drive and command the
+// output off. Fault::None is deliberately ignored.
+void MotorRunExecutor::report_fault(Fault fault) noexcept
+{
+    if (fault == Fault::None) {
+        return;
+    }
+    drive_.latch_fault(fault);
+    hall_sample_since_stop_ = false;
+    (void)force_output_disabled();
+}
+
+// Pass each raw Hall state to the drive. A valid sample is required before
+// start; while active, changed Hall states update the commutation output.
 void MotorRunExecutor::sample_hall(std::uint8_t raw_state) noexcept
 {
     if (!poll_hardware_fault()) {
@@ -101,6 +127,8 @@ void MotorRunExecutor::sample_hall(std::uint8_t raw_state) noexcept
     (void)synchronize_output();
 }
 
+// Change commutation direction. If the drive is active, immediately
+// synchronize the resulting phase pattern; otherwise keep output disabled.
 void MotorRunExecutor::set_direction(mc::CommutationDirection direction) noexcept
 {
     if (!poll_hardware_fault()) {
@@ -114,6 +142,8 @@ void MotorRunExecutor::set_direction(mc::CommutationDirection direction) noexcep
     (void)synchronize_output();
 }
 
+// Stop active commutation and command PWM off, but leave the motor-run gate
+// armed so a later start can be requested after another valid Hall sample.
 bool MotorRunExecutor::stop() noexcept
 {
     drive_.stop();
@@ -121,6 +151,7 @@ bool MotorRunExecutor::stop() noexcept
     return force_output_disabled();
 }
 
+// Disarm the motor-run gate, stop the drive, and command PWM off.
 bool MotorRunExecutor::disable() noexcept
 {
     drive_.disable();
@@ -128,6 +159,8 @@ bool MotorRunExecutor::disable() noexcept
     return force_output_disabled();
 }
 
+// Clear latched drive faults only after the hardware input is clear, PWM is
+// disabled, and the drive accepts the readiness and operator acknowledgement.
 bool MotorRunExecutor::clear_fault(bool hardware_ready,
                                    bool operator_acknowledged) noexcept
 {
@@ -147,11 +180,15 @@ bool MotorRunExecutor::clear_fault(bool hardware_ready,
     return true;
 }
 
+// Report the executor's last commanded output state; this is not electrical
+// feedback proving the actual pin or gate-driver state.
 MotorOutputCommandState MotorRunExecutor::output_command_state() const noexcept
 {
     return output_command_state_;
 }
 
+// Send the drive's current phase pattern and PWM settings when active. Avoid
+// duplicate commands; latch an output fault if the hardware adapter rejects one.
 bool MotorRunExecutor::synchronize_output() noexcept
 {
     if (output_command_state_ == MotorOutputCommandState::Faulted) {
@@ -184,6 +221,8 @@ bool MotorRunExecutor::synchronize_output() noexcept
     return true;
 }
 
+// Command the PWM adapter to turn output off and clear cached active settings.
+// If disabling fails, latch an output failure; a prior Faulted state is retained.
 bool MotorRunExecutor::force_output_disabled() noexcept
 {
     if (!output_.force_disabled()) {
@@ -199,18 +238,20 @@ bool MotorRunExecutor::force_output_disabled() noexcept
     return true;
 }
 
+// Convert a detected hardware trip into a latched drive fault and disabled
+// output command.
 void MotorRunExecutor::latch_hardware_trip() noexcept
 {
-    drive_.latch_hardware_trip();
-    hall_sample_since_stop_ = false;
-    (void)force_output_disabled();
+    report_fault(Fault::HardwareTrip);
 }
 
+// Latch a PWM command failure in the drive and make a best-effort request to
+// disable the output.
 void MotorRunExecutor::latch_output_failure() noexcept
 {
     output_command_state_ = MotorOutputCommandState::Faulted;
     hall_sample_since_stop_ = false;
-    drive_.latch_output_failure();
+    drive_.latch_fault(Fault::OutputFailure);
     (void)output_.force_disabled();
 }
 

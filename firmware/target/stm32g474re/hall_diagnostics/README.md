@@ -46,11 +46,14 @@ Only after electrical approval, prepare the Hall-enabled ELF in a separate
 build directory:
 
 ```sh
+source ~/.zshrc
+arm-none-eabi-g++ --version
+
 cmake -S firmware/target/stm32g474re/hall_diagnostics \
-  -B build/stm32g474re-m9-hall-on \
+  -B build/stm32g474re-m9-hall-on-15.2 \
   -DM8_ENABLE_HALL_GPIO=ON
-cmake --build build/stm32g474re-m9-hall-on --parallel
-arm-none-eabi-size build/stm32g474re-m9-hall-on/stm32g474re_hall_diagnostics.elf
+cmake --build build/stm32g474re-m9-hall-on-15.2 --parallel
+arm-none-eabi-size build/stm32g474re-m9-hall-on-15.2/stm32g474re_hall_diagnostics.elf
 ```
 
 Both images are build-only. The OFF image keeps Hall GPIO inactive. The ON
@@ -64,7 +67,7 @@ separate flash approval**:
 
 ```sh
 openocd -f interface/stlink.cfg -f target/stm32g4x.cfg \
-  -c "program build/stm32g474re-m9-hall-on/stm32g474re_hall_diagnostics.elf verify reset exit"
+  -c "program build/stm32g474re-m9-hall-on-15.2/stm32g474re_hall_diagnostics.elf verify reset exit"
 ```
 
 Example serial command for the currently enumerated macOS device; reconfirm

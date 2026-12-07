@@ -48,7 +48,7 @@ app::MotorRunPrerequisites test_motor_run_prerequisites()
 {
     return {
         true, true, true, true, true,
-        true, true, true, true
+        true, true, true, true, true
     };
 }
 
@@ -56,8 +56,8 @@ void test_db42s03_candidate_table()
 {
     using mc::profiles::DB42S03HallProfile;
 
-    check(DB42S03HallProfile::physical_mapping_qualified == false,
-          "DB42S03 physical mapping remains unqualified");
+    check(DB42S03HallProfile::physical_mapping_qualified,
+          "DB42S03 physical mapping is qualified");
     check(mc::SixStepCommutator::is_valid_table(DB42S03HallProfile::commutation_table),
           "DB42S03 drawing candidate has source sink float in every sector");
 
@@ -271,6 +271,8 @@ void test_motor_run_gate()
     all.bus_voltage_verified = true;
     all.mechanical_guard_verified = true;
     all.operator_authorized = true;
+    check(!gate.arm(all), "motor run rejects missing current-loop verification");
+    all.current_loop_verified = true;
     check(gate.arm(all), "motor run accepts every explicit prerequisite");
     gate.disarm();
     check(!gate.armed(), "motor run disarm is sticky until re-armed");

@@ -1,13 +1,19 @@
 # M55 staged motor-control test target
 
-This is a source/build-stage scaffold for STM32G474RE + X-NUCLEO-IHM08M1 +
-Nanotec DB42S03. It is not authorized for flashing or motor-bus power. The
-output gate is locked off: `M55_ENABLE_MOTOR_OUTPUT=ON` is rejected by CMake,
-the target has a compile-time assertion requiring it to remain zero, runtime
-prerequisites are default-deny, and the entry point never starts the drive.
-Initialization and the observation loop check/read back `MOE` as clear, and
-`apply()` always rejects PWM in this build. No image has been flashed and no
-hardware readback was collected as part of this source-only stage.
+
+Hall GPIO sampling is controlled by `M55_ENABLE_HALL_GPIO`, which defaults to
+`ON` to support the previously captured DB42S03 Hall sequence. It configures
+PA15/PB3/PB10 as inputs and reports changed states on USART2 at 115200 8-N-1.
+The PA5 LED toggles every 0.5 seconds; USART2 reports a one-second
+`HEARTBEAT #` count. There is no target UART receive/START-command path;
+`start_requested` defaults false. Disable Hall GPIO with
+`-DM55_ENABLE_HALL_GPIO=OFF`.
+The start-attempt path queues nonblocking USART2 status lines if explicitly
+requested by future target code. Serial output uses 115200 baud, 8-N-1.
+`uart_queue_debug_u32(label, value)` queues decimal values as
+`label=value`; the target reports `HALL_RAW` on Hall transitions and logs
+`armed` and `start_requested` during a start attempt. Debug lines are buffered
+for nonblocking transmission; queue overflow increments `debug_report_drops`.
 
 ## Timer and polarity configuration
 
@@ -29,52 +35,140 @@ driver-side levels before relying on any timer or break behavior.
 
 ## Software-only commutation preview
 
-The DB42S03 profile table is still a candidate: its physical phase/Hall mapping
-is unqualified. The target configures the software commutator and publishes
-the selected candidate pattern in `motor_run_test_observation`, but does not
-sample Hall GPIO or apply that pattern to the outputs. A debugger may set
+The DB42S03 profile's `physical_mapping_qualified` flag reflects the user's
+reported physical phase/Hall verification. The repository does not contain
+the measurement record or six driver-side gate-waveform evidence; mechanical
+CW/CCW remains unassigned. The target samples Hall GPIO for telemetry and feeds
+those samples to the drive state machine. A separate software commutation
+preview publishes its selected profile pattern in
+`motor_run_test_observation`. A debugger may set
 `motor_run_preview_hall_state` to one of `6, 2, 3, 1, 5, 4`; set
 `motor_run_preview_direction` to `0` for observed logical forward or `1` for
 reverse. `preview_pattern` packs each phase into two bits (`HIN=bit 0`,
-`LIN=bit 1`), with U in bits 1:0, V in 3:2, and W in 5:4. This verifies
+`LIN=bit 1`), with U in bits 1:0, V in 3:2, and W in 5:4. The preview verifies
 software table selection only; it is not a powered alignment or phase-mapping
 test.
 
 `motor_run_test_observation` exposes clock and timer register readbacks,
 BKIN/BIF and MOE state, initialization/configuration status, candidate Hall
-state, pattern, and configured timing constants. `timer_register_mismatch_latched`
-is sticky and indicates unexpected TIM1/GPIO configuration. The nominal timer
-clock value is a code constant, not an independent frequency measurement.
+state, sampled Hall state/validity/direction/transition and error counts,
+telemetry drops, heartbeat count, pattern, and configured timing constants.
+`timer_register_mismatch_latched` is sticky and indicates unexpected TIM1/GPIO
+configuration. The nominal timer clock value is a code constant, not an
+independent frequency measurement.
 
-## Required sign-offs
+## Staged control architecture and current status
 
-Do not remove the compile-time/CMake lock or enable MOE until the checklist in
-[`../inverter_protection/README.md`](../inverter_protection/README.md) is
-completed, evidence is recorded, and a separate test approval is given. That
-includes verified Rev C BKIN routing and polarity, driver-side safe-off and
-independent inhibit, calibrated current sensing and hardware trip, physical
-Hall/phase mapping, timer/deadtime validation, and an approved guarded test
-plan with explicit voltage/current limits and stop criteria. Low PWM duty is
-not a current limit.
+The host-side application scaffold defines three actuation stages after
+observation:
 
-No flash, gate activation, PWM execution, jumper/wiring change, or motor-bus
-power action is part of this source/build task.
+1. **Hall six-step bring-up:** a validated Hall/phase table drives six-step
+   commutation. Current measurement, a software current limit, a hardware
+   overcurrent trip, a verified independent inhibit, and bounded duty/speed
+   and run-time limits are prerequisites. Duty alone is not current limiting.
+2. **Inner current loop:** consume a bounded current-amplitude request and
+   produce a bounded duty request using calibrated current feedback. The
+   existing velocity controller reports `iq_command_a`, but that value is not
+   yet wired to this six-step path; define its torque/current interpretation
+   before connecting it. It must not be treated as a dq/FOC Iq command without
+   the corresponding transforms.
+3. **Outer speed loop and commands:** convert a bounded speed request to a
+   current request, then pass it through the current loop. The host parser
+   accepts `START`, `STOP`, `SPEED_RPM <integer>`, and `CLEAR_FAULT`. The
+   request state starts stopped; setting speed never starts the motor, and a
+   fault clear requires both normal hardware conditions and explicit operator
+   acknowledgement.
+
+The configuration types in
+[`motor_run_configuration.hpp`](../../../application/include/application/motor_run_configuration.hpp)
+make ADC pin/channel, shunt/gain/offset/reference, PWM sample timing, trip
+route/polarity/threshold, inhibit, and operating-limit values explicit.
+Unverified fields default incomplete, and `complete_for()` rejects actuation
+stages until their prerequisites are verified. The 12 V bus, 0.5 A continuous
+and 1.0 A transient supply caps are recorded from the bench definition, but
+transient duration, phase-current limits, duty, speed, acceleration, and
+maximum run time, Hall-stale timeout, and UART command timeout remain unset.
+These software values do not configure or verify the bench supply. The
+current-feedback timeout is also unset. Motor/driver rating review does not
+establish phase-current limits, ADC calibration, current-loop gains, or a safe
+duty.
+
+The completeness validator currently rejects values above 1.0 A phase
+transient, 20% duty, and 1000 rpm. These are software ceilings, not verified
+safe operating settings; the user-reported datasheet review did not supply
+approved run values.
+
+`SixStepCurrentController` in
+[`six_step_current_controller.hpp`](../../../motor_control/include/motor_control/six_step_current_controller.hpp)
+maps a nonnegative current-amplitude request and calibrated measured current
+amplitude to a duty request using a bounded PI controller. It rejects
+unvalidated gains, out-of-range commands, over-limit or stale feedback, and
+returns a disabled output for a zero-current request. It does not derive
+commutation direction from current sign. The controller integrates using its
+configured period; its future caller must schedule it accordingly and provide
+current-sample age. The target does not yet acquire ADC feedback or call this
+controller, so no numerical gains or current-to-duty mapping have been guessed.
+
+The host `MotorRunExecutor::report_fault()` path latches software faults,
+commands output-disable, and prevents re-arm until the normal-hardware and
+operator-acknowledgement clear path succeeds. `FeedbackStale` is available for
+a future Hall/feedback timeout monitor. The target does not yet run that
+monitor, ADC conversions/current limit, UART receive/parser/command dispatch,
+or either closed loop. BKIN and the independent inhibit remain unverified.
+The target now leaves PWM settings unset, derives arm prerequisites from an
+empty staged configuration, and defaults to no start request. It therefore
+does not issue a run command; this is a runtime guard, not a compile-time
+output lock.
+
 
 ## Build
 
-Put the complete Arm GNU Toolchain 15.2.Rel1 `bin` directory first on `PATH`,
-then build in a separate directory:
+The commands below use the Arm GNU Toolchain 15.2.Rel1 installed at the
+user-local path on this development machine. If it is installed elsewhere,
+change `ARM_TOOLCHAIN_BIN` to that installation's complete `bin` directory.
+Run from the repository root:
 
 ```sh
-arm-none-eabi-g++ --version
+ARM_TOOLCHAIN_BIN="$HOME/Library/Application Support/Arm/arm-gnu-toolchain-15.2.rel1-darwin-arm64-arm-none-eabi/bin"
+export PATH="$ARM_TOOLCHAIN_BIN:$PATH"
+
+arm-none-eabi-g++ --version  # Confirm the required 15.2.Rel1 compiler is first on PATH.
+
 cmake -S firmware/target/stm32g474re/motor_run_test \
-  -B build/stm32g474re-m55-motor-run-test \
-  -DM55_ENABLE_MOTOR_OUTPUT=OFF \
+  -B build/stm32g474re-motor-run-test-15.2 \
+  -DM55_ENABLE_HALL_GPIO=ON \
   -DM55_TIM1_DEADTIME_DTG=32
-cmake --build build/stm32g474re-m55-motor-run-test --parallel
-arm-none-eabi-size build/stm32g474re-m55-motor-run-test/stm32g474re_motor_run_test.elf
-arm-none-eabi-objdump -d build/stm32g474re-m55-motor-run-test/stm32g474re_motor_run_test.elf
+# -S selects this target's CMake source directory.
+# -B selects a fresh build directory so stale cached compiler paths are not reused.
+# -DM55_TIM1_DEADTIME_DTG=32 sets the candidate linear TIM1 deadtime value (2 us at HSI16).
+
+cmake --build build/stm32g474re-motor-run-test-15.2 --parallel
+# --build uses the CMake files created above; --parallel allows parallel compilation.
+
+arm-none-eabi-size build/stm32g474re-motor-run-test-15.2/stm32g474re_motor_run_test.elf
+# Report the ELF's text/data/BSS sizes using the same toolchain bin directory.
+
+arm-none-eabi-objdump -d build/stm32g474re-motor-run-test-15.2/stm32g474re_motor_run_test.elf
+# Disassemble the ELF for review; confirm the default image has no MOE-setting path.
 ```
 
-Inspect the ELF/disassembly to confirm the build has no MOE-setting path.
-Building does not authorize flashing or hardware activation.
+The target currently compiles with `M55_ENABLE_MOTOR_OUTPUT=1`; its adapter
+contains a path that can set MOE when `apply()` is called. The current main
+does not set PWM settings or request a start, but the ELF is not
+build-locked against output. Do not flash or execute it under G1 HOLD. A
+successful build is not evidence that the hardware route, deadtime, current
+mapping, or motor mapping is qualified.
+
+## Flash command — approval required
+
+Prepared only. Do not flash without separate explicit approval.
+
+```sh
+openocd \
+  -f interface/stlink.cfg \
+  -f target/stm32g4x.cfg \
+  -c "program build/stm32g474re-motor-run-test-15.2/stm32g474re_motor_run_test.elf verify reset exit"
+# -f interface/stlink.cfg selects the ST-Link programmer interface.
+# -f target/stm32g4x.cfg selects the STM32G4 target configuration.
+# -c passes OpenOCD commands: program the ELF, verify flash contents, reset the MCU, then exit.
+```

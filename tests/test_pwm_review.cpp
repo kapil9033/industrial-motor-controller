@@ -18,7 +18,7 @@ int main(){
     check(drive.configure_commutation(table),"fixture table");
     check(drive.set_pwm({1000,0.4F}),"fixture timing");
     check(drive.arm_motor_run({
-        true,true,true,true,true,true,true,true,true
+        true,true,true,true,true,true,true,true,true,true
     }),"arm synthetic PWM fixture");
     drive.sample_hall(seq[0]);
     check(drive.start(true,true,true),"software state only");
@@ -39,7 +39,7 @@ int main(){
     SixStepDrive other(seq);
     check(other.configure_commutation(table) && other.set_pwm({1000,0.4F}),"setup");
     check(other.arm_motor_run({
-        true,true,true,true,true,true,true,true,true
+        true,true,true,true,true,true,true,true,true,true
     }),"arm second synthetic PWM fixture");
     other.sample_hall(seq[0]);check(other.start(true,true,true),"start");
     PwmReviewLifecycle stale(2,1,*timing,2);

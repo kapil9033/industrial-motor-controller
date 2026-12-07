@@ -1,14 +1,16 @@
 #include "motor_control/pi_controller.hpp"
+#include "motor_control/finite.hpp"
+
 #include <algorithm>
-#include <cmath>
+
 namespace mc {
 PIController::PIController(float kp, float ki, float lo, float hi) noexcept
     : kp_(kp), ki_(ki), lo_(lo), hi_(hi) {}
 void PIController::reset() noexcept { integral_ = 0.0f; }
 float PIController::update(float setpoint, float measurement, float dt_s) noexcept {
-    if (!std::isfinite(setpoint) || !std::isfinite(measurement) ||
-        !std::isfinite(dt_s) || dt_s <= 0.0f || !std::isfinite(kp_) ||
-        !std::isfinite(ki_) || !std::isfinite(lo_) || !std::isfinite(hi_) || lo_ > hi_) {
+    if (!is_finite(setpoint) || !is_finite(measurement) ||
+        !is_finite(dt_s) || dt_s <= 0.0f || !is_finite(kp_) ||
+        !is_finite(ki_) || !is_finite(lo_) || !is_finite(hi_) || lo_ > hi_) {
         reset();
         return 0.0f; // host math fallback; hardware MUST independently gate output
     }

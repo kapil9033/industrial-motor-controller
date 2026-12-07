@@ -27,7 +27,7 @@ mc::CommutationTable synthetic_table()
 
 app::MotorRunPrerequisites valid_prerequisites()
 {
-    return {true, true, true, true, true, true, true, true, true};
+    return {true, true, true, true, true, true, true, true, true, true};
 }
 
 class FakePwm final : public platform::IPwm {
@@ -209,6 +209,40 @@ void test_disable_failure_after_start_is_reported()
           "failed output disable blocks subsequent start");
 }
 
+void test_stale_feedback_fault_disables_and_latches()
+{
+    const auto sequence = mc::profiles::DB42S03HallProfile::observed_sequence;
+    app::SixStepDrive drive(sequence);
+    FakePwm output;
+    FakeFaultInput fault_input;
+    app::MotorRunExecutor executor(drive, output, fault_input);
+
+    check(executor.configure_commutation(synthetic_table()),
+          "stale-feedback fixture table configured");
+    check(executor.set_pwm({20000U, 0.2F}),
+          "stale-feedback fixture PWM configured");
+    executor.sample_hall(sequence[0]);
+    check(executor.arm_motor_run(valid_prerequisites()),
+          "stale-feedback fixture armed");
+    check(executor.start(true, true, true),
+          "stale-feedback fixture starts");
+
+    executor.report_fault(app::Fault::FeedbackStale);
+    check(drive.has_fault() && drive.state() == app::DriveState::FaultLatched &&
+              !output.active &&
+              executor.output_command_state() ==
+                  app::MotorOutputCommandState::DisabledCommanded,
+          "reported stale feedback disables output and latches the drive fault");
+    check(!executor.arm_motor_run(valid_prerequisites()),
+          "latched feedback fault blocks re-arm");
+    check(!executor.clear_fault(false, true),
+          "fault cannot clear before hardware is reported normal");
+    check(executor.clear_fault(true, true),
+          "fault clears only after safe hardware and operator acknowledgement");
+    check(!drive.motor_run_armed() && !output.active,
+          "fault clear does not arm or restart the motor");
+}
+
 } // namespace
 
 int main()
@@ -217,5 +251,6 @@ int main()
     test_runtime_faults_fail_closed();
     test_disable_failure_blocks_output();
     test_disable_failure_after_start_is_reported();
+    test_stale_feedback_fault_disables_and_latches();
     std::cout << "PASS: motor-run output orchestration tests\n";
 }

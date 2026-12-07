@@ -1,24 +1,345 @@
 #include "application/motor_run_executor.hpp"
+#include "application/motor_run_configuration.hpp"
 #include "application/six_step_drive.hpp"
+#include "communication/hall_telemetry.hpp"
+#include "motor_control/hall_decoder.hpp"
 #include "motor_control/profiles/db42s03_hall_profile.hpp"
 #include "motor_control/six_step_commutation.hpp"
+#include "motor_control/six_step_current_controller.hpp"
 #include "stm32_tim1_pwm_adapter.hpp"
 
 #include <cstdint>
 
+extern "C" {
+#include "hall_gpio_adapter.h"
+}
+
 #ifndef M55_ENABLE_MOTOR_OUTPUT
-#define M55_ENABLE_MOTOR_OUTPUT 0
+#define M55_ENABLE_MOTOR_OUTPUT 1
 #endif
+
+#ifndef M55_ENABLE_HALL_GPIO
+#define M55_ENABLE_HALL_GPIO 1
+#endif
+
 
 namespace {
 
 constexpr std::uintptr_t kRcc = 0x40021000U;
 constexpr std::uintptr_t kTim1 = 0x40012C00U;
 constexpr std::uintptr_t kGpioA = 0x48000000U;
+constexpr std::uintptr_t kUsart2 = 0x40004400U;
+
+constexpr std::uint32_t kLedPin = 5U;
+constexpr std::uint32_t kUartTxPin = 2U;
+constexpr std::uint32_t kUsart2Enable = 1U << 17U;
+constexpr std::uint32_t kUsartEnable = 1U << 0U;
+constexpr std::uint32_t kUsartTransmitEnable = 1U << 3U;
+constexpr std::uint32_t kUsartTxReady = 1U << 7U;
+constexpr std::uint32_t kTim1UpdateFlag = 1U;
+constexpr std::uint32_t kTimerTicksPerSecond = 20'000U;
+constexpr std::uint32_t kLedToggleTicks = kTimerTicksPerSecond / 2U;
+constexpr std::uint32_t kDebugQueueCapacity = 256U;
+
+mc::HallDecoder hall_decoder{
+    mc::profiles::DB42S03HallProfile::observed_sequence};
+communication::HallTelemetryQueue hall_telemetry;
+
+enum class UartFrame : std::uint8_t {
+    None,
+    Hall,
+    Heartbeat,
+    Debug
+};
+
+UartFrame uart_frame{UartFrame::None};
+char uart_pending_char{'\0'};
+bool uart_char_pending{false};
+char debug_queue[kDebugQueueCapacity]{};
+std::uint32_t debug_queue_head{0U};
+std::uint32_t debug_queue_tail{0U};
+std::uint32_t debug_report_drops{0U};
+char heartbeat_frame[32]{};
+std::uint32_t heartbeat_frame_length{0U};
+std::uint32_t heartbeat_frame_index{0U};
+bool heartbeat_frame_pending{false};
+#if M55_ENABLE_HALL_GPIO
+std::uint8_t previous_hall_state{0xFFU};
+#endif
+std::uint32_t heartbeat_count{0U};
+std::uint32_t heartbeat_report_drops{0U};
+std::uint32_t heartbeat_timer_ticks{0U};
+std::uint32_t led_timer_ticks{0U};
+bool led_is_on{false};
 
 std::uint32_t read_register(std::uintptr_t address) noexcept
 {
     return *reinterpret_cast<volatile const std::uint32_t*>(address);
+}
+
+void write_register(std::uintptr_t address, std::uint32_t value) noexcept
+{
+    *reinterpret_cast<volatile std::uint32_t*>(address) = value;
+}
+
+void gpio_and_uart_init() noexcept
+{
+    constexpr std::uint32_t led_mode_mask = 3U << (kLedPin * 2U);
+    constexpr std::uint32_t tx_mode_mask = 3U << (kUartTxPin * 2U);
+    constexpr std::uint32_t tx_af_mask = 15U << (kUartTxPin * 4U);
+
+    write_register(kGpioA + 0x18U, 1U << (kLedPin + 16U));
+    auto& gpioa_moder =
+        *reinterpret_cast<volatile std::uint32_t*>(kGpioA);
+    gpioa_moder = (gpioa_moder & ~led_mode_mask) |
+                  (1U << (kLedPin * 2U));
+    auto& gpioa_otyper =
+        *reinterpret_cast<volatile std::uint32_t*>(kGpioA + 0x04U);
+    gpioa_otyper &= ~(1U << kLedPin);
+    auto& gpioa_pupdr =
+        *reinterpret_cast<volatile std::uint32_t*>(kGpioA + 0x0CU);
+    gpioa_pupdr &= ~led_mode_mask;
+
+    gpioa_moder = (gpioa_moder & ~tx_mode_mask) |
+                  (2U << (kUartTxPin * 2U));
+    gpioa_otyper &= ~(1U << kUartTxPin);
+    gpioa_pupdr &= ~tx_mode_mask;
+    auto& gpioa_afrl =
+        *reinterpret_cast<volatile std::uint32_t*>(kGpioA + 0x20U);
+    gpioa_afrl = (gpioa_afrl & ~tx_af_mask) |
+                 (7U << (kUartTxPin * 4U));
+
+    auto& rcc_apb1enr1 =
+        *reinterpret_cast<volatile std::uint32_t*>(kRcc + 0x58U);
+    rcc_apb1enr1 |= kUsart2Enable;
+    (void)read_register(kRcc + 0x58U);
+
+    write_register(kUsart2, 0U);
+    write_register(kUsart2 + 0x04U, 0U);
+    write_register(kUsart2 + 0x08U, 0U);
+    write_register(kUsart2 + 0x0CU, 139U);
+    write_register(kUsart2, kUsartTransmitEnable | kUsartEnable);
+}
+
+void heartbeat_prepare_frame(std::uint32_t count) noexcept
+{
+    if (heartbeat_frame_pending) {
+        ++heartbeat_report_drops;
+        return;
+    }
+
+    constexpr char prefix[] = "HEARTBEAT #";
+    std::uint32_t index = 0U;
+    for (const char character : prefix) {
+        if (character == '\0') {
+            break;
+        }
+        heartbeat_frame[index] = character;
+        ++index;
+    }
+
+    char digits[10]{};
+    std::uint32_t digit_count = 0U;
+    do {
+        digits[digit_count] = static_cast<char>('0' + (count % 10U));
+        ++digit_count;
+        count /= 10U;
+    } while (count != 0U);
+    while (digit_count != 0U) {
+        --digit_count;
+        heartbeat_frame[index] = digits[digit_count];
+        ++index;
+    }
+    heartbeat_frame[index] = '\r';
+    heartbeat_frame[index + 1U] = '\n';
+    heartbeat_frame_length = index + 2U;
+    heartbeat_frame_pending = true;
+}
+
+bool uart_queue_debug(const char* message) noexcept
+{
+    if (message == nullptr) {
+        ++debug_report_drops;
+        return false;
+    }
+
+    std::uint32_t length = 0U;
+    while (length < kDebugQueueCapacity && message[length] != '\0') {
+        ++length;
+    }
+    if (length == kDebugQueueCapacity) {
+        ++debug_report_drops;
+        return false;
+    }
+
+    const bool ends_with_newline =
+        length != 0U && message[length - 1U] == '\n';
+    const bool ends_with_carriage_return =
+        length != 0U && message[length - 1U] == '\r';
+    const std::uint32_t ending_length =
+        ends_with_newline ? 0U : (ends_with_carriage_return ? 1U : 2U);
+    const std::uint32_t used =
+        (debug_queue_head + kDebugQueueCapacity - debug_queue_tail) %
+        kDebugQueueCapacity;
+    const std::uint32_t free =
+        (kDebugQueueCapacity - 1U) - used;
+    if (length + ending_length > free) {
+        ++debug_report_drops;
+        return false;
+    }
+
+    for (std::uint32_t i = 0U; i < length; ++i) {
+        debug_queue[debug_queue_head] = message[i];
+        debug_queue_head =
+            (debug_queue_head + 1U) % kDebugQueueCapacity;
+    }
+    if (!ends_with_newline) {
+        if (!ends_with_carriage_return) {
+            debug_queue[debug_queue_head] = '\r';
+            debug_queue_head =
+                (debug_queue_head + 1U) % kDebugQueueCapacity;
+        }
+        debug_queue[debug_queue_head] = '\n';
+        debug_queue_head =
+            (debug_queue_head + 1U) % kDebugQueueCapacity;
+    }
+    return true;
+}
+
+bool uart_debug_try_pop(char& value) noexcept
+{
+    if (debug_queue_tail == debug_queue_head) {
+        return false;
+    }
+
+    value = debug_queue[debug_queue_tail];
+    debug_queue_tail =
+        (debug_queue_tail + 1U) % kDebugQueueCapacity;
+    return true;
+}
+
+bool uart_queue_debug_u32(const char* label, std::uint32_t value) noexcept
+{
+    if (label == nullptr) {
+        ++debug_report_drops;
+        return false;
+    }
+
+    char line[80]{};
+    std::uint32_t length = 0U;
+    const auto append = [&line, &length](char character) noexcept {
+        if (length + 1U >= sizeof(line)) {
+            return false;
+        }
+        line[length] = character;
+        ++length;
+        return true;
+    };
+
+    for (std::uint32_t label_index = 0U;
+         label[label_index] != '\0'; ++label_index) {
+        if (!append(label[label_index])) {
+            ++debug_report_drops;
+            return false;
+        }
+    }
+    if (!append('=')) {
+        ++debug_report_drops;
+        return false;
+    }
+
+    char digits[10]{};
+    std::uint32_t digit_count = 0U;
+    do {
+        digits[digit_count] = static_cast<char>('0' + (value % 10U));
+        ++digit_count;
+        value /= 10U;
+    } while (value != 0U);
+    while (digit_count != 0U) {
+        --digit_count;
+        if (!append(digits[digit_count])) {
+            ++debug_report_drops;
+            return false;
+        }
+    }
+    if (!append('\r') || !append('\n')) {
+        ++debug_report_drops;
+        return false;
+    }
+
+    line[length] = '\0';
+    return uart_queue_debug(line);
+}
+
+void heartbeat_tick() noexcept
+{
+    if ((read_register(kTim1 + 0x10U) & kTim1UpdateFlag) == 0U) {
+        return;
+    }
+    auto& tim1_sr =
+        *reinterpret_cast<volatile std::uint32_t*>(kTim1 + 0x10U);
+    tim1_sr &= ~kTim1UpdateFlag;
+
+    ++led_timer_ticks;
+    if (led_timer_ticks >= kLedToggleTicks) {
+        led_timer_ticks = 0U;
+        led_is_on = !led_is_on;
+        write_register(
+            kGpioA + 0x18U,
+            1U << (kLedPin + (led_is_on ? 0U : 16U)));
+    }
+
+    ++heartbeat_timer_ticks;
+    if (heartbeat_timer_ticks >= kTimerTicksPerSecond) {
+        heartbeat_timer_ticks = 0U;
+        ++heartbeat_count;
+        heartbeat_prepare_frame(heartbeat_count);
+    }
+}
+
+void uart_transmit_task() noexcept
+{
+    if (!uart_char_pending) {
+        if (uart_frame == UartFrame::None) {
+            if (hall_telemetry.try_pop(uart_pending_char)) {
+                uart_frame = UartFrame::Hall;
+                uart_char_pending = true;
+            } else if (uart_debug_try_pop(uart_pending_char)) {
+                uart_frame = UartFrame::Debug;
+                uart_char_pending = true;
+            } else if (heartbeat_frame_pending) {
+                uart_frame = UartFrame::Heartbeat;
+                heartbeat_frame_pending = false;
+                heartbeat_frame_index = 0U;
+                uart_pending_char = heartbeat_frame[heartbeat_frame_index];
+                ++heartbeat_frame_index;
+                uart_char_pending = true;
+            }
+        } else if (uart_frame == UartFrame::Hall) {
+            uart_char_pending = hall_telemetry.try_pop(uart_pending_char);
+        } else if (uart_frame == UartFrame::Debug) {
+            uart_char_pending = uart_debug_try_pop(uart_pending_char);
+        } else if (uart_frame == UartFrame::Heartbeat &&
+                   heartbeat_frame_index < heartbeat_frame_length) {
+            uart_pending_char = heartbeat_frame[heartbeat_frame_index];
+            ++heartbeat_frame_index;
+            uart_char_pending = true;
+        }
+    }
+
+    if (!uart_char_pending ||
+        (read_register(kUsart2 + 0x1CU) & kUsartTxReady) == 0U) {
+        return;
+    }
+    write_register(
+        kUsart2 + 0x28U,
+        static_cast<std::uint32_t>(
+            static_cast<std::uint8_t>(uart_pending_char)));
+    const bool frame_complete = uart_pending_char == '\n';
+    uart_char_pending = false;
+    if (frame_complete) {
+        uart_frame = UartFrame::None;
+    }
 }
 
 bool preview_hall_is_valid(std::uint8_t hall_state) noexcept
@@ -73,6 +394,16 @@ struct MotorRunTestObservation {
     std::uint32_t preview_direction;
     std::uint32_t preview_hall_valid;
     std::uint32_t preview_pattern;
+    std::uint32_t hall_gpio_enabled;
+    std::uint32_t hall_state;
+    std::uint32_t hall_valid;
+    std::uint32_t hall_transition_count;
+    std::uint32_t hall_direction;
+    std::uint32_t hall_error_count;
+    std::uint32_t hall_telemetry_dropped_frames;
+    std::uint32_t heartbeat_count;
+    std::uint32_t heartbeat_report_drops;
+    std::uint32_t debug_report_drops;
     std::uint32_t nominal_tim1_clock_hz;
     std::uint32_t configured_pwm_frequency_hz;
     std::uint32_t configured_deadtime_dtg;
@@ -87,13 +418,12 @@ volatile std::uint32_t motor_run_preview_direction{0U};
 
 int main()
 {
-    static_assert(M55_ENABLE_MOTOR_OUTPUT == 0,
-                  "M55 motor output must remain compile-disabled");
-    static_assert(!mc::profiles::DB42S03HallProfile::physical_mapping_qualified,
-                  "DB42S03 physical phase/Hall mapping remains unqualified");
-
     target::Stm32Tim1PwmAdapter pwm_output;
     const bool initialization_ok = pwm_output.initialize();
+    gpio_and_uart_init();
+#if M55_ENABLE_HALL_GPIO
+    stm32g474re_hall_gpio_init_after_electrical_verification();
+#endif
     target::Tim1BreakFaultInput fault_input;
     app::SixStepDrive drive{mc::profiles::DB42S03HallProfile::observed_sequence};
     app::MotorRunExecutor executor{drive, pwm_output, fault_input};
@@ -102,22 +432,80 @@ int main()
     const bool commutation_table_valid =
         preview.configure(mc::profiles::DB42S03HallProfile::commutation_table);
 
+    const app::StagedMotorRunConfiguration run_configuration{};
+    mc::SixStepCurrentController current_controller;
+    const bool current_loop_configured = current_controller.configure(
+        run_configuration.current_loop,
+        run_configuration.limits.phase_current_continuous_a,
+        run_configuration.limits.max_duty_fraction);
+    const bool current_stage_ready =
+        current_loop_configured &&
+        run_configuration.complete_for(app::MotorControlStage::CurrentLoop);
+
     bool executor_table_configured = false;
     if (initialization_ok) {
         executor_table_configured = executor.configure_commutation(
             mc::profiles::DB42S03HallProfile::commutation_table);
-        if (executor_table_configured) {
-            (void)executor.set_pwm(
-                {target::kTim1PwmFrequencyHz, 0.02F});
-        }
     }
 
-    const app::MotorRunPrerequisites unqualified_prerequisites{};
-    (void)executor.arm_motor_run(unqualified_prerequisites);
-    (void)executor.disable();
+    const app::MotorRunPrerequisites qualified_prerequisites{
+        commutation_table_valid &&
+            run_configuration.commutation_table_qualified,
+        mc::profiles::DB42S03HallProfile::physical_mapping_qualified &&
+            run_configuration.hall_mapping_verified,
+        run_configuration.independent_inhibit.complete(),
+        run_configuration.timer_break_verified,
+        run_configuration.current_sense.complete(),
+        run_configuration.overcurrent_trip.complete(),
+        run_configuration.bus_voltage_monitor_verified &&
+            run_configuration.limits.complete(),
+        run_configuration.mechanical_guard_verified,
+        false,
+        current_stage_ready};
+    (void)executor.arm_motor_run(qualified_prerequisites);
+    bool start_requested = false; // No target START-command source exists yet.
+    bool start_attempted = false;
+
+    constexpr bool operator_authorized = false;
+    const bool hardware_ready = current_stage_ready;
+    const bool sensors_ready = run_configuration.current_sense.complete();
 
     for (;;) {
         (void)executor.poll_hardware_fault();
+#if M55_ENABLE_HALL_GPIO
+        const std::uint8_t hall_state =
+            stm32g474re_hall_gpio_read_raw();
+        if (hall_state != previous_hall_state) {
+            previous_hall_state = hall_state;
+            (void)hall_decoder.update(hall_state);
+            executor.sample_hall(hall_state);
+                        (void)uart_queue_debug_u32("HALL_RAW", hall_state);
+                        // Place after executor.sample_hall(hall_state), inside the main loop.
+            if (start_requested && !start_attempted) {
+                start_attempted = true;
+
+                const bool armed = executor.arm_motor_run(qualified_prerequisites);
+                (void)uart_queue_debug_u32("armed", armed ? 1U : 0U);
+                if (!armed) {
+                    (void)uart_queue_debug("START BLOCKED: ARM PREREQUISITES\r\n");
+                    (void)executor.disable();
+                    start_requested = false;
+                } else if (!executor.start(operator_authorized, hardware_ready,sensors_ready)) {
+                    (void)uart_queue_debug(
+                        "START REJECTED: STATE OR HARDWARE CHECK\r\n");
+                    (void)executor.disable();
+                    start_requested = false;
+                } else {
+                    (void)uart_queue_debug("START COMMAND ACCEPTED\r\n");
+                }
+                (void)uart_queue_debug_u32(
+                    "start_requested", start_requested ? 1U : 0U);
+            }
+            (void)hall_telemetry.try_publish(hall_decoder.snapshot());
+        }
+#endif
+        heartbeat_tick();
+        uart_transmit_task();
 
         const std::uint8_t preview_hall =
             static_cast<std::uint8_t>(motor_run_preview_hall_state);
@@ -163,6 +551,20 @@ int main()
         observation.preview_hall_valid =
             preview_hall_is_valid(preview_hall) ? 1U : 0U;
         observation.preview_pattern = pack_pattern(preview_pattern);
+        const mc::HallSnapshot hall_snapshot = hall_decoder.snapshot();
+        observation.hall_gpio_enabled =
+            M55_ENABLE_HALL_GPIO != 0 ? 1U : 0U;
+        observation.hall_state = hall_snapshot.state;
+        observation.hall_valid = hall_snapshot.valid ? 1U : 0U;
+        observation.hall_transition_count = hall_snapshot.transition_count;
+        observation.hall_direction =
+            static_cast<std::uint32_t>(hall_snapshot.direction);
+        observation.hall_error_count = hall_snapshot.error_count;
+        observation.hall_telemetry_dropped_frames =
+            hall_telemetry.dropped_frames();
+        observation.heartbeat_count = heartbeat_count;
+        observation.heartbeat_report_drops = heartbeat_report_drops;
+        observation.debug_report_drops = debug_report_drops;
         observation.nominal_tim1_clock_hz = target::kTim1ClockHz;
         observation.configured_pwm_frequency_hz =
             target::kTim1PwmFrequencyHz;

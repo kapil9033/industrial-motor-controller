@@ -22,6 +22,7 @@ public:
     bool arm_motor_run(const MotorRunPrerequisites& prerequisites) noexcept;
     bool start(bool authorized, bool hardware_ready, bool sensors_ready) noexcept;
     bool poll_hardware_fault() noexcept;
+    void report_fault(Fault fault) noexcept;
     void sample_hall(std::uint8_t raw_state) noexcept;
     void set_direction(mc::CommutationDirection direction) noexcept;
     bool stop() noexcept;

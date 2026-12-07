@@ -147,7 +147,15 @@ bool SixStepDrive::motor_run_armed() const noexcept
 
 void SixStepDrive::latch_hardware_trip() noexcept
 {
-    faults_.report(Fault::HardwareTrip);
+    latch_fault(Fault::HardwareTrip);
+}
+
+void SixStepDrive::latch_fault(Fault fault) noexcept
+{
+    if (fault == Fault::None) {
+        return;
+    }
+    faults_.report(fault);
     state_machine_.trip();
     motor_run_gate_.disarm();
     force_all_off();
@@ -155,18 +163,12 @@ void SixStepDrive::latch_hardware_trip() noexcept
 
 void SixStepDrive::latch_output_failure() noexcept
 {
-    faults_.report(Fault::OutputFailure);
-    state_machine_.trip();
-    motor_run_gate_.disarm();
-    force_all_off();
+    latch_fault(Fault::OutputFailure);
 }
 
 void SixStepDrive::latch_sensor_fault() noexcept
 {
-    faults_.report(Fault::SensorInvalid);
-    state_machine_.trip();
-    motor_run_gate_.disarm();
-    force_all_off();
+    latch_fault(Fault::SensorInvalid);
 }
 
 void SixStepDrive::force_all_off() noexcept
