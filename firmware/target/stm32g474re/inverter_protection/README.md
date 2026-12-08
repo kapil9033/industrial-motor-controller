@@ -71,11 +71,13 @@ startup, brownout or partial power, and do not demonstrate the intended
 inactive state (HIN low, LIN high) at the driver pins. The off-state and
 independent hardware-inhibit/BREAK behavior therefore remain unverified.
 
-## User-reported bench checks — 2026-12-07
+## User-reported bench checks — record entered 2026-12-07
 
 These are operator reports, not independently reviewed measurements or G1
-sign-offs. The individual inspection dates were not supplied; 2026-12-07 is
-the date this repository record was entered.
+sign-offs. The user confirms that the testbench hardware setup has not changed
+since these checks and considers the reported verifications valid for the
+current setup regardless of the record date. Individual inspection dates were
+not supplied; 2026-12-07 is the record-entry date, not a validity cutoff.
 
 | Check | Reported status | Scope still unknown |
 | --- | --- | --- |
@@ -84,9 +86,10 @@ the date this repository record was entered.
 | JP1, JP2, JP3, J5 and J6 | Checked | Individual positions were not supplied; no route or protection qualification follows from the checks alone. |
 | DB42S03 motor and L6398/IHM08M1 ratings | Reviewed against manufacturer datasheets | The review does not define verified operating current, duty, thermal limits, or protection thresholds for the installed assembly. |
 
-The user has also previously reported physical Hall/phase mapping
-verification. Its detailed measurement record is not in this repository.
-None of these reports closes a complete M55 sign-off item or releases G1.
+The user has also reported physical Hall/phase mapping verification and
+confirms it remains valid for the unchanged setup. Its detailed measurement
+record is not in this repository. None of these reports closes a complete M55
+sign-off item or releases G1.
 
 The previously read `tim1_bkin_idle_test` register state reported HSI16,
 `PSC=0` and `ARR=799`, corresponding nominally to 20 kHz (50 µs); this verifies

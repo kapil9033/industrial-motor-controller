@@ -31,9 +31,11 @@ Visually inspected official DS12288 Rev6 table13 printed pp73–74 and IHM08M1 s
 
 Nanotec operator-supplied four pole-pair, open collector, wire colors and Hall offset assertions remain unverified. Product page confirms ratings but official one-page PDF screenshot again failed; no commutation table extracted. Existing measured sequence 6,2,3,1,5,4 logical forward remains authoritative for recorded wiring only; supplied example sequence must not replace it without bit order/direction/phase evidence.
 
-## User-reported verification update — 2026-12-07
+## User-reported verification update — record entered 2026-12-07
 
-This is the record-entry date; individual check dates were not supplied.
+Individual check dates were not supplied. The user confirms the testbench
+hardware setup has not changed since these checks and considers them valid
+for the current setup; the record date is not a validity cutoff.
 The user reports that J1 wiring/insulation was checked/addressed, J9 was
 confirmed OPEN, JP1/JP2/JP3/J5/J6 were checked (individual positions were not
 provided), and DB42S03 plus L6398/IHM08M1 ratings were reviewed against
