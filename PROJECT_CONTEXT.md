@@ -9,7 +9,15 @@
 
 ---
 
-## Embedded math header compatibility — current checkpoint (2026-12-09)
+## Low-level firmware readability — current checkpoint (2026-12-09)
+
+- Operator requested brief comments for register addresses and similar low-level code. Added persistent convention to AGENTS.md.
+- Named DWT/CoreDebug registers, enable masks and nominal timing constants in motor_run_test/main.cpp; explained CYCCNT reads, unsigned wrap handling, nominal microsecond conversion and Hall timestamp purpose. Added UART and ADC register/bit comments in the newly developed acquisition path. No intentional behavior or configuration change.
+- Comment/constant refactor only; build not executed here. Earlier ARM compiler compatibility fix still awaits reported local validation. G1 HOLD remains.
+
+---
+
+## Embedded math header compatibility — prior checkpoint (2026-12-09)
 
 - Operator reported ARM GCC 14.3.1+st.2 target build failure in libstdc++ special-function headers (std::__throw_domain_error unavailable) while compiling velocity_controller.cpp, hall_speed_estimator.cpp and feedback_loop.cpp.
 - Replaced their hosted cmath dependency with existing freestanding finite check and new float magnitude helper; no compiler installation changes, gain/limit changes, or physical output authorization. Exact root cause within toolchain headers not independently established.

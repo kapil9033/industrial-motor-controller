@@ -33,12 +33,21 @@ constexpr std::uintptr_t kTim1 = 0x40012C00U;
 constexpr std::uintptr_t kGpioA = 0x48000000U;
 constexpr std::uintptr_t kUsart2 = 0x40004400U;
 
+// Cortex-M4 CoreDebug / Data Watchpoint and Trace (DWT) registers.
+constexpr std::uintptr_t kCoreDebugDemcr = 0xE000EDFCU; // Debug Exception and Monitor Control
+constexpr std::uintptr_t kDwtCtrl = 0xE0001000U;       // DWT control register
+constexpr std::uintptr_t kDwtCyccnt = 0xE0001004U;     // 32-bit CPU cycle counter
+constexpr std::uint32_t kTraceEnable = 1U << 24U;      // DEMCR.TRCENA
+constexpr std::uint32_t kCycleCounterEnable = 1U;      // DWT_CTRL.CYCCNTENA
+constexpr std::uint32_t kNominalCyclesPerUs = 16U;      // HSI16 core clock / 1 MHz
+constexpr std::uint32_t kHallObservationTimeoutUs = 1'000'000U; // 1 s; observation only
+
 constexpr std::uint32_t kLedPin = 5U;
 constexpr std::uint32_t kUartTxPin = 2U;
 constexpr std::uint32_t kUartRxPin = 3U;
 constexpr std::uint32_t kUsartReceiveEnable = 1U << 2U;
-constexpr std::uint32_t kUsartRxReady = 1U << 5U;
-constexpr std::uint32_t kUsartRxErrors = 0x0FU;
+constexpr std::uint32_t kUsartRxReady = 1U << 5U; // USART_ISR.RXNE: received byte available
+constexpr std::uint32_t kUsartRxErrors = 0x0FU; // USART_ISR PE, FE, NE, ORE error flags
 constexpr std::uint32_t kUsart2Enable = 1U << 17U;
 constexpr std::uint32_t kUsartEnable = 1U << 0U;
 constexpr std::uint32_t kUsartTransmitEnable = 1U << 3U;
@@ -482,13 +491,14 @@ int main()
     (void)executor.arm_motor_run(qualified_prerequisites);
     communication::MotorCommandParser command_parser;
     // Dedicated cycle-counter observation clock, nominal HSI16, not a control deadline source.
-    auto& demcr=*reinterpret_cast<volatile std::uint32_t*>(0xE000EDFCU);
-    auto& dwt_control=*reinterpret_cast<volatile std::uint32_t*>(0xE0001000U);
-    demcr|=1U<<24U;dwt_control|=1U;
-    std::uint32_t previous_cycles=read_register(0xE0001004U);
-    std::uint64_t elapsed_cycles=0;
+    auto& demcr = *reinterpret_cast<volatile std::uint32_t*>(kCoreDebugDemcr);
+    auto& dwt_control = *reinterpret_cast<volatile std::uint32_t*>(kDwtCtrl);
+    demcr |= kTraceEnable;          // Enable access to trace hardware.
+    dwt_control |= kCycleCounterEnable; // Start counting processor cycles.
+    std::uint32_t previous_cycles = read_register(kDwtCyccnt); // Initial counter baseline.
+    std::uint64_t elapsed_cycles = 0; // Extended elapsed-cycle accumulator.
     mc::HallSpeedTracker speed_tracker{mc::profiles::DB42S03HallProfile::observed_sequence,
-        mc::profiles::DB42S03HallProfile::hall_impulses_per_rev,1000000U};
+        mc::profiles::DB42S03HallProfile::hall_impulses_per_rev,kHallObservationTimeoutUs};
     target::Stm32AdcObservation adc_observation;
     // Opt-in raw acquisition only; no calibrated/current feedback authorization.
 #ifdef M55_ENABLE_ADC_OBSERVATION
@@ -506,28 +516,30 @@ int main()
 
     for (;;) {
         (void)executor.poll_hardware_fault();
-        const auto cycles=read_register(0xE0001004U);
-        elapsed_cycles+=static_cast<std::uint32_t>(cycles-previous_cycles);
-        previous_cycles=cycles;
-        const auto now_us=elapsed_cycles/16U;
+        const auto cycles = read_register(kDwtCyccnt); // Read current CPU cycle count.
+        // Unsigned subtraction handles one 32-bit counter rollover between reads.
+        // Multiple missed wraps or debugger halts can invalidate elapsed-time estimates.
+        elapsed_cycles += static_cast<std::uint32_t>(cycles - previous_cycles);
+        previous_cycles = cycles;
+        const auto now_us = elapsed_cycles / kNominalCyclesPerUs; // Nominal elapsed microseconds.
 #if M55_ENABLE_HALL_GPIO
         const std::uint8_t hall_state =
             stm32g474re_hall_gpio_read_raw();
         if (hall_state != previous_hall_state) {
             previous_hall_state = hall_state;
             (void)hall_decoder.update(hall_state);
-            (void)speed_tracker.update(hall_state,now_us);
+            (void)speed_tracker.update(hall_state,now_us); // Timestamp Hall transition for RPM estimation.
             executor.sample_hall(hall_state);
             (void)uart_queue_debug_u32("HALL_RAW", hall_state);
             (void)hall_telemetry.try_publish(hall_decoder.snapshot());
         }
 #endif
         // Bounded UART receive: at most one byte per loop, independent of Hall edges.
-        const auto uart_status=read_register(kUsart2 + 0x1CU);
+        const auto uart_status=read_register(kUsart2 + 0x1CU); // USART_ISR: RX and error flags.
         if ((uart_status & kUsartRxErrors)!=0U) {
             if ((uart_status & kUsartRxReady)!=0U)
                 (void)read_register(kUsart2 + 0x24U);
-            write_register(kUsart2 + 0x20U,kUsartRxErrors);
+            write_register(kUsart2 + 0x20U,kUsartRxErrors); // USART_ICR: clear RX error flags.
             command_parser.discard_line();
             (void)executor.disable();
             (void)uart_queue_debug("ERR UART RX");

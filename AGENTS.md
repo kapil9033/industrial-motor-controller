@@ -5,6 +5,11 @@
 - M9 is the software baseline. The DB42S03 Hall sequence `6 → 2 → 3 → 1 → 5 → 4 → 6` defines logical forward for the observed manual rotation. Mechanical CW/CCW is unassigned. The USB-only capture reported zero decoder errors in recovered frames. Sustained reverse reporting and UART delivery gaps remain open. See [Hall validation](hardware/v0_1/hall_sensor_validation.md).
 - Keep **G1 HOLD** and the Jesverty motor supply disconnected. Obtain explicit approval before applying motor power, flashing, activating gates, executing PWM, changing jumpers or wiring, committing, or pushing to GitHub. Approval for a diagnostic step does not release G1. Follow [system safety](docs/safety.md) and the [gate-driver safety checklist](hardware/v0_1/gate_driver_safety_checklist.md).
 
+## Firmware readability convention
+
+- Use descriptive named constants for memory-mapped register addresses, offsets, masks and timing values where practical. Add concise comments naming the peripheral/register/bit, what the operation does and why it is needed. Include units and clock assumptions for conversions or delays; cite the relevant reference manual/datasheet section when known. Distinguish nominal assumptions from measured values.
+- Apply this convention to every new or changed low-level firmware block, including ADC, PWM, GPIO, UART, timer and Cortex-M debug registers. Do not silently change behavior while making readability-only edits.
+
 ## Build and test
 
 Run host checks from the repository root:
