@@ -9,7 +9,15 @@
 
 ---
 
-## UART command reception — current checkpoint (2026-12-09)
+## Feedback acquisition and cascade — current checkpoint (2026-12-09)
+
+- Main baseline 369105772a04746e44db89a47cba418345d708d4 after PR3 merge. Added opt-in ADC1 raw observation (PA0/PC1/PC0 ADC1 channels 1/7/6 per DS12288 Rev6 table12 page59), bounded init and polling, raw frame/status readback. RM0440 Rev9 ADC initialization text reviewed, screenshot unavailable. No PWM-synchronized acquisition or calibrated feedback claim. Hardware route/ADC calibration still pending. ADC option OFF by default.
+- Added portable three-shunt conversion and scheduled speed/current PI cascade with explicit timestamps, sample validity and limits, sticky faults and acceleration ramp. Target connects nominal DWT-timestamped Hall speed and raw ADC observation to calculation-only preview (zero demand, incomplete configuration); no physical duty dispatch. DWT not qualified scheduler. Target motor output compile definition now 0, not electrical proof of idle safety.
+- Added targeted host test for raw conversion/default rejection; no build or target execution verified. Existing UART START authorization unchanged. G1 HOLD; no flash/power/wiring changes. Actual synchronized ADC, validated gains, control scheduler and physical closed-loop execution remain open.
+
+---
+
+## UART command reception — prior checkpoint (2026-12-09)
 
 - bench-control-config baseline 8b8ef5fb4188864c755037c9834094a7b8b4aeb9. Added USART2 RX and bounded ASCII START/STOP/STATUS parser to motor_run_test. Commands processed outside Hall-edge block. START remains rejected by unchanged qualification and operator authorization; STOP requests disable; STATUS queues observation. No automatic retry, no duty/speed control or physical activation added.
 - Parser tests registered, not executed here; target build and UART electrical behavior unverified. Existing G1 HOLD unchanged. No flash or hardware changes. Existing current-loop/ADC/timeout integration remains incomplete.

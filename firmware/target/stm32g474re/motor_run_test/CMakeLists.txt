@@ -14,6 +14,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 
+option(M55_ENABLE_ADC_OBSERVATION "Build raw ADC diagnostic acquisition" OFF)
+
 option(M55_ENABLE_HALL_GPIO
     "Sample Hall inputs after electrical verification" ON)
 
@@ -28,6 +30,11 @@ add_executable(stm32g474re_motor_run_test
     "${STARTUP}"
     main.cpp
     stm32_tim1_pwm_adapter.cpp
+    stm32_adc_observation.cpp
+    "${PROJECT_ROOT}/firmware/application/src/feedback_loop.cpp"
+    "${PROJECT_ROOT}/firmware/motor_control/src/hall_speed_estimator.cpp"
+    "${PROJECT_ROOT}/firmware/motor_control/src/hall_speed_tracker.cpp"
+    "${PROJECT_ROOT}/firmware/motor_control/src/velocity_controller.cpp"
     "${PROJECT_ROOT}/firmware/target/stm32g474re/diagnostics/hall_gpio_adapter.c"
     "${PROJECT_ROOT}/firmware/motor_control/src/hall_decoder.cpp"
     "${PROJECT_ROOT}/firmware/motor_control/src/pi_controller.cpp"
@@ -49,7 +56,8 @@ target_include_directories(stm32g474re_motor_run_test PRIVATE
     "${PROJECT_ROOT}/firmware/include"
 )
 target_compile_definitions(stm32g474re_motor_run_test PRIVATE
-    M55_ENABLE_MOTOR_OUTPUT=1
+    $<$<BOOL:${M55_ENABLE_ADC_OBSERVATION}>:M55_ENABLE_ADC_OBSERVATION>
+    M55_ENABLE_MOTOR_OUTPUT=0
     M55_ENABLE_HALL_GPIO=$<BOOL:${M55_ENABLE_HALL_GPIO}>
     M55_TIM1_DEADTIME_DTG=${M55_TIM1_DEADTIME_DTG}
 )

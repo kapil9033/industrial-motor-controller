@@ -8,6 +8,8 @@
 #include "motor_control/six_step_commutation.hpp"
 #include "motor_control/six_step_current_controller.hpp"
 #include "stm32_tim1_pwm_adapter.hpp"
+#include "stm32_adc_observation.hpp"
+#include "motor_control/hall_speed_tracker.hpp"
 
 #include <cstdint>
 
@@ -419,6 +421,10 @@ struct MotorRunTestObservation {
     std::uint32_t configured_pwm_frequency_hz;
     std::uint32_t configured_deadtime_dtg;
     std::uint32_t configured_deadtime_ns;
+    std::uint32_t adc_observation_ready, adc_observation_failed, adc_frames;
+    std::uint32_t adc_u_raw, adc_v_raw, adc_w_raw;
+    std::uint32_t speed_observation_valid, feedback_preview_status;
+    float observed_rpm, preview_current_a, preview_duty;
 };
 
 volatile MotorRunTestObservation motor_run_test_observation{};
@@ -475,6 +481,24 @@ int main()
         current_stage_ready};
     (void)executor.arm_motor_run(qualified_prerequisites);
     communication::MotorCommandParser command_parser;
+    // Dedicated cycle-counter observation clock, nominal HSI16, not a control deadline source.
+    auto& demcr=*reinterpret_cast<volatile std::uint32_t*>(0xE000EDFCU);
+    auto& dwt_control=*reinterpret_cast<volatile std::uint32_t*>(0xE0001000U);
+    demcr|=1U<<24U;dwt_control|=1U;
+    std::uint32_t previous_cycles=read_register(0xE0001004U);
+    std::uint64_t elapsed_cycles=0;
+    mc::HallSpeedTracker speed_tracker{mc::profiles::DB42S03HallProfile::observed_sequence,
+        mc::profiles::DB42S03HallProfile::hall_impulses_per_rev,1000000U};
+    target::Stm32AdcObservation adc_observation;
+    // Opt-in raw acquisition only; no calibrated/current feedback authorization.
+#ifdef M55_ENABLE_ADC_OBSERVATION
+    const bool adc_ready=initialization_ok && adc_observation.initialize();
+#else
+    const bool adc_ready=false;
+#endif
+    app::FeedbackLoop feedback_preview{run_configuration};
+    app::RawCurrentFrame latest_raw{};
+    std::uint32_t adc_frames=0;
 
     constexpr bool operator_authorized = false;
     const bool hardware_ready = current_stage_ready;
@@ -482,12 +506,17 @@ int main()
 
     for (;;) {
         (void)executor.poll_hardware_fault();
+        const auto cycles=read_register(0xE0001004U);
+        elapsed_cycles+=static_cast<std::uint32_t>(cycles-previous_cycles);
+        previous_cycles=cycles;
+        const auto now_us=elapsed_cycles/16U;
 #if M55_ENABLE_HALL_GPIO
         const std::uint8_t hall_state =
             stm32g474re_hall_gpio_read_raw();
         if (hall_state != previous_hall_state) {
             previous_hall_state = hall_state;
             (void)hall_decoder.update(hall_state);
+            (void)speed_tracker.update(hall_state,now_us);
             executor.sample_hall(hall_state);
             (void)uart_queue_debug_u32("HALL_RAW", hall_state);
             (void)hall_telemetry.try_publish(hall_decoder.snapshot());
@@ -537,6 +566,13 @@ int main()
             case communication::MotorCommand::None: break;
             }
         }
+        if (adc_ready) {
+            const auto frame=adc_observation.poll(now_us);
+            if (frame.valid) { latest_raw=frame; ++adc_frames; }
+        }
+        const auto speed_estimate=speed_tracker.estimate(now_us);
+        // Preview only: no requested rotation and no PWM application from this loop.
+        const auto feedback=feedback_preview.update(0.0F,speed_estimate,latest_raw,now_us);
         heartbeat_tick();
         uart_transmit_task();
 
@@ -623,6 +659,17 @@ int main()
             observation.timer_register_mismatch_latched = 1U;
         }
 
+        observation.adc_observation_ready=adc_ready?1U:0U;
+        observation.adc_observation_failed=adc_observation.failed()?1U:0U;
+        observation.adc_frames=adc_frames;
+        observation.adc_u_raw=latest_raw.code[0];
+        observation.adc_v_raw=latest_raw.code[1];
+        observation.adc_w_raw=latest_raw.code[2];
+        observation.speed_observation_valid=speed_estimate.valid?1U:0U;
+        observation.observed_rpm=speed_estimate.rpm;
+        observation.feedback_preview_status=static_cast<std::uint32_t>(feedback.status);
+        observation.preview_current_a=feedback.current_request_a;
+        observation.preview_duty=feedback.planned_duty;
         ++observation.samples;
         __asm volatile("nop");
     }
