@@ -1,6 +1,6 @@
 #include "motor_control/hall_speed_estimator.hpp"
 
-#include <cmath>
+#include "motor_control/finite.hpp"
 
 namespace mc {
 
@@ -55,7 +55,7 @@ bool HallSpeedEstimator::observe_transition(
         static_cast<float>(transitions_per_revolution_) *
         static_cast<float>(elapsed_us);
     const float magnitude_rpm = kMicrosecondsPerMinute / denominator;
-    if (!std::isfinite(magnitude_rpm) || magnitude_rpm <= 0.0F) {
+    if (!mc::is_finite(magnitude_rpm) || magnitude_rpm <= 0.0F) {
         has_estimate_ = false;
         rpm_ = 0.0F;
         return false;

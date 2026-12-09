@@ -9,7 +9,15 @@
 
 ---
 
-## Feedback acquisition and cascade — current checkpoint (2026-12-09)
+## Embedded math header compatibility — current checkpoint (2026-12-09)
+
+- Operator reported ARM GCC 14.3.1+st.2 target build failure in libstdc++ special-function headers (std::__throw_domain_error unavailable) while compiling velocity_controller.cpp, hall_speed_estimator.cpp and feedback_loop.cpp.
+- Replaced their hosted cmath dependency with existing freestanding finite check and new float magnitude helper; no compiler installation changes, gain/limit changes, or physical output authorization. Exact root cause within toolchain headers not independently established.
+- Rebuild same target and rerun host suite; fix not yet compiled against operator toolchain. G1 HOLD remains.
+
+---
+
+## Feedback acquisition and cascade — prior checkpoint (2026-12-09)
 
 - Main baseline 369105772a04746e44db89a47cba418345d708d4 after PR3 merge. Added opt-in ADC1 raw observation (PA0/PC1/PC0 ADC1 channels 1/7/6 per DS12288 Rev6 table12 page59), bounded init and polling, raw frame/status readback. RM0440 Rev9 ADC initialization text reviewed, screenshot unavailable. No PWM-synchronized acquisition or calibrated feedback claim. Hardware route/ADC calibration still pending. ADC option OFF by default.
 - Added portable three-shunt conversion and scheduled speed/current PI cascade with explicit timestamps, sample validity and limits, sticky faults and acceleration ramp. Target connects nominal DWT-timestamped Hall speed and raw ADC observation to calculation-only preview (zero demand, incomplete configuration); no physical duty dispatch. DWT not qualified scheduler. Target motor output compile definition now 0, not electrical proof of idle safety.

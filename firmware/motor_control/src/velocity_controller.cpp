@@ -1,5 +1,5 @@
 #include "motor_control/velocity_controller.hpp"
-#include <cmath>
+#include "motor_control/finite.hpp"
 
 namespace mc {
 
@@ -10,9 +10,9 @@ constexpr float kRadiansPerSecondPerRpm = 0.10471975511965977F;
 } // namespace
 
 VelocityController::VelocityController(float kp, float ki, float maximum_a) noexcept
-    : pi_(kp, ki, -std::fabs(maximum_a), std::fabs(maximum_a)),
-      configuration_valid_(std::isfinite(kp) && std::isfinite(ki) &&
-                           std::isfinite(maximum_a))
+    : pi_(kp, ki, -mc::magnitude(maximum_a), mc::magnitude(maximum_a)),
+      configuration_valid_(mc::is_finite(kp) && mc::is_finite(ki) &&
+                           mc::is_finite(maximum_a))
 {
 }
 
@@ -24,20 +24,20 @@ VelocityControllerOutput VelocityController::update_from_hall(
     float target_rad_s, HallSpeedEstimate measured_speed, float dt_s) noexcept
 {
     if (!configuration_valid_ || !measured_speed.valid ||
-        !std::isfinite(measured_speed.rpm) || !std::isfinite(target_rad_s) ||
-        !std::isfinite(dt_s) || dt_s <= 0.0F) {
+        !mc::is_finite(measured_speed.rpm) || !mc::is_finite(target_rad_s) ||
+        !mc::is_finite(dt_s) || dt_s <= 0.0F) {
         reset();
         return {};
     }
 
     const float measured_rad_s = measured_speed.rpm * kRadiansPerSecondPerRpm;
-    if (!std::isfinite(measured_rad_s)) {
+    if (!mc::is_finite(measured_rad_s)) {
         reset();
         return {};
     }
 
     const float iq_command_a = commanded_iq_a(target_rad_s, measured_rad_s, dt_s);
-    if (!std::isfinite(iq_command_a)) {
+    if (!mc::is_finite(iq_command_a)) {
         reset();
         return {};
     }

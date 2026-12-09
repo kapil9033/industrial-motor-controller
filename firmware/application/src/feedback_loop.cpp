@@ -1,6 +1,6 @@
 #include "application/feedback_loop.hpp"
 #include <algorithm>
-#include <cmath>
+#include "motor_control/finite.hpp"
 
 namespace app {
 CalibratedCurrentFrame calibrate_current(const RawCurrentFrame& raw,
@@ -19,7 +19,7 @@ CalibratedCurrentFrame calibrate_current(const RawCurrentFrame& raw,
             *c.adc_reference_v/static_cast<float>(full)/denominator;
         if (!mc::is_finite(value)) return {};
         out.phase_a[i]=value;
-        out.amplitude_a=std::max(out.amplitude_a,std::fabs(value));
+        out.amplitude_a=std::max(out.amplitude_a,mc::magnitude(value));
     }
     out.valid=true;
     return out;
