@@ -172,3 +172,7 @@ openocd \
 # -f target/stm32g4x.cfg selects the STM32G4 target configuration.
 # -c passes OpenOCD commands: program the ELF, verify flash contents, reset the MCU, then exit.
 ```
+
+## UART receive and command source (2026-12-09)
+
+USART2 now accepts bounded uppercase ASCII lines via PA3 RX, using existing UART baud configuration. START is dispatched independently of Hall edges and rejected with START BLOCKED: NOT QUALIFIED under current configuration; no operator authorization is inferred. STOP requests disable; STATUS queues ARMED, FAULT, HALL and MOE. CR/LF accepted; malformed/overlong/error frames discarded and output disable requested. No automatic retry, no duty or speed commands, no change to physical qualification, no UART command timeout implementation. TX queue may drop responses; status is not electrical feedback. Earlier statements that RX/parser/START source are absent are superseded. Build and target execution not verified; G1 HOLD, no flash. Host parser test registered as motor_command_parser_tests.

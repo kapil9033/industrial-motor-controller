@@ -2,6 +2,7 @@
 #include "application/motor_run_configuration.hpp"
 #include "application/six_step_drive.hpp"
 #include "communication/hall_telemetry.hpp"
+#include "communication/motor_command_parser.hpp"
 #include "motor_control/hall_decoder.hpp"
 #include "motor_control/profiles/db42s03_hall_profile.hpp"
 #include "motor_control/six_step_commutation.hpp"
@@ -32,6 +33,10 @@ constexpr std::uintptr_t kUsart2 = 0x40004400U;
 
 constexpr std::uint32_t kLedPin = 5U;
 constexpr std::uint32_t kUartTxPin = 2U;
+constexpr std::uint32_t kUartRxPin = 3U;
+constexpr std::uint32_t kUsartReceiveEnable = 1U << 2U;
+constexpr std::uint32_t kUsartRxReady = 1U << 5U;
+constexpr std::uint32_t kUsartRxErrors = 0x0FU;
 constexpr std::uint32_t kUsart2Enable = 1U << 17U;
 constexpr std::uint32_t kUsartEnable = 1U << 0U;
 constexpr std::uint32_t kUsartTransmitEnable = 1U << 3U;
@@ -87,6 +92,8 @@ void gpio_and_uart_init() noexcept
     constexpr std::uint32_t led_mode_mask = 3U << (kLedPin * 2U);
     constexpr std::uint32_t tx_mode_mask = 3U << (kUartTxPin * 2U);
     constexpr std::uint32_t tx_af_mask = 15U << (kUartTxPin * 4U);
+    constexpr std::uint32_t rx_mode_mask = 3U << (kUartRxPin * 2U);
+    constexpr std::uint32_t rx_af_mask = 15U << (kUartRxPin * 4U);
 
     write_register(kGpioA + 0x18U, 1U << (kLedPin + 16U));
     auto& gpioa_moder =
@@ -109,6 +116,10 @@ void gpio_and_uart_init() noexcept
     gpioa_afrl = (gpioa_afrl & ~tx_af_mask) |
                  (7U << (kUartTxPin * 4U));
 
+    gpioa_moder = (gpioa_moder & ~rx_mode_mask) | (2U << (kUartRxPin * 2U));
+    gpioa_pupdr &= ~rx_mode_mask;
+    gpioa_afrl = (gpioa_afrl & ~rx_af_mask) | (7U << (kUartRxPin * 4U));
+
     auto& rcc_apb1enr1 =
         *reinterpret_cast<volatile std::uint32_t*>(kRcc + 0x58U);
     rcc_apb1enr1 |= kUsart2Enable;
@@ -118,7 +129,7 @@ void gpio_and_uart_init() noexcept
     write_register(kUsart2 + 0x04U, 0U);
     write_register(kUsart2 + 0x08U, 0U);
     write_register(kUsart2 + 0x0CU, 139U);
-    write_register(kUsart2, kUsartTransmitEnable | kUsartEnable);
+    write_register(kUsart2, kUsartTransmitEnable | kUsartReceiveEnable | kUsartEnable);
 }
 
 void heartbeat_prepare_frame(std::uint32_t count) noexcept
@@ -463,8 +474,7 @@ int main()
         false,
         current_stage_ready};
     (void)executor.arm_motor_run(qualified_prerequisites);
-    bool start_requested = false; // No target START-command source exists yet.
-    bool start_attempted = false;
+    communication::MotorCommandParser command_parser;
 
     constexpr bool operator_authorized = false;
     const bool hardware_ready = current_stage_ready;
@@ -479,31 +489,54 @@ int main()
             previous_hall_state = hall_state;
             (void)hall_decoder.update(hall_state);
             executor.sample_hall(hall_state);
-                        (void)uart_queue_debug_u32("HALL_RAW", hall_state);
-                        // Place after executor.sample_hall(hall_state), inside the main loop.
-            if (start_requested && !start_attempted) {
-                start_attempted = true;
-
-                const bool armed = executor.arm_motor_run(qualified_prerequisites);
-                (void)uart_queue_debug_u32("armed", armed ? 1U : 0U);
-                if (!armed) {
-                    (void)uart_queue_debug("START BLOCKED: ARM PREREQUISITES\r\n");
-                    (void)executor.disable();
-                    start_requested = false;
-                } else if (!executor.start(operator_authorized, hardware_ready,sensors_ready)) {
-                    (void)uart_queue_debug(
-                        "START REJECTED: STATE OR HARDWARE CHECK\r\n");
-                    (void)executor.disable();
-                    start_requested = false;
-                } else {
-                    (void)uart_queue_debug("START COMMAND ACCEPTED\r\n");
-                }
-                (void)uart_queue_debug_u32(
-                    "start_requested", start_requested ? 1U : 0U);
-            }
+            (void)uart_queue_debug_u32("HALL_RAW", hall_state);
             (void)hall_telemetry.try_publish(hall_decoder.snapshot());
         }
 #endif
+        // Bounded UART receive: at most one byte per loop, independent of Hall edges.
+        const auto uart_status=read_register(kUsart2 + 0x1CU);
+        if ((uart_status & kUsartRxErrors)!=0U) {
+            if ((uart_status & kUsartRxReady)!=0U)
+                (void)read_register(kUsart2 + 0x24U);
+            write_register(kUsart2 + 0x20U,kUsartRxErrors);
+            command_parser.discard_line();
+            (void)executor.disable();
+            (void)uart_queue_debug("ERR UART RX");
+        } else if ((uart_status & kUsartRxReady)!=0U) {
+            const auto command=command_parser.feed(
+                static_cast<char>(read_register(kUsart2 + 0x24U)&0xFFU));
+            switch (command) {
+            case communication::MotorCommand::Start:
+                // Receive a real request; never substitute UART input for
+                // qualified hardware authorization. No automatic retry.
+                if (!initialization_ok || !executor_table_configured ||
+                    !operator_authorized || !hardware_ready || !sensors_ready) {
+                    (void)executor.disable();
+                    (void)uart_queue_debug("START BLOCKED: NOT QUALIFIED");
+                } else if (!executor.arm_motor_run(qualified_prerequisites) ||
+                           !executor.start(operator_authorized,hardware_ready,sensors_ready)) {
+                    (void)executor.disable();
+                    (void)uart_queue_debug("START REJECTED");
+                } else {
+                    (void)uart_queue_debug("START ACCEPTED");
+                }
+                break;
+            case communication::MotorCommand::Stop:
+                (void)uart_queue_debug(executor.disable() ? "STOP COMMANDED" : "STOP FAILED");
+                break;
+            case communication::MotorCommand::Status:
+                (void)uart_queue_debug_u32("ARMED",drive.motor_run_armed()?1U:0U);
+                (void)uart_queue_debug_u32("FAULT",drive.has_fault()?1U:0U);
+                (void)uart_queue_debug_u32("HALL",hall_decoder.snapshot().state);
+                (void)uart_queue_debug_u32("MOE",(read_register(kTim1+0x44U)>>15U)&1U);
+                break;
+            case communication::MotorCommand::Invalid:
+                (void)executor.disable();
+                (void)uart_queue_debug("ERR COMMAND");
+                break;
+            case communication::MotorCommand::None: break;
+            }
+        }
         heartbeat_tick();
         uart_transmit_task();
 
