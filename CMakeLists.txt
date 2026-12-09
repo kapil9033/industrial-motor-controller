@@ -259,6 +259,13 @@ if(BUILD_TESTING)
         firmware/application/src/bench_control.cpp tests/test_bench_control.cpp)
     target_link_libraries(bench_control_tests PRIVATE motor_control)
     add_test(NAME bench_control_tests COMMAND bench_control_tests)
+    # Host-only end-to-end first rotation scenario; never linked into target firmware.
+    add_executable(first_rotation_simulation_tests
+        simulation/src/first_rotation_simulation.cpp
+        tests/test_first_rotation_simulation.cpp)
+    target_include_directories(first_rotation_simulation_tests PRIVATE simulation/include)
+    target_link_libraries(first_rotation_simulation_tests PRIVATE hall_telemetry)
+    add_test(NAME first_rotation_simulation_tests COMMAND first_rotation_simulation_tests)
     add_executable(motor_command_parser_tests tests/test_motor_command_parser.cpp)
     target_include_directories(motor_command_parser_tests PRIVATE firmware/communication/include)
     add_test(NAME motor_command_parser_tests COMMAND motor_command_parser_tests)

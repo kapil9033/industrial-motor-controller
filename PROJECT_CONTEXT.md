@@ -9,7 +9,15 @@
 
 ---
 
-## Single output build flag / unloaded scope — current checkpoint (2026-12-09)
+## First rotation software orchestration — current checkpoint (2026-12-09)
+
+- Added host-only FirstRotationSimulation owning its own RAM PWM sink and fake trip input; no injectable physical adapter or target linkage. Uses actual UART parser, SixStepDrive, DB42S03 table and MotorRunExecutor. Central fixture configuration defines synthetic PWM, current and timing limits. Stationary initial Hall, START/STOP/STATUS, six-sector dispatch, duplicate suppression and sticky current/feedback/Hall/command/run timeout faults covered by new regression cases.
+- Simulation status explicitly denies physical authorization. Samples and timestamps are synthetic, not calibrated ADC or a hardware scheduler. Physical target and single M55_ENABLE_MOTOR_OUTPUT=0 definition unchanged. Speed PI remains separate. G1 HOLD remains.
+- Host regression registered as first_rotation_simulation_tests; not executed in connector environment. Next: run host suite; actual synchronized ADC, protection qualification, and physical execution remain pending. Comments added for learning.
+
+---
+
+## Single output build flag / unloaded scope — prior checkpoint (2026-12-09)
 
 - Operator reports first motor_run_test has no mechanical load attached; scope is initial Hall six-step rotation, not rated-speed or PI tuning.
 - Kept M55_ENABLE_MOTOR_OUTPUT=0 as the sole definition in motor_run_test/CMakeLists.txt. Removed duplicate default-on source definitions, added missing/invalid macro build checks, explicit START build-disabled response and STATUS build flag telemetry. Persistent convention in AGENTS.md.
