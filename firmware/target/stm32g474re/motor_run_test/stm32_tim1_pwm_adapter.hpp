@@ -31,15 +31,27 @@ constexpr std::uint32_t tim1_deadtime_ns() noexcept
         (numerator + kTim1ClockHz - 1U) / kTim1ClockHz);
 }
 
+// Bitmask: initialization checks that failed; zero means no failure observed.
+enum Tim1InitFailure : std::uint32_t {
+    InitClockSelection = 1U << 0U,
+    InitClockReadback = 1U << 1U,
+    InitTimerReadback = 1U << 2U,
+    InitBreakGpioRoute = 1U << 3U,
+    InitBreakLatched = 1U << 4U,
+    InitPhaseGpioRoute = 1U << 5U
+};
+
 class Stm32Tim1PwmAdapter final : public platform::IPwm {
 public:
     bool initialize() noexcept;
+    std::uint32_t initialization_failures() const noexcept { return init_failures_; }
     bool force_disabled() noexcept override;
     bool apply(const mc::GatePattern& pattern,
                mc::PwmSettings settings) noexcept override;
 
 private:
     bool initialized_{false};
+    std::uint32_t init_failures_{0U};
 };
 
 class Tim1BreakFaultInput final : public platform::IFaultInput {

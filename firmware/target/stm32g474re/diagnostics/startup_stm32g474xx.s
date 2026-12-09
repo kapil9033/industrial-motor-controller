@@ -12,6 +12,10 @@
 .extern _edata
 .extern _sbss
 .extern _ebss
+.extern __preinit_array_start
+.extern __preinit_array_end
+.extern __init_array_start
+.extern __init_array_end
 
 .section .isr_vector,"a",%progbits
 .align 2
@@ -73,6 +77,27 @@ Reset_Handler:
     cmp r0, r1
     bne 1b
 2:
+    @ Run initialization functions after RAM/FPU setup, before main.
+    @ r4/r5 are callee-saved registers, so constructor calls preserve the iterator.
+    ldr r4, =__preinit_array_start
+    ldr r5, =__preinit_array_end
+.Lpreinit_loop:
+    cmp r4, r5
+    bhs .Linit_begin
+    ldr r3, [r4], #4
+    blx r3
+    b .Lpreinit_loop
+.Linit_begin:
+    @ C++ global constructors (for example HallDecoder) live in .init_array.
+    ldr r4, =__init_array_start
+    ldr r5, =__init_array_end
+.Linit_loop:
+    cmp r4, r5
+    bhs .Lmain
+    ldr r3, [r4], #4
+    blx r3
+    b .Linit_loop
+.Lmain:
     bl main
 3:
     b 3b

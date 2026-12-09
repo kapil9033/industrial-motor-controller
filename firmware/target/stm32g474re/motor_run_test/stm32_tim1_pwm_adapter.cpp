@@ -260,8 +260,10 @@ namespace target {
 bool Stm32Tim1PwmAdapter::initialize() noexcept
 {
     initialized_ = false;
+    init_failures_ = 0U;
     configure_gpio();
     if (!select_hsi16()) {
+        init_failures_ |= InitClockSelection;
         (void)force_disabled();
         return false;
     }
@@ -309,8 +311,14 @@ bool Stm32Tim1PwmAdapter::initialize() noexcept
         (read(kTim1 + 0x44U) & kTim1BreakConfigMask) == expected_bdtr &&
         (read(kTim1 + 0x44U) & kTim1Moe) == 0U;
 
-    if (!clock_matches || !timer_matches || !bkin_gpio_route_matches() ||
-        (read(kTim1 + 0x10U) & kTim1Bif) != 0U) {
+    // Record each failed prerequisite independently; never clear a BREAK fault
+    // just to make initialization succeed.
+    if (!clock_matches) init_failures_ |= InitClockReadback;
+    if (!timer_matches) init_failures_ |= InitTimerReadback;
+    if (!bkin_gpio_route_matches()) init_failures_ |= InitBreakGpioRoute;
+    if ((read(kTim1 + 0x10U) & kTim1Bif) != 0U)
+        init_failures_ |= InitBreakLatched;
+    if (init_failures_ != 0U) {
         (void)force_disabled();
         return false;
     }
@@ -318,6 +326,7 @@ bool Stm32Tim1PwmAdapter::initialize() noexcept
     activate_phase_gpio();
     initialized_ = gpio_routes_match();
     if (!initialized_) {
+        init_failures_ |= InitPhaseGpioRoute;
         (void)force_disabled();
     }
     return initialized_;

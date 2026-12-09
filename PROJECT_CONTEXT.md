@@ -9,7 +9,15 @@
 
 ---
 
-## FPU startup fault correction — current checkpoint (2026-12-09)
+## Startup constructors / independent ADC — current checkpoint (2026-12-09)
+
+- Operator reports CPACR=0x00F00000, CFSR=HFSR=ICSR=0 after FPU correction and main loop samples=95001. Runtime evidence reported, not independently captured. Snapshot: initialization_ok=0, TIM1_SR=0x3009F (BIF set), BDTR=0x1C20 (MOE clear), GPIOA_IDR=0xA064 (PA6 high), timer mismatch=0, executor table not configured, Hall raw1 invalid/error1, ADC ready/failed/frames all zero. BREAK source and exact trigger time unresolved.
+- Shared linker retains .preinit_array/.init_array; startup calls each after FPU/RAM initialization, before main. This addresses missing global HallDecoder construction. ADC observation initializes independently of motor readiness only in existing output-disabled diagnostic build, with its own clock checks. Added init failure bitmask, PA6 level, Hall mapping validity and ADC attempted fields. Existing BREAK remains latched; no physical activation or changes to output flag.
+- Debugger undefined stop classification is distinct from confirmed prior NOCP fault; no local launch configuration tracked, cannot guarantee removal of IDE warning. Do not suppress real exceptions. New changes not built/flashed/tested here. G1 HOLD remains.
+
+---
+
+## FPU startup fault correction — prior checkpoint (2026-12-09)
 
 - Operator debugging motor_run_test reported Default_Handler at startup line 71. GDB readings: CFSR=0x00080000 (NOCP), HFSR=0x40000000 (FORCED), CPACR=0x00000000 (CP10/CP11 disabled), ICSR=0x00000803 (VECTACTIVE=3 HardFault). These establish coprocessor access fault with FPU access disabled; hard-float build and absent startup FPU enable explain the failure.
 - Shared STM32G474 startup now enables CP10/CP11 via SCB_CPACR mask 0x00F00000 and executes DSB/ISB before RAM initialization/main. Comments explain register and startup operations. No PWM, ADC, output flag or protection changes.

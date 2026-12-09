@@ -189,3 +189,9 @@ Existing candidate hardware execution remains in Stm32Tim1PwmAdapter::apply(). A
 ## Consolidated feedback validation (2026-12-09)
 
 Raw current frames now carry a PWM synchronization provenance bit, false for the existing ADC observer. The calculation cascade rejects unsynchronized samples. Raw validity and sample age are exposed in appended debugger fields, and STATUS reports ADC_RAW_VALID and ADC_FRAMES. An expired or failed observation cannot be reported as live. The 10 ms observation window is diagnostic only, not a protection threshold. No new physical execution or calibration is claimed.
+
+## Startup and independent ADC diagnostics (2026-12-09)
+
+Shared startup now executes retained preinit/init arrays after FPU and RAM initialization. This initializes global HallDecoder before main. ADC observation is independent of motor-output initialization in the output-disabled build; it still checks its own setup and clock. The BREAK latch is preserved. New debugger fields are appended, not inserted: tim1_init_failure_mask (bits 0 clock selection, 1 clock readback, 2 timer readback, 3 BREAK GPIO route, 4 latched BREAK, 5 phase GPIO route), bkin_pa6_level (instantaneous GPIO input, not a verified comparator route), hall_mapping_valid and adc_init_attempted. ADC diagnostics remain raw and asynchronous; no physical release.
+
+The debugger message "Not implemented stop reason (assuming exception): undefined" is not a Cortex-M fault status. Inspect ICSR.VECTACTIVE, CFSR and HFSR to distinguish an actual exception from debugger stop classification. Local VS Code/Cortex-Debug settings and version are not tracked here. Do not mask exceptions to hide this message.

@@ -439,6 +439,9 @@ struct MotorRunTestObservation {
     // Appended fields: keep the original debugger observation offsets intact.
     std::uint32_t adc_raw_valid, adc_pwm_synchronized;
     std::uint32_t adc_sample_age_us;
+    // Separate diagnostic readiness from motor-output readiness.
+    std::uint32_t tim1_init_failure_mask, bkin_pa6_level;
+    std::uint32_t hall_mapping_valid, adc_init_attempted;
 };
 
 volatile MotorRunTestObservation motor_run_test_observation{};
@@ -507,9 +510,13 @@ int main()
     target::Stm32AdcObservation adc_observation;
     // Opt-in raw acquisition only; no calibrated/current feedback authorization.
 #ifdef M55_ENABLE_ADC_OBSERVATION
-    const bool adc_ready=initialization_ok && adc_observation.initialize();
+    // ADC observation checks its own clock/setup prerequisites. A latched motor
+    // BREAK does not prevent reading analog inputs with motor output disabled.
+    const bool adc_init_attempted = M55_ENABLE_MOTOR_OUTPUT == 0;
+    const bool adc_ready = adc_init_attempted && adc_observation.initialize();
 #else
-    const bool adc_ready=false;
+    const bool adc_init_attempted = false;
+    const bool adc_ready = false;
 #endif
     app::FeedbackLoop feedback_preview{run_configuration};
     app::RawCurrentFrame latest_raw{};
@@ -706,6 +713,11 @@ int main()
         // Saturate invalid age at UINT32_MAX rather than overflowing the debugger field.
         observation.adc_sample_age_us=latest_raw.valid
             ? static_cast<std::uint32_t>(now_us-latest_raw.timestamp_us) : UINT32_MAX;
+        observation.tim1_init_failure_mask=pwm_output.initialization_failures();
+        // PA6 GPIO IDR bit 6 is the sampled pin level, not the latched TIM1 BIF.
+        observation.bkin_pa6_level=(observation.gpioa_idr >> 6U) & 1U;
+        observation.hall_mapping_valid=hall_decoder.mapping_valid()?1U:0U;
+        observation.adc_init_attempted=adc_init_attempted?1U:0U;
         ++observation.samples;
         __asm volatile("nop");
     }
