@@ -9,7 +9,15 @@
 
 ---
 
-## Consolidated feedback validation — current checkpoint (2026-12-09)
+## FPU startup fault correction — current checkpoint (2026-12-09)
+
+- Operator debugging motor_run_test reported Default_Handler at startup line 71. GDB readings: CFSR=0x00080000 (NOCP), HFSR=0x40000000 (FORCED), CPACR=0x00000000 (CP10/CP11 disabled), ICSR=0x00000803 (VECTACTIVE=3 HardFault). These establish coprocessor access fault with FPU access disabled; hard-float build and absent startup FPU enable explain the failure.
+- Shared STM32G474 startup now enables CP10/CP11 via SCB_CPACR mask 0x00F00000 and executes DSB/ISB before RAM initialization/main. Comments explain register and startup operations. No PWM, ADC, output flag or protection changes.
+- Rebuild affected target and review/verify diagnostic image before any approved flash with motor supply disconnected. Fix not assembled or tested here; exact faulting PC not captured. G1 HOLD remains.
+
+---
+
+## Consolidated feedback validation — prior checkpoint (2026-12-09)
 
 - Operator reports all tests passed on preceding main cdfb49b; detailed count/log and target build evidence not supplied. Recorded as operator-reported.
 - Added explicit sample synchronization provenance to raw current frames, rejected unsynchronized samples in the calculation cascade, invalidated stale/failed ADC observations and added raw validity/frame-age debugger telemetry. Current observer remains asynchronous and opt-in. Diagnostic freshness window is not a protection setting.

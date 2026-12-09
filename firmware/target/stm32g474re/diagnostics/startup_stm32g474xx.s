@@ -39,6 +39,18 @@ g_pfnVectors:
 .section .text.Reset_Handler
 .type Reset_Handler, %function
 Reset_Handler:
+    @ Cortex-M4 SCB_CPACR (0xE000ED88): grant full access to CP10/CP11.
+    @ Hard-float C/C++ code requires the FPU before any call into main.
+    ldr r0, =0xE000ED88
+    ldr r1, [r0]
+    ldr r2, =0x00F00000
+    orrs r1, r1, r2
+    str r1, [r0]
+    @ Ensure the permission write completes before subsequent instructions.
+    dsb sy
+    isb sy
+
+    @ Copy initialized data from flash to RAM.
     ldr r0, =_sidata
     ldr r1, =_sdata
     ldr r2, =_edata
@@ -50,6 +62,7 @@ Reset_Handler:
     cmp r1, r2
     bne 0b
 1:
+    @ Clear zero-initialized RAM (.bss).
     ldr r0, =_sbss
     ldr r1, =_ebss
     movs r2, #0
@@ -68,5 +81,6 @@ Reset_Handler:
 .section .text.Default_Handler,"ax",%progbits
 .type Default_Handler, %function
 Default_Handler:
+    @ Unhandled exception: stay here for debugger inspection.
     b Default_Handler
 .size Default_Handler, . - Default_Handler
