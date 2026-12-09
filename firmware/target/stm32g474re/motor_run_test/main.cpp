@@ -17,9 +17,11 @@ extern "C" {
 #include "hall_gpio_adapter.h"
 }
 
-#ifndef M55_ENABLE_MOTOR_OUTPUT
-#define M55_ENABLE_MOTOR_OUTPUT 1
+#if !defined(M55_ENABLE_MOTOR_OUTPUT)
+#error "M55_ENABLE_MOTOR_OUTPUT must be supplied by motor_run_test/CMakeLists.txt"
 #endif
+static_assert(M55_ENABLE_MOTOR_OUTPUT == 0 || M55_ENABLE_MOTOR_OUTPUT == 1,
+              "Motor output build flag must be 0 or 1");
 
 #ifndef M55_ENABLE_HALL_GPIO
 #define M55_ENABLE_HALL_GPIO 1
@@ -550,7 +552,11 @@ int main()
             case communication::MotorCommand::Start:
                 // Receive a real request; never substitute UART input for
                 // qualified hardware authorization. No automatic retry.
-                if (!initialization_ok || !executor_table_configured ||
+                if (M55_ENABLE_MOTOR_OUTPUT == 0) {
+                    // The single CMake build flag excludes active PWM execution.
+                    (void)executor.disable();
+                    (void)uart_queue_debug("START BLOCKED: OUTPUT BUILD DISABLED");
+                } else if (!initialization_ok || !executor_table_configured ||
                     !operator_authorized || !hardware_ready || !sensors_ready) {
                     (void)executor.disable();
                     (void)uart_queue_debug("START BLOCKED: NOT QUALIFIED");
@@ -566,6 +572,7 @@ int main()
                 (void)uart_queue_debug(executor.disable() ? "STOP COMMANDED" : "STOP FAILED");
                 break;
             case communication::MotorCommand::Status:
+                (void)uart_queue_debug_u32("OUTPUT_BUILD_ENABLED",M55_ENABLE_MOTOR_OUTPUT);
                 (void)uart_queue_debug_u32("ARMED",drive.motor_run_armed()?1U:0U);
                 (void)uart_queue_debug_u32("FAULT",drive.has_fault()?1U:0U);
                 (void)uart_queue_debug_u32("HALL",hall_decoder.snapshot().state);

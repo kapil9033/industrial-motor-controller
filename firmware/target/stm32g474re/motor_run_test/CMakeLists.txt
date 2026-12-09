@@ -57,6 +57,7 @@ target_include_directories(stm32g474re_motor_run_test PRIVATE
 )
 target_compile_definitions(stm32g474re_motor_run_test PRIVATE
     $<$<BOOL:${M55_ENABLE_ADC_OBSERVATION}>:M55_ENABLE_ADC_OBSERVATION>
+    # Sole definition of the physical-output build flag. Keep disabled during G1 HOLD.
     M55_ENABLE_MOTOR_OUTPUT=0
     M55_ENABLE_HALL_GPIO=$<BOOL:${M55_ENABLE_HALL_GPIO}>
     M55_TIM1_DEADTIME_DTG=${M55_TIM1_DEADTIME_DTG}

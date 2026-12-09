@@ -3,9 +3,11 @@
 #include <array>
 #include <cstdint>
 
-#ifndef M55_ENABLE_MOTOR_OUTPUT
-#define M55_ENABLE_MOTOR_OUTPUT 1
+#if !defined(M55_ENABLE_MOTOR_OUTPUT)
+#error "M55_ENABLE_MOTOR_OUTPUT must be supplied by motor_run_test/CMakeLists.txt"
 #endif
+static_assert(M55_ENABLE_MOTOR_OUTPUT == 0 || M55_ENABLE_MOTOR_OUTPUT == 1,
+              "Motor output build flag must be 0 or 1");
 
 namespace {
 

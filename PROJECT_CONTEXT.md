@@ -9,7 +9,15 @@
 
 ---
 
-## Low-level firmware readability — current checkpoint (2026-12-09)
+## Single output build flag / unloaded scope — current checkpoint (2026-12-09)
+
+- Operator reports first motor_run_test has no mechanical load attached; scope is initial Hall six-step rotation, not rated-speed or PI tuning.
+- Kept M55_ENABLE_MOTOR_OUTPUT=0 as the sole definition in motor_run_test/CMakeLists.txt. Removed duplicate default-on source definitions, added missing/invalid macro build checks, explicit START build-disabled response and STATUS build flag telemetry. Persistent convention in AGENTS.md.
+- Existing runtime authorization and G1 HOLD unchanged. Candidate physical adapter retained, no new activation-ready firmware or guessed limits. No load does not prove stall current protection or verified shutdown. Current feedback/protection and timeouts remain unresolved. No build, flash, wiring or power changes performed.
+
+---
+
+## Low-level firmware readability — prior checkpoint (2026-12-09)
 
 - Operator requested brief comments for register addresses and similar low-level code. Added persistent convention to AGENTS.md.
 - Named DWT/CoreDebug registers, enable masks and nominal timing constants in motor_run_test/main.cpp; explained CYCCNT reads, unsigned wrap handling, nominal microsecond conversion and Hall timestamp purpose. Added UART and ADC register/bit comments in the newly developed acquisition path. No intentional behavior or configuration change.

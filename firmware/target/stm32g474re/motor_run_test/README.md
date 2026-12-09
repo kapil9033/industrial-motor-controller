@@ -152,10 +152,7 @@ arm-none-eabi-objdump -d build/stm32g474re-motor-run-test-15.2/stm32g474re_motor
 # Disassemble the ELF for review; confirm the default image has no MOE-setting path.
 ```
 
-The target currently compiles with `M55_ENABLE_MOTOR_OUTPUT=1`; its adapter
-contains a path that can set MOE when `apply()` is called. The current main
-does not set PWM settings or request a start, but the ELF is not
-build-locked against output. Do not flash or execute it under G1 HOLD. A
+The target compiles with physical output disabled by the single definition in CMakeLists.txt. The source retains a candidate active adapter path, excluded from the current build. Do not flash or execute it under G1 HOLD. A
 successful build is not evidence that the hardware route, deadtime, current
 mapping, or motor mapping is qualified.
 
@@ -180,3 +177,11 @@ USART2 now accepts bounded uppercase ASCII lines via PA3 RX, using existing UART
 ## Feedback acquisition and preview (2026-12-09)
 
 Supersedes earlier output-build setting: M55_ENABLE_MOTOR_OUTPUT is now 0 in this target. G1 HOLD remains; do not flash. Optional M55_ENABLE_ADC_OBSERVATION (default OFF) builds raw ADC1 sequential acquisition of PA0/PC1/PC0 (channels 1/7/6, DS12288 Rev6 table12). Source: https://www.st.com/resource/en/datasheet/stm32g474re.pdf and RM0440 Rev9 sections 21.4.6–9 (text reviewed, screenshot unavailable). Raw observations are not synchronized current feedback. DWT nominal HSI16 timestamps support Hall speed observation, not verified deadlines; debug halt or missed wraps invalidate timing assumptions. FeedbackLoop is calculation-only and receives zero target demand and incomplete configuration. No PWM dispatch, no qualified gains or calibration invented. Actual synchronized ADC and physical current/speed regulation remain pending. Tests added, not run here.
+
+## First rotation scope and single build flag (2026-12-09)
+
+Operator reports no mechanical load attached to the DB42S03. First rotation is scoped to Hall-based six-step bring-up, not rated-speed regulation or speed-loop tuning. No load does not establish a safe stall current, inverter shutdown response or maximum speed. Do not assume qualification from this report.
+
+The sole definition of M55_ENABLE_MOTOR_OUTPUT is in this target's CMakeLists.txt, currently 0. Both main.cpp and stm32_tim1_pwm_adapter.cpp consume it and reject a missing definition; neither defines a default. START explicitly reports OUTPUT BUILD DISABLED when compiled with this flag off; STATUS reports OUTPUT_BUILD_ENABLED. This is separate from the existing runtime qualification gate. No new active PWM path, operating setpoint, protection bypass or physical authorization is introduced.
+
+Existing candidate hardware execution remains in Stm32Tim1PwmAdapter::apply(). A motor-running image is not complete: actual current protection, validated idle/BREAK response, run-time/feedback timeouts and qualified operating setpoints remain unresolved. The current raw ADC observer is not synchronized or calibrated for protection. The independent speed/current PI cascade is not required for initial fixed-duty Hall bring-up but existing current-protection requirements remain. Host tests use fake PWM only. No target build/flash performed by this change.

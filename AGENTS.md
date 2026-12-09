@@ -10,6 +10,8 @@
 - Use descriptive named constants for memory-mapped register addresses, offsets, masks and timing values where practical. Add concise comments naming the peripheral/register/bit, what the operation does and why it is needed. Include units and clock assumptions for conversions or delays; cite the relevant reference manual/datasheet section when known. Distinguish nominal assumptions from measured values.
 - Apply this convention to every new or changed low-level firmware block, including ADC, PWM, GPIO, UART, timer and Cortex-M debug registers. Do not silently change behavior while making readability-only edits.
 
+- Define hardware-output build switches in the owning target CMakeLists.txt only. Source files may read the build macro, but must not supply a fallback definition. Fail compilation if a required output switch is missing. Do not equate a compile-time switch with hardware qualification.
+
 ## Build and test
 
 Run host checks from the repository root:
