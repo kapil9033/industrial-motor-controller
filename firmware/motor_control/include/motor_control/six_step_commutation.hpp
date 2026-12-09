@@ -13,6 +13,7 @@ enum class CommutationDirection : std::uint8_t {
 };
 
 struct PhaseInputs {
+    // Physical input levels: HIN is active-high and LIN is active-low.
     bool hin{false};
     bool lin{true};
 };

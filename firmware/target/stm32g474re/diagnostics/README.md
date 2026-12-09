@@ -9,7 +9,7 @@ The candidate PA5/PA2 assignments come from the earlier blink-test source.
 The hardware inventory records that test as occurring before the inverter was
 stacked. Neither pin assignment has been verified against the exact Nucleo
 revision and X-NUCLEO-IHM08M1 schematic together. See
-`hardware/prototypes/v0_1/firmware_pin_mapping.md`.
+`hardware/v0_1/firmware_pin_mapping.md`.
 
 The Hall GPIO adapter is built as a separate object target for compile
 validation only. It is not linked into this ELF or called by `main`; its
@@ -21,7 +21,7 @@ Portable Hall decoding and bounded telemetry are host-tested and their C++17
 translation units now cross-compile with Arm GNU Toolchain 15.2.Rel1, but are
 not linked into this diagnostic ELF. The telemetry queue is not connected to
 this image's USART2 transmitter. See
-`hardware/prototypes/v0_1/hall_sensor_validation.md`.
+`hardware/v0_1/hall_sensor_validation.md`.
 
 The separate C++ link/runtime integration smoke build lives in
 `firmware/target/stm32g474re/hall_integration/`. It does not replace or modify

@@ -7,7 +7,7 @@ using namespace app::simulation;
 namespace {
 void check(bool v,const char* m) { if (!v) { std::cerr<<m<<'\n'; std::exit(EXIT_FAILURE); } }
 const MotorAddress addresses[]{{1,1,1},{2,1,2},{3,2,1},{4,2,2}};
-const DriveCommandSnapshot active{DriveState::Active,false,{{true,false},{false,false},{false,true}},0.4F};
+const DriveCommandSnapshot active{DriveState::Active,false,{{true,true},{false,false},{false,true}},0.4F};
 void setup(SystemScheduler& s) {
     check(s.add_sensor({1,SensorKind::Lidar,1,SensorUnit::Metres,100,1})==SensorResult::Ok,"sensor");
     for(auto a:addresses)

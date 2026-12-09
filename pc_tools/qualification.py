@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
-def inspect_register(path=ROOT/"hardware/prototypes/v0_1/qualification_register.json"):
+def inspect_register(path=ROOT/"hardware/v0_1/qualification_register.json"):
     data=json.loads(Path(path).read_text())
     rows=data["requirements"]
     expected={"G1-%02d"%i for i in range(1,9)}

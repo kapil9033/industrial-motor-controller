@@ -33,7 +33,7 @@ int main()
     check(system.initialize()==SchedulerResult::Ok,"init");
     check(system.ingest({1,SensorKind::Legacy,1,SensorUnit::Boolean,1,0,1,true},0)==SensorResult::Ok,"feed");
     Loopback link(system);
-    const DriveCommandSnapshot active{DriveState::Active,false,{{true,false},{false,false},{false,true}},0.4F};
+    const DriveCommandSnapshot active{DriveState::Active,false,{{true,true},{false,false},{false,true}},0.4F};
     Reply reply{};
     auto response=link.receive(frame->data(),frame->size(),active,false,0);
     check(decode_reply(response.data(),response.size(),reply)==WireResult::Ok &&

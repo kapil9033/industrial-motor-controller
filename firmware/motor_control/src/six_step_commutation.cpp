@@ -74,14 +74,14 @@ bool SixStepCommutator::is_valid_table(const CommutationTable& table) noexcept
 {
     const auto valid_pattern = [](const GatePattern& pattern) noexcept {
         const std::array<PhaseInputs, 3U> phases{{pattern.u, pattern.v, pattern.w}};
-        unsigned sources = 0U, sinks = 0U, floating = 0U;
+        unsigned high_sides = 0U, low_sides = 0U, floating = 0U;
         for (const auto& phase : phases) {
-            if (phase.hin && !phase.lin) ++sources;
-            else if (!phase.hin && !phase.lin) ++sinks;
+            if (phase.hin && phase.lin) ++high_sides;
+            else if (!phase.hin && !phase.lin) ++low_sides;
             else if (!phase.hin && phase.lin) ++floating;
             else return false;
         }
-        return sources == 1U && sinks == 1U && floating == 1U;
+        return high_sides == 1U && low_sides == 1U && floating == 1U;
     };
     for (std::size_t index = 0U; index < table.forward.size(); ++index) {
         if (!valid_pattern(table.forward[index]) || !valid_pattern(table.reverse[index]))

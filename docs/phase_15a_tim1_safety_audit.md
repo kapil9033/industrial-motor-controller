@@ -42,7 +42,7 @@ No numeric reset values are claimed for registers not written. Confirm the appli
 
 ## 3. GPIO, polarity and board evidence
 
-Source: hardware/prototypes/v0_1/firmware_pin_mapping.md, gate_driver_safety_checklist.md, references.md and inverter_protection/README.md. The six_step_control main.cpp kReviewedRoutes table is compile-time metadata only, not GPIO programming; it stores pin numbers without port identifiers, so it is not sufficient as a reusable pin configuration.
+Source: hardware/v0_1/firmware_pin_mapping.md, gate_driver_safety_checklist.md, references.md and inverter_protection/README.md. The six_step_control main.cpp kReviewedRoutes table is compile-time metadata only, not GPIO programming; it stores pin numbers without port identifiers, so it is not sufficient as a reusable pin configuration.
 
 | Phase | HIN (documented candidate) | LIN (documented candidate) |
 |---|---|---|

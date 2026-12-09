@@ -31,6 +31,26 @@ Visually inspected official DS12288 Rev6 table13 printed pp73–74 and IHM08M1 s
 
 Nanotec operator-supplied four pole-pair, open collector, wire colors and Hall offset assertions remain unverified. Product page confirms ratings but official one-page PDF screenshot again failed; no commutation table extracted. Existing measured sequence 6,2,3,1,5,4 logical forward remains authoritative for recorded wiring only; supplied example sequence must not replace it without bit order/direction/phase evidence.
 
+## User-reported verification update — record entered 2026-12-07
+
+Individual check dates were not supplied. The user confirms the testbench
+hardware setup has not changed since these checks and considers them valid
+for the current setup; the record date is not a validity cutoff.
+The user reports that J1 wiring/insulation was checked/addressed, J9 was
+confirmed OPEN, JP1/JP2/JP3/J5/J6 were checked (individual positions were not
+provided), and DB42S03 plus L6398/IHM08M1 ratings were reviewed against
+manufacturer datasheets. The user also reports physical Hall/phase mapping
+verification, reflected in the profile's qualified flag. These reports do not
+provide a detailed measurement or calculation record and do not close any
+complete G1 evidence group. Current-sense ADC calibration, verified current
+limits and protection, installed BKIN route/dynamic response, independent
+inhibit, driver-side safe-off waveforms, approved deadtime, and release review
+remain open. G1 remains HOLD.
+
+The repository defines the listed G1 evidence groups but no formal G2/G3
+sign-off criteria. Do not treat those labels as additional authorization
+without an approved project definition.
+
 Refined inquiries (not sent): ST: request revision-specific schematic and fitted routing, actual HIN/LIN reset/brownout/partial-power bias evidence, distinction between CPOUT and BKIN thresholds, worst-case end-to-end fault turn-off delay and idle state, whether any independent inhibit exists, validated reference configuration. Nanotec: request exact revision connector/wire identities, Hall supply/output topology and pole count, shaft-end CW/CCW convention, phase-to-Hall truth table and Hall edge versus phase and line-line back-EMF offset with polarity convention, current rating and peak duration. All G1 entries remain open; no activation, no new test or firmware change. User claims treated as proposed evidence, not manufacturer confirmation.
 
 ## Motor drawing received

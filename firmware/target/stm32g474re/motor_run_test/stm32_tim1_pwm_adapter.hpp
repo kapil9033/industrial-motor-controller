@@ -1,0 +1,50 @@
+#pragma once
+
+#include "platform_interfaces.hpp"
+
+#include <cstdint>
+
+#ifndef M55_TIM1_DEADTIME_DTG
+#define M55_TIM1_DEADTIME_DTG 32U
+#endif
+
+namespace target {
+
+inline constexpr std::uint32_t kTim1ClockHz = 16'000'000U;
+inline constexpr std::uint32_t kTim1PwmFrequencyHz = 20'000U;
+inline constexpr std::uint32_t kTim1Prescaler = 0U;
+inline constexpr std::uint32_t kTim1AutoReload = 799U;
+inline constexpr std::uint32_t kTim1DeadtimeDtg = M55_TIM1_DEADTIME_DTG;
+
+static_assert(kTim1DeadtimeDtg <= 127U,
+              "M55 uses only the linear TIM1 DTG encoding range");
+static_assert(kTim1ClockHz /
+                      ((kTim1Prescaler + 1U) * (kTim1AutoReload + 1U)) ==
+                  kTim1PwmFrequencyHz,
+              "TIM1 clock, prescaler and period must agree");
+
+constexpr std::uint32_t tim1_deadtime_ns() noexcept
+{
+    const std::uint64_t numerator =
+        static_cast<std::uint64_t>(kTim1DeadtimeDtg) * 1'000'000'000ULL;
+    return static_cast<std::uint32_t>(
+        (numerator + kTim1ClockHz - 1U) / kTim1ClockHz);
+}
+
+class Stm32Tim1PwmAdapter final : public platform::IPwm {
+public:
+    bool initialize() noexcept;
+    bool force_disabled() noexcept override;
+    bool apply(const mc::GatePattern& pattern,
+               mc::PwmSettings settings) noexcept override;
+
+private:
+    bool initialized_{false};
+};
+
+class Tim1BreakFaultInput final : public platform::IFaultInput {
+public:
+    bool hardware_trip_active() const noexcept override;
+};
+
+} // namespace target

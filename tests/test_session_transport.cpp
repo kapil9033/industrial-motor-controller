@@ -7,7 +7,7 @@ using namespace app::simulation::wire;
 namespace {
 void check(bool v,const char* m){if(!v){std::cerr<<m<<'\n';std::exit(EXIT_FAILURE);}}
 const Command initial{{1,1,1},10,7,1,0,true,400};
-const DriveCommandSnapshot local{DriveState::Active,false,{{true,false},{false,false},{false,true}},0.4F};
+const DriveCommandSnapshot local{DriveState::Active,false,{{true,true},{false,false},{false,true}},0.4F};
 void setup(ObservedSystem& s){
     check(s.add_motor({{1,1,1},10,7,10})==SchedulerResult::Ok,"motor");
     check(s.add_sensor({1,SensorKind::Legacy,1,SensorUnit::Boolean,100,0})==SensorResult::Ok,"sensor");

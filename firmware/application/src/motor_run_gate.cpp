@@ -12,7 +12,8 @@ bool MotorRunGate::arm(const MotorRunPrerequisites& prerequisites) noexcept
              prerequisites.overcurrent_verified &&
              prerequisites.bus_voltage_verified &&
              prerequisites.mechanical_guard_verified &&
-             prerequisites.operator_authorized;
+             prerequisites.operator_authorized &&
+             prerequisites.current_loop_verified;
     return armed_;
 }
 

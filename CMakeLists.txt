@@ -9,22 +9,28 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(motor_control STATIC
     firmware/motor_control/src/transforms.cpp
     firmware/motor_control/src/pi_controller.cpp
+    firmware/motor_control/src/six_step_current_controller.cpp
     firmware/motor_control/src/velocity_controller.cpp
     firmware/motor_control/src/hall_decoder.cpp
     firmware/motor_control/src/hall_speed_estimator.cpp
+    firmware/motor_control/src/hall_speed_tracker.cpp
     firmware/motor_control/src/six_step_commutation.cpp
     firmware/application/src/drive_state.cpp
     firmware/application/src/fault_manager.cpp
+    firmware/application/src/motor_run_command.cpp
     firmware/application/src/six_step_drive.cpp
     firmware/application/src/motor_run_gate.cpp
+    firmware/application/src/motor_run_executor.cpp
 )
 target_include_directories(motor_control PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/firmware/motor_control/include
     ${CMAKE_CURRENT_SOURCE_DIR}/firmware/application/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/firmware/include
 )
 
 add_library(hall_telemetry STATIC
     firmware/communication/src/hall_telemetry.cpp
+    firmware/communication/src/motor_run_protocol.cpp
 )
 target_include_directories(hall_telemetry PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/firmware/communication/include
@@ -249,6 +255,13 @@ if(BUILD_TESTING)
         target_compile_options(pwm_review_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
     endif()
     add_test(NAME pwm_review_tests COMMAND pwm_review_tests)
+    add_executable(bench_control_tests
+        firmware/application/src/bench_control.cpp tests/test_bench_control.cpp)
+    target_link_libraries(bench_control_tests PRIVATE motor_control)
+    add_test(NAME bench_control_tests COMMAND bench_control_tests)
+    add_executable(motor_command_parser_tests tests/test_motor_command_parser.cpp)
+    target_include_directories(motor_command_parser_tests PRIVATE firmware/communication/include)
+    add_test(NAME motor_command_parser_tests COMMAND motor_command_parser_tests)
     find_package(Threads REQUIRED)
 
     add_executable(motor_tests tests/test_control.cpp)
@@ -263,9 +276,31 @@ if(BUILD_TESTING)
     target_link_libraries(hall_speed_estimator_tests PRIVATE motor_control)
     add_test(NAME hall_speed_estimator_tests COMMAND hall_speed_estimator_tests)
 
+    add_executable(hall_speed_tracker_tests tests/test_hall_speed_tracker.cpp)
+    target_link_libraries(hall_speed_tracker_tests PRIVATE motor_control)
+    add_test(NAME hall_speed_tracker_tests COMMAND hall_speed_tracker_tests)
+
+    add_executable(hall_velocity_path_tests tests/test_hall_velocity_path.cpp)
+    target_link_libraries(hall_velocity_path_tests PRIVATE motor_control)
+    add_test(NAME hall_velocity_path_tests COMMAND hall_velocity_path_tests)
+
+    add_executable(motor_run_protocol_tests tests/test_motor_run_protocol.cpp)
+    target_link_libraries(motor_run_protocol_tests PRIVATE hall_telemetry)
+    add_test(NAME motor_run_protocol_tests COMMAND motor_run_protocol_tests)
+
+    add_executable(six_step_current_controller_tests
+        tests/test_six_step_current_controller.cpp)
+    target_link_libraries(six_step_current_controller_tests PRIVATE motor_control)
+    add_test(NAME six_step_current_controller_tests
+        COMMAND six_step_current_controller_tests)
+
     add_executable(six_step_drive_tests tests/test_six_step_drive.cpp)
     target_link_libraries(six_step_drive_tests PRIVATE motor_control)
     add_test(NAME six_step_drive_tests COMMAND six_step_drive_tests)
+
+    add_executable(motor_run_executor_tests tests/test_motor_run_executor.cpp)
+    target_link_libraries(motor_run_executor_tests PRIVATE motor_control)
+    add_test(NAME motor_run_executor_tests COMMAND motor_run_executor_tests)
 endif()
 
 # STM32 target builds are isolated under firmware/target/stm32g474re;

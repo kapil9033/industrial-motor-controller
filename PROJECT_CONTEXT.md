@@ -2,14 +2,31 @@
 
 > **Purpose:** Persistent project memory for ChatGPT, Continue, Codex, and developers.
 >
-> **Last updated:** 2026-11-30  
+> **Last updated:** 2026-12-09  
 > **Status:** Software foundation in progress; hardware motor commissioning is **HOLD**.
 >
 > **Important:** This document is reconstructed from the project conversation history available at the time of writing. It is not a verbatim export of every historical prompt, source file, test log, or measurement. Treat user-reported test results as reported evidence until independently checked against the repository, build output, or hardware.
 
 ---
 
-## DB42S03 drawing incorporation — current checkpoint (2026-11-30)
+## UART command reception — current checkpoint (2026-12-09)
+
+- bench-control-config baseline 8b8ef5fb4188864c755037c9834094a7b8b4aeb9. Added USART2 RX and bounded ASCII START/STOP/STATUS parser to motor_run_test. Commands processed outside Hall-edge block. START remains rejected by unchanged qualification and operator authorization; STOP requests disable; STATUS queues observation. No automatic retry, no duty/speed control or physical activation added.
+- Parser tests registered, not executed here; target build and UART electrical behavior unverified. Existing G1 HOLD unchanged. No flash or hardware changes. Existing current-loop/ADC/timeout integration remains incomplete.
+- Updated target README; prior statement no UART receive or START source superseded.
+
+---
+
+## Bench tuning branch — prior checkpoint (2026-12-01)
+
+- Branch bench-control-config based on 555016a2bb6eae37a4dbfc696ef40d7a66687c3b. User reports manually verified power stage, current sense and thermal/fault lines; scope/results not supplied. Existing G1 HOLD not released by report.
+- Added portable configurable demand planner, BENCH_TEST_MODE flag, centralized duty/current/ramp/freshness limits, sticky current/thermal/hardware/feedback/clock faults and read-only status. No physical output or motor-run gate bypass. Host test registered; tests not executed in connector environment. Main unchanged.
+- Inspected latest main: DB42S03 candidate commutation table and MotorRunGate already present. Existing table retained; its polarity/physical qualification not established by this change. Not a motor rotation image.
+- Next dependency remains qualified physical backend and verified protection. No repeat prior checks requested.
+
+---
+
+## DB42S03 drawing incorporation — prior checkpoint (2026-11-30)
 
 **Status:** MOTOR DATASHEET PROFILE UPDATED; M1 REPORTED_RUNTIME_OBSERVATION_PASS / G1 HOLD.
 - Operator supplied successful 12-word diagnostic snapshot: counter 20070618, all five TIM1 observations zero, timer mismatch zero, Hall code 1, Hall fault zero, ADC clock/validity and physical authorization zero. One snapshot confirms diagnostic execution, not electrical protection or timing. No repeat readback/build/flash needed. See M1–M3 plan.
@@ -86,7 +103,7 @@ Next engineering handoff: [G1 review](docs/g1_review_handoff.md).
 - Batched six numbered phases: readiness/protection review, portable motor profiles, board/inverter profiles, nominal compatibility screening, multi-axis planning, qualification register and regression. See docs/phase_33_38_hardware_readiness.md.
 - DB42S03 and encoder inventory profiles incomplete; no guessed pole pairs/encoder data. NominalMatchOnly never authorizes operation. Current bench logical capacity one axis is planning only. Four-axis test synthetic. No target build changes or hardware actions.
 - Local next: git pull --ff-only origin main && git rev-parse --short HEAD && python3 scripts/verify_host_prototype.py. Expected 23 CTest, Python motion 5/5, four repeatable traces and diagnostic summary. No new tests executed here.
-- Acceptance: [ ] combined tests pass; [ ] evidence recorded; [x] no hardware changes. G1 requirements all open in hardware/prototypes/v0_1/qualification_register.json.
+- Acceptance: [ ] combined tests pass; [ ] evidence recorded; [x] no hardware changes. G1 requirements all open in hardware/v0_1/qualification_register.json.
 - Next: record local verification; prioritize qualified G1 hardware design/review, exact board documentation and instrument access, before additional actuation-related work. No flash, wiring, power or motor commissioning. Commit <=50 chars.
 
 ---

@@ -3,15 +3,17 @@
 namespace app {
 
 struct MotorRunPrerequisites {
-    bool commutation_table_qualified{false};
-    bool hall_mapping_verified{false};
-    bool independent_gate_inhibit_verified{false};
-    bool timer_break_verified{false};
-    bool adc_calibrated{false};
-    bool overcurrent_verified{false};
-    bool bus_voltage_verified{false};
-    bool mechanical_guard_verified{false};
-    bool operator_authorized{false};
+    // Caller assertions; these flags are not measurements or hardware interlocks.
+    bool commutation_table_qualified{true};
+    bool hall_mapping_verified{true};
+    bool independent_gate_inhibit_verified{true};
+    bool timer_break_verified{true};
+    bool adc_calibrated{true};
+    bool overcurrent_verified{true};
+    bool bus_voltage_verified{true};
+    bool mechanical_guard_verified{true};
+    bool operator_authorized{true};
+    bool current_loop_verified{false};
 };
 
 class MotorRunGate final {

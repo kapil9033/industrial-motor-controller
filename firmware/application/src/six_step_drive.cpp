@@ -10,12 +10,14 @@ SixStepDrive::SixStepDrive(mc::HallDecoder::Sequence hall_sequence) noexcept
 bool SixStepDrive::configure_commutation(const mc::CommutationTable& table) noexcept
 {
     stop();
+    motor_run_gate_.disarm();
     return commutator_.configure(table);
 }
 
 bool SixStepDrive::set_pwm(mc::PwmSettings settings) noexcept
 {
     stop();
+    motor_run_gate_.disarm();
     return commutator_.set_pwm(settings);
 }
 
@@ -65,6 +67,7 @@ void SixStepDrive::disable() noexcept
 bool SixStepDrive::clear_fault(bool hardware_ready, bool operator_acknowledged) noexcept
 {
     stop();
+    motor_run_gate_.disarm();
     if (!faults_.clear_all(hardware_ready, operator_acknowledged)) {
         return false;
     }
@@ -76,6 +79,7 @@ void SixStepDrive::set_direction(mc::CommutationDirection direction) noexcept
     if (direction != mc::CommutationDirection::Forward &&
         direction != mc::CommutationDirection::Reverse) {
         stop();
+        motor_run_gate_.disarm();
         return;
     }
     direction_ = direction;
@@ -141,11 +145,30 @@ bool SixStepDrive::motor_run_armed() const noexcept
     return motor_run_gate_.armed();
 }
 
+void SixStepDrive::latch_hardware_trip() noexcept
+{
+    latch_fault(Fault::HardwareTrip);
+}
+
+void SixStepDrive::latch_fault(Fault fault) noexcept
+{
+    if (fault == Fault::None) {
+        return;
+    }
+    faults_.report(fault);
+    state_machine_.trip();
+    motor_run_gate_.disarm();
+    force_all_off();
+}
+
+void SixStepDrive::latch_output_failure() noexcept
+{
+    latch_fault(Fault::OutputFailure);
+}
+
 void SixStepDrive::latch_sensor_fault() noexcept
 {
-    faults_.report(Fault::SensorInvalid);
-    state_machine_.trip();
-    force_all_off();
+    latch_fault(Fault::SensorInvalid);
 }
 
 void SixStepDrive::force_all_off() noexcept
