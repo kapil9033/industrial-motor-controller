@@ -57,6 +57,13 @@ int main(){
         a.now_us=scenario==0?300:250;a.current_timestamp_us=a.now_us;
         f.tick(a);check(f.status().fault&&!f.status().active);
     }
+    // A late legal Hall edge cannot hide a missed Hall feedback deadline.
+    FirstRotationSimulation late(Profile::observed_sequence,Profile::commutation_table,config());
+    FirstRotationInput edge{0,0,6,0.1F,true,false};
+    check(send(late,"START\n",edge)==CommandResult::Started);
+    edge.now_us=200;edge.current_timestamp_us=200;edge.hall=2;
+    late.tick(edge);
+    check(late.status().fault&&!late.status().active);
     FirstRotationSimulation unconfigured(Profile::observed_sequence,Profile::commutation_table,{});
     check(send(unconfigured,"START\n",{0,0,6,0,true,false})==CommandResult::Rejected);
     static_assert(!FirstRotationStatus::physical_output_authorized);

@@ -20,6 +20,11 @@ void FirstRotationSimulation::tick(const FirstRotationInput& in) noexcept
     if (seen_ && in.now_us<last_now_) {
         executor_.report_fault(app::Fault::FeedbackStale);return;
     }
+    // Check the previous edge age before accepting a new edge: a late edge
+    // must not erase a missed feedback deadline.
+    if (output_.active && in.now_us-last_edge_>=config_.hall_timeout_us) {
+        executor_.report_fault(app::Fault::FeedbackStale);return;
+    }
     if (!seen_ || in.hall!=last_hall_) last_edge_=in.now_us;
     seen_=true;last_now_=in.now_us;last_hall_=in.hall;
     trip_.active=in.hardware_trip;

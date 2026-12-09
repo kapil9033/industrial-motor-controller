@@ -70,6 +70,8 @@ app::RawCurrentFrame Stm32AdcObservation::poll(std::uint64_t now) noexcept {
     // EOS must accompany the final rank of the three-channel frame.
     if (!(flags&(1U<<3U))) {failed_=true;return {};}
     frame_.timestamp_us=started_;frame_.valid=true;
+    // Software-triggered sequence: never claim PWM-synchronized control feedback.
+    frame_.pwm_synchronized=false;
     return frame_;
 }
 }

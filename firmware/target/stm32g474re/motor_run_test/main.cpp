@@ -436,6 +436,9 @@ struct MotorRunTestObservation {
     std::uint32_t adc_u_raw, adc_v_raw, adc_w_raw;
     std::uint32_t speed_observation_valid, feedback_preview_status;
     float observed_rpm, preview_current_a, preview_duty;
+    // Appended fields: keep the original debugger observation offsets intact.
+    std::uint32_t adc_raw_valid, adc_pwm_synchronized;
+    std::uint32_t adc_sample_age_us;
 };
 
 volatile MotorRunTestObservation motor_run_test_observation{};
@@ -510,6 +513,8 @@ int main()
 #endif
     app::FeedbackLoop feedback_preview{run_configuration};
     app::RawCurrentFrame latest_raw{};
+    // Diagnostic freshness window only; not a qualified current protection deadline.
+    constexpr std::uint64_t kRawObservationMaxAgeUs = 10'000U;
     std::uint32_t adc_frames=0;
 
     constexpr bool operator_authorized = false;
@@ -577,6 +582,8 @@ int main()
                 (void)uart_queue_debug_u32("FAULT",drive.has_fault()?1U:0U);
                 (void)uart_queue_debug_u32("HALL",hall_decoder.snapshot().state);
                 (void)uart_queue_debug_u32("MOE",(read_register(kTim1+0x44U)>>15U)&1U);
+                (void)uart_queue_debug_u32("ADC_RAW_VALID",latest_raw.valid?1U:0U);
+                (void)uart_queue_debug_u32("ADC_FRAMES",adc_frames);
                 break;
             case communication::MotorCommand::Invalid:
                 (void)executor.disable();
@@ -588,6 +595,11 @@ int main()
         if (adc_ready) {
             const auto frame=adc_observation.poll(now_us);
             if (frame.valid) { latest_raw=frame; ++adc_frames; }
+        }
+        // Never keep advertising the last ADC frame as live after a failed/stale acquisition.
+        if (adc_observation.failed() || latest_raw.timestamp_us>now_us ||
+            now_us-latest_raw.timestamp_us>=kRawObservationMaxAgeUs) {
+            latest_raw.valid=false;
         }
         const auto speed_estimate=speed_tracker.estimate(now_us);
         // Preview only: no requested rotation and no PWM application from this loop.
@@ -689,6 +701,11 @@ int main()
         observation.feedback_preview_status=static_cast<std::uint32_t>(feedback.status);
         observation.preview_current_a=feedback.current_request_a;
         observation.preview_duty=feedback.planned_duty;
+        observation.adc_raw_valid=latest_raw.valid?1U:0U;
+        observation.adc_pwm_synchronized=latest_raw.pwm_synchronized?1U:0U;
+        // Saturate invalid age at UINT32_MAX rather than overflowing the debugger field.
+        observation.adc_sample_age_us=latest_raw.valid
+            ? static_cast<std::uint32_t>(now_us-latest_raw.timestamp_us) : UINT32_MAX;
         ++observation.samples;
         __asm volatile("nop");
     }

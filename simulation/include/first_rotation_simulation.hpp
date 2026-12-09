@@ -29,6 +29,9 @@ class FirstRotationSimulation final {
 public:
     FirstRotationSimulation(mc::HallDecoder::Sequence sequence,
         const mc::CommutationTable& table, FirstRotationConfig config) noexcept;
+    // Executor holds references to owned RAM interfaces: copying would alias the original.
+    FirstRotationSimulation(const FirstRotationSimulation&) = delete;
+    FirstRotationSimulation& operator=(const FirstRotationSimulation&) = delete;
     // Feed one UART byte; execute only complete commands after checking input.
     CommandResult receive(char byte, const FirstRotationInput& input) noexcept;
     void tick(const FirstRotationInput& input) noexcept;

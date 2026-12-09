@@ -49,7 +49,8 @@ FeedbackLoopResult FeedbackLoop::update(float rpm,mc::HallSpeedEstimate speed,
         !speed.valid || !mc::is_finite(speed.rpm) || speed.rpm<0)
         return trip(FeedbackStatus::InvalidFeedback);
     if (speed.rpm>config_.limits.max_speed_rpm) return trip(FeedbackStatus::LimitExceeded);
-    if (!raw.valid || raw.timestamp_us>now ||
+    // A raw observation cannot be used as control feedback merely because it has ADC codes.
+    if (!raw.valid || !raw.pwm_synchronized || raw.timestamp_us>now ||
         now-raw.timestamp_us>=config_.timeouts.current_feedback_timeout_us)
         return trip(FeedbackStatus::InvalidFeedback);
     const auto calibrated=calibrate_current(raw,config_.current_sense);

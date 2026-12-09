@@ -10,6 +10,9 @@ struct RawCurrentFrame {
     std::array<std::uint16_t,3> code{};
     std::uint64_t timestamp_us{0};
     bool valid{false};
+    // True only for a sample acquired in the verified PWM measurement window.
+    // The existing software-triggered ADC observer never sets this field.
+    bool pwm_synchronized{false};
 };
 struct CalibratedCurrentFrame {
     std::array<float,3> phase_a{};

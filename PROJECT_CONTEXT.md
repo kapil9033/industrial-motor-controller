@@ -9,7 +9,16 @@
 
 ---
 
-## First rotation software orchestration — current checkpoint (2026-12-09)
+## Consolidated feedback validation — current checkpoint (2026-12-09)
+
+- Operator reports all tests passed on preceding main cdfb49b; detailed count/log and target build evidence not supplied. Recorded as operator-reported.
+- Added explicit sample synchronization provenance to raw current frames, rejected unsynchronized samples in the calculation cascade, invalidated stale/failed ADC observations and added raw validity/frame-age debugger telemetry. Current observer remains asynchronous and opt-in. Diagnostic freshness window is not a protection setting.
+- Expanded host feedback tests to exercise nonzero synthetic speed/current requests, duty bounds, duplicate updates, zero demand, missed deadlines, unsynchronized/stale samples and overcurrent. Corrected late Hall edge timeout ordering in host simulation and prohibited copying reference-owning simulation objects.
+- No physical output flag change, no new physical activation, no guessed calibration. New changes not compiled in connector environment. Remaining hardware dependency: synchronized ADC, measured calibration, verified protection/idle behavior and physical commissioning release. Do not equate reported host test pass with G1 closure.
+
+---
+
+## First rotation software orchestration — prior checkpoint (2026-12-09)
 
 - Added host-only FirstRotationSimulation owning its own RAM PWM sink and fake trip input; no injectable physical adapter or target linkage. Uses actual UART parser, SixStepDrive, DB42S03 table and MotorRunExecutor. Central fixture configuration defines synthetic PWM, current and timing limits. Stationary initial Hall, START/STOP/STATUS, six-sector dispatch, duplicate suppression and sticky current/feedback/Hall/command/run timeout faults covered by new regression cases.
 - Simulation status explicitly denies physical authorization. Samples and timestamps are synthetic, not calibrated ADC or a hardware scheduler. Physical target and single M55_ENABLE_MOTOR_OUTPUT=0 definition unchanged. Speed PI remains separate. G1 HOLD remains.
