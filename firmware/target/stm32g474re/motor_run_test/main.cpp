@@ -442,6 +442,8 @@ struct MotorRunTestObservation {
     // Separate diagnostic readiness from motor-output readiness.
     std::uint32_t tim1_init_failure_mask, bkin_pa6_level;
     std::uint32_t hall_mapping_valid, adc_init_attempted;
+    // Installed jumper topology, not a qualified current feedback configuration.
+    std::uint32_t installed_current_sense_topology, current_feedback_qualified;
 };
 
 volatile MotorRunTestObservation motor_run_test_observation{};
@@ -718,6 +720,9 @@ int main()
         observation.bkin_pa6_level=(observation.gpioa_idr >> 6U) & 1U;
         observation.hall_mapping_valid=hall_decoder.mapping_valid()?1U:0U;
         observation.adc_init_attempted=adc_init_attempted?1U:0U;
+        observation.installed_current_sense_topology =
+            static_cast<std::uint32_t>(app::CurrentSenseTopology::SingleShunt);
+        observation.current_feedback_qualified = sensors_ready ? 1U : 0U;
         ++observation.samples;
         __asm volatile("nop");
     }

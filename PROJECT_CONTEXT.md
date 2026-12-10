@@ -9,7 +9,14 @@
 
 ---
 
-## Installed single-shunt topology — current checkpoint (2026-12-10)
+## Single-shunt observation software — current checkpoint (2026-12-10)
+
+- Added hardware-independent scalar single-shunt observation profile and host test; rejects missing route/calibration/window evidence, unsynchronized/stale/future/saturated samples, invalid scale. No phase reconstruction or actuator interface. Existing three-shunt cascade retained. Target exposes installed topology=2 and current_feedback_qualified=0; raw ADC unchanged. Root README includes requested macOS OpenOCD/GDB cleanup and independent connection test.
+- Next: run host tests and output-disabled target build; inspect appended topology fields after approved matching flash. Actual rank route, reference/gain/offset, synchronized sampling and BREAK cause remain open. No target activation, PWM changes, or physical authorization. Tests not executed here. G1 HOLD.
+
+---
+
+## Installed single-shunt topology — prior checkpoint (2026-12-10)
 
 - Operator reports existing J5=1Sh, J6=1Sh, JP1=open, JP2=open, inspected with supplies disconnected. These match ST UM1996 Rev4 section 2.2 six-step jumper settings (official manual https://www.st.com/resource/en/user_manual/dm00251088-getting-started-with-x-nucleo-ihm08m1-low-voltage-bldc-motor-driver-expansion-board-based-on-stl220n6f7-for-stm32-nucleo-stmicroelectronics.pdf). Text verified; PDF screenshot endpoint unavailable. Capacitor population and other jumper states not established by this report.
 - Retain existing six-step hardware configuration. Three-shunt feedback assumptions are incompatible with installed single-shunt selection; zero PC1 is corroborated by DMM but exact signal routing and expected offset remain unverified. Next software work: explicit topology-specific observation/profile and host-only single-shunt feedback validation, preserve three-shunt path separately; identify actual current-sense route, scale, sampling validity and protection against manufacturer schematic before target integration. Do not treat raw ranks as three independent currents.

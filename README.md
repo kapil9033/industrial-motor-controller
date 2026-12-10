@@ -46,3 +46,39 @@ See `TODO.md`. Every source file has a local `TODO` section or comments. All unr
 
 ## License
 MIT for this scaffold only; verify compatibility and licensing of any added silicon SDKs and EtherCAT stacks.
+
+## macOS: recover a disconnected debug session
+
+Stop VS Code debugging first. Keep the motor supply disconnected.
+
+```sh
+pgrep -fl openocd
+pgrep -fl arm-none-eabi-gdb
+```
+
+Only if these are leftover processes from the disconnected session and no other debug sessions are running, terminate them (these commands match all accessible processes with the exact name):
+
+```sh
+pkill -TERM -x openocd
+pkill -TERM -x arm-none-eabi-gdb
+```
+
+Test OpenOCD independently of VS Code:
+
+```sh
+/opt/homebrew/bin/openocd \
+-f interface/stlink.cfg \
+-f target/stm32g4x.cfg \
+-c "adapter speed 1000; init; halt; shutdown"
+```
+
+This connects, halts the MCU and shuts down the server without flashing or erasing. It leaves the MCU halted if successful.
+
+| Result | Interpretation |
+|---|---|
+| Connection successful | Likely VS Code session-management problem |
+| USB busy or access error | Possible occupied ST-Link or USB permissions issue |
+| Target examination failed | Possible SWD communication problem |
+| Command hangs | Possible OpenOCD or ST-Link communication issue |
+
+Attach mode does not download a rebuilt ELF. Confirm the installed firmware and debug symbols match before interpreting observations.
