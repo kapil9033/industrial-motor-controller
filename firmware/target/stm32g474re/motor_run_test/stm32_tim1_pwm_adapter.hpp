@@ -15,6 +15,9 @@ inline constexpr std::uint32_t kTim1PwmFrequencyHz = 20'000U;
 inline constexpr std::uint32_t kTim1Prescaler = 0U;
 inline constexpr std::uint32_t kTim1AutoReload = 799U;
 inline constexpr std::uint32_t kTim1DeadtimeDtg = M55_TIM1_DEADTIME_DTG;
+// TIM1_AF1.BKINE (RM0440): external BKIN enabled; no source inversion.
+// This restores the documented reset setting, not a physical qualification.
+inline constexpr std::uint32_t kTim1Af1Expected = 1U << 0U;
 
 static_assert(kTim1DeadtimeDtg <= 127U,
               "M55 uses only the linear TIM1 DTG encoding range");
@@ -53,6 +56,7 @@ public:
     bool initialize() noexcept;
     std::uint32_t initialization_failures() const noexcept { return init_failures_; }
     BreakStartupTrace break_trace() const noexcept { return break_trace_; }
+    bool phase_gpio_analog_mode() const noexcept;
     bool force_disabled() noexcept override;
     bool apply(const mc::GatePattern& pattern,
                mc::PwmSettings settings) noexcept override;

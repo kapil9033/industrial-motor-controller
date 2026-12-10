@@ -25,6 +25,8 @@ constexpr std::uintptr_t kRcc = 0x40021000U;
 constexpr std::uintptr_t kGpioA = 0x48000000U;
 constexpr std::uintptr_t kGpioB = 0x48000400U;
 constexpr std::uintptr_t kTim1 = 0x40012C00U;
+constexpr std::uintptr_t kTim1Af1Offset = 0x60U; // TIM1 alternate function register 1
+constexpr std::uintptr_t kTim1Af2Offset = 0x64U; // TIM1 alternate function register 2
 
 constexpr std::uint32_t kRccHsion = 1U << 8U;
 constexpr std::uint32_t kRccHsirdy = 1U << 10U;
@@ -205,11 +207,13 @@ void configure_gpio() noexcept
     set_gpio_mode(kGpioB, kPhaseB, 3U);
 }
 
+#if M55_ENABLE_MOTOR_OUTPUT
 void activate_phase_gpio() noexcept
 {
     set_gpio_mode(kGpioA, kPhaseA, 2U);
     set_gpio_mode(kGpioB, kPhaseB, 2U);
 }
+#endif
 
 bool bkin_gpio_route_matches() noexcept
 {
@@ -219,7 +223,7 @@ bool bkin_gpio_route_matches() noexcept
            ((gpioa_afrl >> 24U) & 0xFU) == 6U;
 }
 
-bool gpio_routes_match() noexcept
+bool gpio_routes_match(std::uint32_t phase_mode) noexcept
 {
     const std::uint32_t gpioa_moder = read(kGpioA);
     const std::uint32_t gpioa_afrl = read(kGpioA + 0x20U);
@@ -229,11 +233,13 @@ bool gpio_routes_match() noexcept
     const std::uint32_t gpioa_mode_mask =
         (3U << 12U) | (3U << 14U) | (3U << 16U) |
         (3U << 18U) | (3U << 20U);
+    // PA6 remains alternate function for BREAK. Phase pins use the requested
+    // mode (analog for output-disabled diagnostics).
     const std::uint32_t gpioa_mode_expected =
-        (2U << 12U) | (2U << 14U) | (2U << 16U) |
-        (2U << 18U) | (2U << 20U);
+        (2U << 12U) | (phase_mode << 14U) | (phase_mode << 16U) |
+        (phase_mode << 18U) | (phase_mode << 20U);
     const std::uint32_t gpiob_mode_mask = (3U << 0U) | (3U << 2U);
-    const std::uint32_t gpiob_mode_expected = (2U << 0U) | (2U << 2U);
+    const std::uint32_t gpiob_mode_expected = (phase_mode << 0U) | (phase_mode << 2U);
 
     return (gpioa_moder & gpioa_mode_mask) == gpioa_mode_expected &&
            (gpiob_moder & gpiob_mode_mask) == gpiob_mode_expected &&
@@ -276,10 +282,9 @@ bool Stm32Tim1PwmAdapter::initialize() noexcept
     (void)read(kRcc + 0x60U);
 
     // TIM1_AF1 reset readback after peripheral reset/clock enable.
-    constexpr std::uintptr_t kAf1Offset = 0x60U;
     constexpr std::uintptr_t kSrOffset = 0x10U;
     constexpr std::uintptr_t kIdrOffset = 0x10U;
-    break_trace_.af1_reset = read(kTim1 + kAf1Offset);
+    break_trace_.af1_reset = read(kTim1 + kTim1Af1Offset);
     reg(kTim1) = 0U;
     reg(kTim1 + 0x04U) = kTim1OffState;
     reg(kTim1 + 0x08U) = 0U;
@@ -294,17 +299,20 @@ bool Stm32Tim1PwmAdapter::initialize() noexcept
     reg(kTim1 + 0x34U) = 0U;
     reg(kTim1 + 0x38U) = 0U;
     reg(kTim1 + 0x3CU) = 0U;
-    reg(kTim1 + 0x60U) = 0U;
-    reg(kTim1 + 0x64U) = 0U;
+    // TIM1_AF1.BKINE: retain the external BREAK route. Disabling this route
+    // is inconsistent with the active-low BREAK configuration in BDTR.
+    reg(kTim1 + kTim1Af1Offset) = kTim1Af1Expected;
+    // TIM1_AF2: unchanged legacy configuration; BREAK2 is not qualified.
+    reg(kTim1 + kTim1Af2Offset) = 0U;
 
     reg(kTim1 + 0x44U) =
         kTim1Ossi | kTim1Ossr | kTim1Deadtime;
     reg(kTim1 + 0x14U) = 1U;
     reg(kTim1 + 0x10U) = 0U;
     reg(kTim1 + 0x20U) = 0x0DDDU;
-    // Observe the existing configuration, without changing BREAK routing or
-    // clearing a latched fault. SR reads are non-destructive.
-    break_trace_.af1_configured = read(kTim1 + kAf1Offset);
+    // Read back the configured external BREAK route; SR reads are non-destructive.
+    // No fault flag is cleared after the BREAK circuit is enabled.
+    break_trace_.af1_configured = read(kTim1 + kTim1Af1Offset);
     break_trace_.sr_before_enable = read(kTim1 + kSrOffset);
     break_trace_.pa6_before_enable = (read(kGpioA + kIdrOffset) & kBkinPin) != 0U;
     reg(kTim1 + 0x44U) = kTim1BdtrIdleConfig;
@@ -323,6 +331,8 @@ bool Stm32Tim1PwmAdapter::initialize() noexcept
         read(kTim1 + 0x20U) == 0x0DDDU &&
         read(kTim1 + 0x28U) == kTim1Prescaler &&
         read(kTim1 + 0x2CU) == kTim1AutoReload &&
+        read(kTim1 + kTim1Af1Offset) == kTim1Af1Expected &&
+        read(kTim1 + kTim1Af2Offset) == 0U &&
         (read(kTim1 + 0x44U) & kTim1BreakConfigMask) == expected_bdtr &&
         (read(kTim1 + 0x44U) & kTim1Moe) == 0U;
 
@@ -338,13 +348,29 @@ bool Stm32Tim1PwmAdapter::initialize() noexcept
         return false;
     }
 
+#if M55_ENABLE_MOTOR_OUTPUT
     activate_phase_gpio();
-    initialized_ = gpio_routes_match();
+    initialized_ = gpio_routes_match(2U);
+#else
+    // Diagnostic-only: never connect timer channels to phase GPIO pins.
+    // Analog mode is not proof of safe external driver input voltage.
+    initialized_ = gpio_routes_match(3U);
+#endif
     if (!initialized_) {
         init_failures_ |= InitPhaseGpioRoute;
         (void)force_disabled();
     }
     return initialized_;
+}
+
+bool Stm32Tim1PwmAdapter::phase_gpio_analog_mode() const noexcept
+{
+    // GPIOx_MODER: 11b denotes analog mode. PA7/8/9/10, PB0/1 only.
+    constexpr std::uint32_t phase_a_mode_mask =
+        (3U << 14U) | (3U << 16U) | (3U << 18U) | (3U << 20U);
+    constexpr std::uint32_t phase_b_mode_mask = (3U << 0U) | (3U << 2U);
+    return (read(kGpioA) & phase_a_mode_mask) == phase_a_mode_mask &&
+           (read(kGpioB) & phase_b_mode_mask) == phase_b_mode_mask;
 }
 
 bool Stm32Tim1PwmAdapter::force_disabled() noexcept
@@ -426,7 +452,9 @@ bool Stm32Tim1PwmAdapter::apply(const mc::GatePattern& pattern,
 bool Tim1BreakFaultInput::hardware_trip_active() const noexcept
 {
     const std::uint32_t bdtr = read(kTim1 + 0x44U);
-    return (bdtr & kTim1Bke) == 0U ||
+    // Treat a missing/altered external BREAK route or polarity as a fault.
+    return (bdtr & (kTim1Bke | kTim1Bkp)) != kTim1Bke ||
+           read(kTim1 + kTim1Af1Offset) != kTim1Af1Expected ||
            (read(kTim1 + 0x10U) & kTim1Bif) != 0U;
 }
 

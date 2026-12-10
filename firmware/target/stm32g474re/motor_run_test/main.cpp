@@ -450,6 +450,7 @@ struct MotorRunTestObservation {
     std::uint32_t break_trace_valid, break_af1_reset, break_af1_configured;
     std::uint32_t break_sr_before_enable, break_sr_after_enable, break_sr_after_counter;
     std::uint32_t break_pa6_before_enable, break_pa6_after_enable;
+    std::uint32_t phase_gpio_analog_mode;
 };
 
 volatile MotorRunTestObservation motor_run_test_observation{};
@@ -701,7 +702,8 @@ int main()
             observation.tim1_arr != target::kTim1AutoReload ||
             (observation.tim1_bdtr & 0xFFFFU) != expected_bdtr ||
             (observation.tim1_bdtr & (1U << 15U)) != 0U ||
-            observation.tim1_af1 != 0U || observation.tim1_af2 != 0U ||
+            observation.tim1_af1 != target::kTim1Af1Expected ||
+            observation.tim1_af2 != 0U ||
             ((observation.gpioa_moder >> 12U) & 3U) != 2U ||
             ((observation.gpioa_afrl >> 24U) & 0xFFU) != 0x66U) {
             observation.timer_register_mismatch_latched = 1U;
@@ -746,6 +748,12 @@ int main()
         observation.break_sr_after_counter=break_trace.sr_after_counter;
         observation.break_pa6_before_enable=break_trace.pa6_before_enable;
         observation.break_pa6_after_enable=break_trace.pa6_after_enable;
+        observation.phase_gpio_analog_mode=pwm_output.phase_gpio_analog_mode()?1U:0U;
+#if !M55_ENABLE_MOTOR_OUTPUT
+        if (observation.phase_gpio_analog_mode != 1U) {
+            observation.timer_register_mismatch_latched=1U;
+        }
+#endif
         ++observation.samples;
         __asm volatile("nop");
     }

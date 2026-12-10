@@ -9,7 +9,15 @@
 
 ---
 
-## Consolidated ADC/BREAK evidence — current checkpoint (2026-12-10)
+## External BREAK route correction — current checkpoint (2026-12-10)
+
+- Operator reports consolidated verification checklist complete; no separate CTest summary supplied. Snapshot: samples=226860, ADC frames/stats count=56715, raw ranks=2160/6/2148, min=2158/2/2145, max=2165/7/2152, max observed interval=939 us, timing_invalid=0, sample age=343 us, Hall valid=1/errors=0. Raw diagnostic stability verified by reported data; asynchronous, not calibrated or cycle-synchronous.
+- BREAK trace valid=1, AF1 reset=1/configured=0, SR before/after BKE=0/0, after CEN=0x80, PA6 high both checkpoints. ST AN4277 (https://www.st.com/content/st_com/en/technical-documents/an4277-how-to-use-pwm-shutdown-for-motor-control-and-digital-power-conversion-on-stm32-mcus-stmicroelectronics_asset/chunk-002-topic-an4277-break-implementation.html) documents inactive alternate-function path risk with active-low break. Restore external BKINE=1, check readback and fault on route/polarity mismatch. Keep output-disabled diagnostic phase GPIOs analog even if timer checks pass. No post-enable flag clearing, AF2 unchanged, output build flag unchanged. Exact installed physical trip response remains unqualified.
+- Next: build and approved motor-supply-disconnected diagnostic download, one snapshot; expect AF1=1 and phase_gpio_analog_mode=1, MOE/runtime armed/current feedback qualified all 0. If BIF persists do not bypass; if clear, register initialization only passes. Host/target tests not run here. Hardware calibration, synchronized sensing and physical protection still pending. G1 HOLD.
+
+---
+
+## Consolidated ADC/BREAK evidence — prior checkpoint (2026-12-10)
 
 - Reviewed ST schematic v3 sheets 1–3 screenshots: 1Sh connects SENS1/SENS3 to Vshunt_2 common shunt; Curr_fdbk2 via R48 PC1 is candidate scalar signal, not verified calibration. RM0440 indexed register description AF1.BKINE bit0; full reference PDF unavailable. Existing AF1=0 discrepancy recorded, no protection changes.
 - Added bounded raw ADC min/max/frame timing statistics and host test; read-only startup BREAK checkpoints before/after BKE/CEN, appended debugger fields. No trigger or PWM routing changes, no qualified current feedback. Next single snapshot after host/target builds and approved USB-only diagnostic flash; no repeated DMM/jumper tests. Full physical current calibration, synchronized sampling and qualified shutdown remain pending. G1 HOLD, output flag unchanged. Tests not executed here.
