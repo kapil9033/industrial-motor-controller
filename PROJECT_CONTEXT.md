@@ -9,7 +9,15 @@
 
 ---
 
-## External BREAK route correction — current checkpoint (2026-12-10)
+## BREAK startup correction verified — current checkpoint (2026-12-10)
+
+- Operator reports live snapshot after correction: initialization_ok=1, init failure mask=0, AF1 reset/configured/live=1, SR before BKE/after BKE/after CEN=0/0/0, BIF=0, PA6 high, timer mismatch=0, executor table configured=1, phase GPIO analog=1, MOE=0, runtime armed=0. Confirms register-level startup correction; does not establish physical overcurrent trip threshold, route continuity, response timing or safe inverter idle behavior.
+- Hall state=1 valid=1 mapping valid=1 errors=0. ADC attempted/ready=1, failed=0, frames/stats count=40162, ranks=2161/5/2149, min=2158/4/2146, max=2164/7/2152, max interval=884 us, age=302 us, timing_invalid=0, raw_valid=1, synchronized=0, topology=2, feedback qualified=0. No repeated static measurements required. Host CTest summary remains unreported.
+- Next: design and validate output-disabled timer-triggered ADC acquisition, with actual single-shunt sampling-window evidence and independent protection qualification before any motor power. Raw diagnostic timing cannot meet a 50 us PWM period. Do not equate timer-triggered idle sampling with qualified current feedback. G1 HOLD remains; no firmware change or physical authorization in this checkpoint.
+
+---
+
+## External BREAK route correction — prior checkpoint (2026-12-10)
 
 - Operator reports consolidated verification checklist complete; no separate CTest summary supplied. Snapshot: samples=226860, ADC frames/stats count=56715, raw ranks=2160/6/2148, min=2158/2/2145, max=2165/7/2152, max observed interval=939 us, timing_invalid=0, sample age=343 us, Hall valid=1/errors=0. Raw diagnostic stability verified by reported data; asynchronous, not calibrated or cycle-synchronous.
 - BREAK trace valid=1, AF1 reset=1/configured=0, SR before/after BKE=0/0, after CEN=0x80, PA6 high both checkpoints. ST AN4277 (https://www.st.com/content/st_com/en/technical-documents/an4277-how-to-use-pwm-shutdown-for-motor-control-and-digital-power-conversion-on-stm32-mcus-stmicroelectronics_asset/chunk-002-topic-an4277-break-implementation.html) documents inactive alternate-function path risk with active-low break. Restore external BKINE=1, check readback and fault on route/polarity mismatch. Keep output-disabled diagnostic phase GPIOs analog even if timer checks pass. No post-enable flag clearing, AF2 unchanged, output build flag unchanged. Exact installed physical trip response remains unqualified.
