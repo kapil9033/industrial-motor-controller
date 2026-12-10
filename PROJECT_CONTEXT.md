@@ -9,7 +9,15 @@
 
 ---
 
-## Static ADC voltage comparison — current checkpoint (2026-12-10)
+## Installed single-shunt topology — current checkpoint (2026-12-10)
+
+- Operator reports existing J5=1Sh, J6=1Sh, JP1=open, JP2=open, inspected with supplies disconnected. These match ST UM1996 Rev4 section 2.2 six-step jumper settings (official manual https://www.st.com/resource/en/user_manual/dm00251088-getting-started-with-x-nucleo-ihm08m1-low-voltage-bldc-motor-driver-expansion-board-based-on-stl220n6f7-for-stm32-nucleo-stmicroelectronics.pdf). Text verified; PDF screenshot endpoint unavailable. Capacitor population and other jumper states not established by this report.
+- Retain existing six-step hardware configuration. Three-shunt feedback assumptions are incompatible with installed single-shunt selection; zero PC1 is corroborated by DMM but exact signal routing and expected offset remain unverified. Next software work: explicit topology-specific observation/profile and host-only single-shunt feedback validation, preserve three-shunt path separately; identify actual current-sense route, scale, sampling validity and protection against manufacturer schematic before target integration. Do not treat raw ranks as three independent currents.
+- BREAK initialization failure mask=16 remains unresolved; preserve protection and output disabled. G1 HOLD remains. No firmware or hardware changes authorized by this evidence update.
+
+---
+
+## Static ADC voltage comparison — prior checkpoint (2026-12-10)
 
 - Operator reports DC measurements with motor supply disconnected: PA0/CN7-28=1.730 V, PC1/CN7-36=0 V, PC0/CN7-38=1.731 V, 3V3/CN7-16=3.300 V. Compared with prior raw codes 2163/6/2149 and assumed ADC reference 3.3 V, inferred voltages 1.743/0.0048/1.732 V agree approximately with DMM. Static raw voltage comparison passes at these points only; not precision ADC reference validation or phase-current calibration.
 - PC1 near zero is corroborated by DMM, not merely a digital conversion artifact. ST UM1996 Rev4 (March 2024), section 2.2.1 Table 1 page 5 and section 4.1.2 Figures 13–15 page 11 reviewed visually: J5/J6 default 1Sh, JP1 bias and JP2 gain selection default open; J5/J6 select feedback routing. Section 2.2 describes distinct six-step and FOC hardware configurations. Source: https://www.st.com/resource/en/user_manual/um1996-getting-started-with-xnucleoihm08m1-lowvoltage-bldc-motor-driver-expansion-board-based-on-stl220n6f7-for-stm32-nucleo-stmicroelectronics.pdf
