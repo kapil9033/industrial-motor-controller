@@ -2,14 +2,22 @@
 
 > **Purpose:** Persistent project memory for ChatGPT, Continue, Codex, and developers.
 >
-> **Last updated:** 2026-12-09  
+> **Last updated:** 2026-12-10  
 > **Status:** Software foundation in progress; hardware motor commissioning is **HOLD**.
 >
 > **Important:** This document is reconstructed from the project conversation history available at the time of writing. It is not a verbatim export of every historical prompt, source file, test log, or measurement. Treat user-reported test results as reported evidence until independently checked against the repository, build output, or hardware.
 
 ---
 
-## Startup constructors / independent ADC — current checkpoint (2026-12-09)
+## Raw ADC runtime observation — current checkpoint (2026-12-10)
+
+- Operator reports debugger reconnection issue resolved (exact remedy not documented). Latest debugger structure contains all four fields added in d04ba52. Snapshot: samples=242611, heartbeat=12, Hall mapping valid=1, Hall state=1 valid=1 errors=0, ADC attempted=1 ready=1 failed=0 frames=60652 raw_valid=1 synchronized=0 age_us=628. Raw ranks: 2163, 6, 2149. This establishes reported raw acquisition and stationary Hall decoding, not calibrated current accuracy or ongoing timing qualification.
+- Rank 2 is near the lower ADC rail while ranks 1 and 3 are near midscale. Investigate static feedback voltages at documented MCU-side analog inputs PA0/CN7-28, PC1/CN7-36, PC0/CN7-38 and actual ADC reference under approved output-disabled diagnostic conditions; no motor power. Pin/phase assignment, amplifier offset and scale remain unqualified. Do not invent calibration or infer motor current.
+- TIM1 init failure mask=16 (latched BREAK only at initialization), BIF=1, PA6 sampled high, MOE=0, runtime armed=0, executor table not configured. Cause/timing of BREAK remains unresolved; preserve latch and protection. G1 HOLD remains. Next: compare static ADC voltages, then design/verify synchronized acquisition and protection separately. No code change, flash or hardware action in this evidence update.
+
+---
+
+## Startup constructors / independent ADC — prior checkpoint (2026-12-09)
 
 - Operator reports CPACR=0x00F00000, CFSR=HFSR=ICSR=0 after FPU correction and main loop samples=95001. Runtime evidence reported, not independently captured. Snapshot: initialization_ok=0, TIM1_SR=0x3009F (BIF set), BDTR=0x1C20 (MOE clear), GPIOA_IDR=0xA064 (PA6 high), timer mismatch=0, executor table not configured, Hall raw1 invalid/error1, ADC ready/failed/frames all zero. BREAK source and exact trigger time unresolved.
 - Shared linker retains .preinit_array/.init_array; startup calls each after FPU/RAM initialization, before main. This addresses missing global HallDecoder construction. ADC observation initializes independently of motor readiness only in existing output-disabled diagnostic build, with its own clock checks. Added init failure bitmask, PA6 level, Hall mapping validity and ADC attempted fields. Existing BREAK remains latched; no physical activation or changes to output flag.
