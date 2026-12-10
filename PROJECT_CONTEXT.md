@@ -9,7 +9,14 @@
 
 ---
 
-## Single-shunt observation software — current checkpoint (2026-12-10)
+## Single-shunt target diagnostic verification — current checkpoint (2026-12-10)
+
+- Operator reports local HEAD ea11bb7 and live target snapshot with installed_current_sense_topology=2, current_feedback_qualified=0, samples=128185, Hall valid/mapping valid=1 and errors=0, ADC ready=1 failed=0 frames=32046 raw_valid=1 age_us=426 synchronized=0, raw ranks 2160/5/2148. Consistent with prior DMM and ADC observations. Appended topology fields verified by reported runtime evidence; no new measurements needed. Host test execution not reported.
+- TIM1 initialization remains rejected, mask=16, BIF=1, PA6 level=1, output=0, runtime armed=0. Next engineering task: source-level review of actual single-shunt feedback routing and BREAK configuration against revision-matched schematic and STM32 reference manual, without modifying protection or inventing calibration. Physical current feedback and synchronization unqualified; G1 HOLD remains.
+
+---
+
+## Single-shunt observation software — prior checkpoint (2026-12-10)
 
 - Added hardware-independent scalar single-shunt observation profile and host test; rejects missing route/calibration/window evidence, unsynchronized/stale/future/saturated samples, invalid scale. No phase reconstruction or actuator interface. Existing three-shunt cascade retained. Target exposes installed topology=2 and current_feedback_qualified=0; raw ADC unchanged. Root README includes requested macOS OpenOCD/GDB cleanup and independent connection test.
 - Next: run host tests and output-disabled target build; inspect appended topology fields after approved matching flash. Actual rank route, reference/gain/offset, synchronized sampling and BREAK cause remain open. No target activation, PWM changes, or physical authorization. Tests not executed here. G1 HOLD.
