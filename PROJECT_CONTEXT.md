@@ -9,7 +9,15 @@
 
 ---
 
-## BREAK startup correction verified — current checkpoint (2026-12-10)
+## Timer-triggered idle ADC diagnostics — current checkpoint (2026-12-10)
+
+- Added finite output-disabled 1024-sample ADC1 PC1/channel7 burst using existing TIM1 update TRGO; ST CMSIS G474 and LL ADC header encodings checked (https://github.com/STMicroelectronics/cmsis-device-g4/blob/master/Include/stm32g474xx.h and https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Inc/stm32g4xx_ll_adc.h). Nominal 20kHz, 47.5 ADC sampling cycles at 8MHz; no proven settling/aperture. Requires analog phase GPIOs, MOE/AOE off, active-low external BREAK route and no BIF. No compare, phase GPIO or BREAK changes. Bounded timeout/overrun/sequence/interval checks, stop and restore ADC and CR2, then normal raw polling. New host statistic tests and appended debugger fields. No motor current calibration inferred from idle mean. Existing single-shunt scalar calibration helper retained; no control dispatch.
+- Verification: host CTest and existing ADC-ON diagnostic target build; approved download only with motor supply disconnected. Let startup run without stepping, one snapshot. Expected idle_adc_burst_status=1, restored=1, count=1024, interval_errors=0, nominal interval 800 CPU cycles, CFGR=0x520, CR2=0x2A20; raw ADC resumes, initialization_ok=1, BIF=0, phase_gpio_analog_mode=1, MOE/runtime armed/current feedback qualified=0. Actual values may differ; failure codes in target README. Debugger halts distort timing. No repeated DMM/jumper tests.
+- Host and target builds not executed here. Physical sampling-window qualification, actual gain/offset/current calibration, trip route/threshold/delay, inverter safe states, mechanical guarding and qualified reviewer remain open. No activation-ready implementation or physical authorization. G1 HOLD.
+
+---
+
+## BREAK startup correction verified — prior checkpoint (2026-12-10)
 
 - Operator reports live snapshot after correction: initialization_ok=1, init failure mask=0, AF1 reset/configured/live=1, SR before BKE/after BKE/after CEN=0/0/0, BIF=0, PA6 high, timer mismatch=0, executor table configured=1, phase GPIO analog=1, MOE=0, runtime armed=0. Confirms register-level startup correction; does not establish physical overcurrent trip threshold, route continuity, response timing or safe inverter idle behavior.
 - Hall state=1 valid=1 mapping valid=1 errors=0. ADC attempted/ready=1, failed=0, frames/stats count=40162, ranks=2161/5/2149, min=2158/4/2146, max=2164/7/2152, max interval=884 us, age=302 us, timing_invalid=0, raw_valid=1, synchronized=0, topology=2, feedback qualified=0. No repeated static measurements required. Host CTest summary remains unreported.

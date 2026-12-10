@@ -451,6 +451,10 @@ struct MotorRunTestObservation {
     std::uint32_t break_sr_before_enable, break_sr_after_enable, break_sr_after_counter;
     std::uint32_t break_pa6_before_enable, break_pa6_after_enable;
     std::uint32_t phase_gpio_analog_mode;
+    std::uint32_t idle_adc_burst_status, idle_adc_burst_restored;
+    std::uint32_t idle_adc_burst_count, idle_adc_burst_min, idle_adc_burst_max, idle_adc_burst_mean;
+    std::uint32_t idle_adc_burst_min_cycles, idle_adc_burst_max_cycles, idle_adc_burst_interval_errors;
+    std::uint32_t idle_adc_burst_cfgr, idle_adc_burst_tim1_cr2;
 };
 
 volatile MotorRunTestObservation motor_run_test_observation{};
@@ -527,6 +531,10 @@ int main()
     const bool adc_init_attempted = false;
     const bool adc_ready = false;
 #endif
+    // Finite startup test before normal polling. No gate output and no
+    // control-feedback authorization; a debugger halt can spoil this burst.
+    const auto idle_burst = adc_ready && initialization_ok
+        ? adc_observation.run_idle_timer_burst() : target::IdleAdcBurstResult{};
     app::FeedbackLoop feedback_preview{run_configuration};
     app::RawCurrentFrame latest_raw{};
     // Diagnostic freshness window only; not a qualified current protection deadline.
@@ -754,6 +762,17 @@ int main()
             observation.timer_register_mismatch_latched=1U;
         }
 #endif
+        observation.idle_adc_burst_status=idle_burst.status;
+        observation.idle_adc_burst_restored=idle_burst.restored;
+        observation.idle_adc_burst_count=idle_burst.stats.count;
+        observation.idle_adc_burst_min=idle_burst.stats.minimum;
+        observation.idle_adc_burst_max=idle_burst.stats.maximum;
+        observation.idle_adc_burst_mean=idle_burst.stats.mean_code();
+        observation.idle_adc_burst_min_cycles=idle_burst.stats.min_interval;
+        observation.idle_adc_burst_max_cycles=idle_burst.stats.max_interval;
+        observation.idle_adc_burst_interval_errors=idle_burst.stats.interval_errors;
+        observation.idle_adc_burst_cfgr=idle_burst.adc_cfgr;
+        observation.idle_adc_burst_tim1_cr2=idle_burst.tim1_cr2;
         ++observation.samples;
         __asm volatile("nop");
     }
