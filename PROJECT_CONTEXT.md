@@ -9,7 +9,15 @@
 
 ---
 
-## Raw ADC runtime observation — current checkpoint (2026-12-10)
+## Static ADC voltage comparison — current checkpoint (2026-12-10)
+
+- Operator reports DC measurements with motor supply disconnected: PA0/CN7-28=1.730 V, PC1/CN7-36=0 V, PC0/CN7-38=1.731 V, 3V3/CN7-16=3.300 V. Compared with prior raw codes 2163/6/2149 and assumed ADC reference 3.3 V, inferred voltages 1.743/0.0048/1.732 V agree approximately with DMM. Static raw voltage comparison passes at these points only; not precision ADC reference validation or phase-current calibration.
+- PC1 near zero is corroborated by DMM, not merely a digital conversion artifact. ST UM1996 Rev4 (March 2024), section 2.2.1 Table 1 page 5 and section 4.1.2 Figures 13–15 page 11 reviewed visually: J5/J6 default 1Sh, JP1 bias and JP2 gain selection default open; J5/J6 select feedback routing. Section 2.2 describes distinct six-step and FOC hardware configurations. Source: https://www.st.com/resource/en/user_manual/um1996-getting-started-with-xnucleoihm08m1-lowvoltage-bldc-motor-driver-expansion-board-based-on-stl220n6f7-for-stm32-nucleo-stmicroelectronics.pdf
+- Installed J5/J6 and JP1/JP2 positions not yet documented. Possible topology/bias mismatch with proposed three-shunt feedback configuration; no proof of failed amplifier or qualified sensing. Next: visually record existing jumper positions without changing them, all supplies disconnected; assess installed topology and feedback configuration before further ADC synchronization work. BREAK latch cause, calibration and protection qualification remain open. No firmware changes or power authorization. G1 HOLD.
+
+---
+
+## Raw ADC runtime observation — prior checkpoint (2026-12-10)
 
 - Operator reports debugger reconnection issue resolved (exact remedy not documented). Latest debugger structure contains all four fields added in d04ba52. Snapshot: samples=242611, heartbeat=12, Hall mapping valid=1, Hall state=1 valid=1 errors=0, ADC attempted=1 ready=1 failed=0 frames=60652 raw_valid=1 synchronized=0 age_us=628. Raw ranks: 2163, 6, 2149. This establishes reported raw acquisition and stationary Hall decoding, not calibrated current accuracy or ongoing timing qualification.
 - Rank 2 is near the lower ADC rail while ranks 1 and 3 are near midscale. Investigate static feedback voltages at documented MCU-side analog inputs PA0/CN7-28, PC1/CN7-36, PC0/CN7-38 and actual ADC reference under approved output-disabled diagnostic conditions; no motor power. Pin/phase assignment, amplifier offset and scale remain unqualified. Do not invent calibration or infer motor current.
