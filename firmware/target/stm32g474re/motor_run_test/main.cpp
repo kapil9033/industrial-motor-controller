@@ -1,4 +1,5 @@
 #include "application/motor_run_executor.hpp"
+#include "application/adc_diagnostic_statistics.hpp"
 #include "application/motor_run_configuration.hpp"
 #include "application/six_step_drive.hpp"
 #include "communication/hall_telemetry.hpp"
@@ -444,6 +445,11 @@ struct MotorRunTestObservation {
     std::uint32_t hall_mapping_valid, adc_init_attempted;
     // Installed jumper topology, not a qualified current feedback configuration.
     std::uint32_t installed_current_sense_topology, current_feedback_qualified;
+    std::uint32_t adc_stats_count, adc_min[3], adc_max[3];
+    std::uint32_t adc_max_frame_interval_us, adc_stats_timing_invalid;
+    std::uint32_t break_trace_valid, break_af1_reset, break_af1_configured;
+    std::uint32_t break_sr_before_enable, break_sr_after_enable, break_sr_after_counter;
+    std::uint32_t break_pa6_before_enable, break_pa6_after_enable;
 };
 
 volatile MotorRunTestObservation motor_run_test_observation{};
@@ -525,6 +531,8 @@ int main()
     // Diagnostic freshness window only; not a qualified current protection deadline.
     constexpr std::uint64_t kRawObservationMaxAgeUs = 10'000U;
     std::uint32_t adc_frames=0;
+    app::AdcDiagnosticStatistics adc_stats{};
+    const auto break_trace = pwm_output.break_trace();
 
     constexpr bool operator_authorized = false;
     const bool hardware_ready = current_stage_ready;
@@ -603,7 +611,7 @@ int main()
         }
         if (adc_ready) {
             const auto frame=adc_observation.poll(now_us);
-            if (frame.valid) { latest_raw=frame; ++adc_frames; }
+            if (frame.valid) { latest_raw=frame; ++adc_frames; adc_stats.add(frame); }
         }
         // Never keep advertising the last ADC frame as live after a failed/stale acquisition.
         if (adc_observation.failed() || latest_raw.timestamp_us>now_us ||
@@ -723,6 +731,21 @@ int main()
         observation.installed_current_sense_topology =
             static_cast<std::uint32_t>(app::CurrentSenseTopology::SingleShunt);
         observation.current_feedback_qualified = sensors_ready ? 1U : 0U;
+        observation.adc_stats_count=adc_stats.count;
+        for (unsigned i=0;i<3;++i) {
+            observation.adc_min[i]=adc_stats.minimum[i];
+            observation.adc_max[i]=adc_stats.maximum[i];
+        }
+        observation.adc_max_frame_interval_us=adc_stats.max_frame_interval_us;
+        observation.adc_stats_timing_invalid=adc_stats.timing_invalid?1U:0U;
+        observation.break_trace_valid=break_trace.valid;
+        observation.break_af1_reset=break_trace.af1_reset;
+        observation.break_af1_configured=break_trace.af1_configured;
+        observation.break_sr_before_enable=break_trace.sr_before_enable;
+        observation.break_sr_after_enable=break_trace.sr_after_enable;
+        observation.break_sr_after_counter=break_trace.sr_after_counter;
+        observation.break_pa6_before_enable=break_trace.pa6_before_enable;
+        observation.break_pa6_after_enable=break_trace.pa6_after_enable;
         ++observation.samples;
         __asm volatile("nop");
     }

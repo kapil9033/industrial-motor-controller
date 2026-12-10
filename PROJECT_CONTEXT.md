@@ -9,7 +9,14 @@
 
 ---
 
-## Single-shunt target diagnostic verification — current checkpoint (2026-12-10)
+## Consolidated ADC/BREAK evidence — current checkpoint (2026-12-10)
+
+- Reviewed ST schematic v3 sheets 1–3 screenshots: 1Sh connects SENS1/SENS3 to Vshunt_2 common shunt; Curr_fdbk2 via R48 PC1 is candidate scalar signal, not verified calibration. RM0440 indexed register description AF1.BKINE bit0; full reference PDF unavailable. Existing AF1=0 discrepancy recorded, no protection changes.
+- Added bounded raw ADC min/max/frame timing statistics and host test; read-only startup BREAK checkpoints before/after BKE/CEN, appended debugger fields. No trigger or PWM routing changes, no qualified current feedback. Next single snapshot after host/target builds and approved USB-only diagnostic flash; no repeated DMM/jumper tests. Full physical current calibration, synchronized sampling and qualified shutdown remain pending. G1 HOLD, output flag unchanged. Tests not executed here.
+
+---
+
+## Single-shunt target diagnostic verification — prior checkpoint (2026-12-10)
 
 - Operator reports local HEAD ea11bb7 and live target snapshot with installed_current_sense_topology=2, current_feedback_qualified=0, samples=128185, Hall valid/mapping valid=1 and errors=0, ADC ready=1 failed=0 frames=32046 raw_valid=1 age_us=426 synchronized=0, raw ranks 2160/5/2148. Consistent with prior DMM and ADC observations. Appended topology fields verified by reported runtime evidence; no new measurements needed. Host test execution not reported.
 - TIM1 initialization remains rejected, mask=16, BIF=1, PA6 level=1, output=0, runtime armed=0. Next engineering task: source-level review of actual single-shunt feedback routing and BREAK configuration against revision-matched schematic and STM32 reference manual, without modifying protection or inventing calibration. Physical current feedback and synchronization unqualified; G1 HOLD remains.

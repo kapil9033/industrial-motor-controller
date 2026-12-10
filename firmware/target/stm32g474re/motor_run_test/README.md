@@ -199,3 +199,9 @@ The debugger message "Not implemented stop reason (assuming exception): undefine
 ## Single-shunt diagnostic topology (2026-12-10)
 
 Installed J5/J6=1Sh, JP1/JP2=open, operator reported. Appended debugger fields installed_current_sense_topology=2 (SingleShunt), current_feedback_qualified=0. Existing ADC rank values are raw voltages only; legacy U/V/W labels do not establish three phase currents. The host-only scalar observation helper rejects unqualified routes, calibration, timing and unsynchronized frames. No physical ADC trigger, rank assignment or reconstruction is qualified. Output remains disabled. See root README for macOS debug recovery.
+
+## Consolidated ADC/BREAK diagnostics (2026-12-10)
+
+ST schematic v3 sheets 1–3 reviewed: J5/J6 1Sh route SENS1/SENS3 to Vshunt_2; R44 is the common shunt, Curr_fdbk2 is the candidate scalar route via R48/PC1. Actual gain, offset, installed routing and valid sampling window remain unqualified. Existing raw ADC sequence unchanged. ADC statistics record count, per-rank min/max and max observed frame interval; timestamps are nominal DWT time and debugger halts distort timing. No PWM synchronization claim. Startup trace captures AF1 after reset/configuration and SR/PA6 around BKE/CEN writes; read-only instrumentation does not change BREAK routing or clear faults. RM0440 AF1.BKINE is bit 0; existing AF1=0 warrants review, not a confirmed physical root cause. No output activation.
+
+Verification: build host tests and existing output-disabled ADC-ON target; after approved diagnostic download with motor supply disconnected, let run freely and pause once. Print motor_run_test_observation. Expect ADC stats count positive, min<=max, trace valid=1, output=0, feedback qualified=0. Report entire structure; do not demand BIF clear. No current calibration or energized test authorized.

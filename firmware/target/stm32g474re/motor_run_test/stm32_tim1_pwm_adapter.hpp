@@ -41,15 +41,24 @@ enum Tim1InitFailure : std::uint32_t {
     InitPhaseGpioRoute = 1U << 5U
 };
 
+// Read-only startup checkpoints; do not infer physical trip timing.
+struct BreakStartupTrace {
+    std::uint32_t valid{0}, af1_reset{0}, af1_configured{0};
+    std::uint32_t sr_before_enable{0}, sr_after_enable{0}, sr_after_counter{0};
+    std::uint32_t pa6_before_enable{0}, pa6_after_enable{0};
+};
+
 class Stm32Tim1PwmAdapter final : public platform::IPwm {
 public:
     bool initialize() noexcept;
     std::uint32_t initialization_failures() const noexcept { return init_failures_; }
+    BreakStartupTrace break_trace() const noexcept { return break_trace_; }
     bool force_disabled() noexcept override;
     bool apply(const mc::GatePattern& pattern,
                mc::PwmSettings settings) noexcept override;
 
 private:
+    BreakStartupTrace break_trace_{};
     bool initialized_{false};
     std::uint32_t init_failures_{0U};
 };

@@ -261,6 +261,7 @@ bool Stm32Tim1PwmAdapter::initialize() noexcept
 {
     initialized_ = false;
     init_failures_ = 0U;
+    break_trace_ = {};
     configure_gpio();
     if (!select_hsi16()) {
         init_failures_ |= InitClockSelection;
@@ -274,6 +275,11 @@ bool Stm32Tim1PwmAdapter::initialize() noexcept
     reg(kRcc + 0x60U) |= kRccTim1en;
     (void)read(kRcc + 0x60U);
 
+    // TIM1_AF1 reset readback after peripheral reset/clock enable.
+    constexpr std::uintptr_t kAf1Offset = 0x60U;
+    constexpr std::uintptr_t kSrOffset = 0x10U;
+    constexpr std::uintptr_t kIdrOffset = 0x10U;
+    break_trace_.af1_reset = read(kTim1 + kAf1Offset);
     reg(kTim1) = 0U;
     reg(kTim1 + 0x04U) = kTim1OffState;
     reg(kTim1 + 0x08U) = 0U;
@@ -296,8 +302,17 @@ bool Stm32Tim1PwmAdapter::initialize() noexcept
     reg(kTim1 + 0x14U) = 1U;
     reg(kTim1 + 0x10U) = 0U;
     reg(kTim1 + 0x20U) = 0x0DDDU;
+    // Observe the existing configuration, without changing BREAK routing or
+    // clearing a latched fault. SR reads are non-destructive.
+    break_trace_.af1_configured = read(kTim1 + kAf1Offset);
+    break_trace_.sr_before_enable = read(kTim1 + kSrOffset);
+    break_trace_.pa6_before_enable = (read(kGpioA + kIdrOffset) & kBkinPin) != 0U;
     reg(kTim1 + 0x44U) = kTim1BdtrIdleConfig;
+    break_trace_.sr_after_enable = read(kTim1 + kSrOffset);
+    break_trace_.pa6_after_enable = (read(kGpioA + kIdrOffset) & kBkinPin) != 0U;
     reg(kTim1) = kTim1Arpe | kTim1Cen;
+    break_trace_.sr_after_counter = read(kTim1 + kSrOffset);
+    break_trace_.valid = 1U;
 
     const std::uint32_t expected_bdtr = kTim1BdtrIdleConfig;
     const bool clock_matches =
