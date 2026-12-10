@@ -9,7 +9,15 @@
 
 ---
 
-## Timer-triggered idle ADC diagnostics — current checkpoint (2026-12-10)
+## Timer-triggered idle ADC verification — current checkpoint (2026-12-10)
+
+- Operator marked all five verification checklist items complete (including host tests, target build and diagnostic download); no individual CTest output supplied. Live snapshot: idle burst status/restored=1/1, count=1024, min/max/mean=4/6/5 codes, min/max readout interval=782/816 CPU cycles (48.875/51.000 us at nominal HSI16), interval_errors=0, CFGR=1312 (0x520), CR2=10784 (0x2A20). Confirms reported finite timer-triggered idle diagnostic acquisition and restoration, not exact aperture timing or energized current validity.
+- Normal raw observer resumed: samples=129965, frames/stats count=32491, raw ranks=2161/6/2148, min=2158/3/2145, max=2164/7/2151, max interval=898 us, timing_invalid=0, raw_valid=1, sample age=431 us, ADC ready=1/failed=0. Hall valid/mapping valid=1/errors=0; TIM1 init=1/failure mask=0, AF1=1, BIF=0, executor table configured=1, phase GPIO analog=1, MOE=0, runtime armed=0, feedback qualified=0, PWM synchronized=0 (normal raw observer).
+- No repeat of prior diagnostic tests required absent regression. Next milestone is physical current measurement and protection qualification by a suitably equipped reviewer: verify installed current route, gain/offset and usable energized sampling window, trip route/threshold/delay and independent shutdown, reset/halt/partial-power behavior and guarding. Idle mean is not a calibration coefficient. No software-only change can close these hardware evidence gaps. G1 HOLD remains; no physical output or new firmware changes in this evidence update.
+
+---
+
+## Timer-triggered idle ADC diagnostics — prior checkpoint (2026-12-10)
 
 - Added finite output-disabled 1024-sample ADC1 PC1/channel7 burst using existing TIM1 update TRGO; ST CMSIS G474 and LL ADC header encodings checked (https://github.com/STMicroelectronics/cmsis-device-g4/blob/master/Include/stm32g474xx.h and https://github.com/STMicroelectronics/stm32g4xx-hal-driver/blob/master/Inc/stm32g4xx_ll_adc.h). Nominal 20kHz, 47.5 ADC sampling cycles at 8MHz; no proven settling/aperture. Requires analog phase GPIOs, MOE/AOE off, active-low external BREAK route and no BIF. No compare, phase GPIO or BREAK changes. Bounded timeout/overrun/sequence/interval checks, stop and restore ADC and CR2, then normal raw polling. New host statistic tests and appended debugger fields. No motor current calibration inferred from idle mean. Existing single-shunt scalar calibration helper retained; no control dispatch.
 - Verification: host CTest and existing ADC-ON diagnostic target build; approved download only with motor supply disconnected. Let startup run without stepping, one snapshot. Expected idle_adc_burst_status=1, restored=1, count=1024, interval_errors=0, nominal interval 800 CPU cycles, CFGR=0x520, CR2=0x2A20; raw ADC resumes, initialization_ok=1, BIF=0, phase_gpio_analog_mode=1, MOE/runtime armed/current feedback qualified=0. Actual values may differ; failure codes in target README. Debugger halts distort timing. No repeated DMM/jumper tests.
