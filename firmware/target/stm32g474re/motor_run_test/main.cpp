@@ -28,6 +28,21 @@ static_assert(M55_ENABLE_MOTOR_OUTPUT == 0 || M55_ENABLE_MOTOR_OUTPUT == 1,
 #define M55_ENABLE_HALL_GPIO 1
 #endif
 
+#if M55_ENABLE_MOTOR_OUTPUT
+// Bench first-spin build: every parameter comes from motor_run_test/CMakeLists.txt.
+#if !defined(M55_BENCH_DUTY_PERCENT) || !defined(M55_BENCH_MAX_RUN_MS) || \
+    !defined(M55_BENCH_HALL_STALE_MS)
+#error "Bench parameters must be supplied by motor_run_test/CMakeLists.txt"
+#endif
+#if !M55_ENABLE_HALL_GPIO
+#error "A motor-output build requires M55_ENABLE_HALL_GPIO=ON (Hall commutation)"
+#endif
+static_assert(M55_BENCH_MAX_RUN_MS >= 100 && M55_BENCH_MAX_RUN_MS <= 60000,
+              "Bench run limit must be 0.1 .. 60 s");
+static_assert(M55_BENCH_HALL_STALE_MS >= 50 && M55_BENCH_HALL_STALE_MS <= 5000,
+              "Hall stale timeout must be 50 .. 5000 ms");
+#endif
+
 
 namespace {
 
@@ -495,6 +510,28 @@ int main()
             mc::profiles::DB42S03HallProfile::commutation_table);
     }
 
+#if M55_ENABLE_MOTOR_OUTPUT
+    (void)current_stage_ready; // Waived in the bench build; see the bench waiver below.
+#endif
+    // Fixed bench duty at the TIM1 frequency (20 kHz). set_pwm() disarms the gate,
+    // so it must run before arm_motor_run() below.
+    bool executor_pwm_configured = true;
+#if M55_ENABLE_MOTOR_OUTPUT
+    executor_pwm_configured = initialization_ok && executor.set_pwm(
+        mc::PwmSettings{target::kTim1PwmFrequencyHz,
+                        static_cast<float>(M55_BENCH_DUTY_PERCENT) / 100.0F});
+#endif
+
+#if M55_ENABLE_MOTOR_OUTPUT
+    // BENCH-ONLY WAIVER: the staged qualification items (independent inhibit, ADC
+    // calibration, hardware overcurrent trip, bus monitor, mechanical guard, current
+    // loop) are NOT verified in this build. They are asserted here so that the first
+    // spin is possible; the bench operator is responsible for a current-limited supply
+    // and guarding. Software BKIN/BIF polling, the duty cap, the run-time limit and the
+    // Hall-stale stop below remain active. Remove this block as each item gets verified.
+    const app::MotorRunPrerequisites qualified_prerequisites{
+        commutation_table_valid, true, true, true, true, true, true, true, true, true};
+#else
     const app::MotorRunPrerequisites qualified_prerequisites{
         commutation_table_valid &&
             run_configuration.commutation_table_qualified,
@@ -509,6 +546,7 @@ int main()
         run_configuration.mechanical_guard_verified,
         false,
         current_stage_ready};
+#endif
     (void)executor.arm_motor_run(qualified_prerequisites);
     communication::MotorCommandParser command_parser;
     // Dedicated cycle-counter observation clock, nominal HSI16, not a control deadline source.
@@ -543,9 +581,27 @@ int main()
     app::AdcDiagnosticStatistics adc_stats{};
     const auto break_trace = pwm_output.break_trace();
 
+#if M55_ENABLE_MOTOR_OUTPUT
+    // Bench build: the operator's UART "START" line is the authorization; readiness
+    // flags are waived (see the bench waiver above).
+    constexpr bool operator_authorized = true;
+    const bool hardware_ready = true;
+    const bool sensors_ready = true;
+    constexpr std::uint64_t kBenchMaxRunUs =
+        static_cast<std::uint64_t>(M55_BENCH_MAX_RUN_MS) * 1000U;
+    constexpr std::uint64_t kBenchHallStaleUs =
+        static_cast<std::uint64_t>(M55_BENCH_HALL_STALE_MS) * 1000U;
+    std::uint64_t bench_run_start_us = 0U;
+    std::uint64_t bench_last_hall_change_us = 0U;
+    (void)uart_queue_debug("BENCH RUN BUILD: START enables PWM");
+    (void)uart_queue_debug_u32("BENCH_DUTY_PCT", M55_BENCH_DUTY_PERCENT);
+    (void)uart_queue_debug_u32("BENCH_MAX_RUN_MS", M55_BENCH_MAX_RUN_MS);
+    (void)uart_queue_debug_u32("INIT_FAIL_MASK", pwm_output.initialization_failures());
+#else
     constexpr bool operator_authorized = false;
     const bool hardware_ready = current_stage_ready;
     const bool sensors_ready = run_configuration.current_sense.complete();
+#endif
 
     for (;;) {
         (void)executor.poll_hardware_fault();
@@ -563,6 +619,9 @@ int main()
             (void)hall_decoder.update(hall_state);
             (void)speed_tracker.update(hall_state,now_us); // Timestamp Hall transition for RPM estimation.
             executor.sample_hall(hall_state);
+#if M55_ENABLE_MOTOR_OUTPUT
+            bench_last_hall_change_us = now_us; // Rotation progress for the stale-Hall stop.
+#endif
             (void)uart_queue_debug_u32("HALL_RAW", hall_state);
             (void)hall_telemetry.try_publish(hall_decoder.snapshot());
         }
@@ -588,15 +647,32 @@ int main()
                     (void)executor.disable();
                     (void)uart_queue_debug("START BLOCKED: OUTPUT BUILD DISABLED");
                 } else if (!initialization_ok || !executor_table_configured ||
+                    !executor_pwm_configured ||
                     !operator_authorized || !hardware_ready || !sensors_ready) {
                     (void)executor.disable();
                     (void)uart_queue_debug("START BLOCKED: NOT QUALIFIED");
-                } else if (!executor.arm_motor_run(qualified_prerequisites) ||
-                           !executor.start(operator_authorized,hardware_ready,sensors_ready)) {
-                    (void)executor.disable();
-                    (void)uart_queue_debug("START REJECTED");
+                    (void)uart_queue_debug_u32("INIT_FAIL_MASK", pwm_output.initialization_failures());
                 } else {
-                    (void)uart_queue_debug("START ACCEPTED");
+#if M55_ENABLE_MOTOR_OUTPUT
+                    // STOP/disable clears the executor's "fresh Hall sample" flag and the
+                    // Hall pins do not change while the rotor is parked, so refresh it
+                    // from the live Hall inputs before every start.
+                    executor.sample_hall(stm32g474re_hall_gpio_read_raw());
+#endif
+                    if (!executor.arm_motor_run(qualified_prerequisites) ||
+                        !executor.start(operator_authorized,hardware_ready,sensors_ready)) {
+                        (void)executor.disable();
+                        // Typical causes: invalid Hall code (000/111, cable), latched
+                        // fault (reset the board), or BREAK/BIF asserted.
+                        (void)uart_queue_debug("START REJECTED");
+                        (void)uart_queue_debug_u32("FAULT", drive.has_fault()?1U:0U);
+                    } else {
+#if M55_ENABLE_MOTOR_OUTPUT
+                        bench_run_start_us = now_us;
+                        bench_last_hall_change_us = now_us;
+#endif
+                        (void)uart_queue_debug("START ACCEPTED");
+                    }
                 }
                 break;
             case communication::MotorCommand::Stop:
@@ -610,6 +686,7 @@ int main()
                 (void)uart_queue_debug_u32("MOE",(read_register(kTim1+0x44U)>>15U)&1U);
                 (void)uart_queue_debug_u32("ADC_RAW_VALID",latest_raw.valid?1U:0U);
                 (void)uart_queue_debug_u32("ADC_FRAMES",adc_frames);
+                (void)uart_queue_debug_u32("INIT_FAIL_MASK",pwm_output.initialization_failures());
                 break;
             case communication::MotorCommand::Invalid:
                 (void)executor.disable();
@@ -618,6 +695,18 @@ int main()
             case communication::MotorCommand::None: break;
             }
         }
+#if M55_ENABLE_MOTOR_OUTPUT
+        // Bench run monitor: bounded run time and stale-Hall (stall / lost feedback) stop.
+        if (executor.output_command_state() == app::MotorOutputCommandState::ActiveCommanded) {
+            if (now_us - bench_run_start_us >= kBenchMaxRunUs) {
+                (void)executor.disable();
+                (void)uart_queue_debug("RUN TIME LIMIT: STOPPED");
+            } else if (now_us - bench_last_hall_change_us >= kBenchHallStaleUs) {
+                executor.report_fault(app::Fault::FeedbackStale);
+                (void)uart_queue_debug("FAULT HALL STALE: STOPPED (reset board to clear)");
+            }
+        }
+#endif
         if (adc_ready) {
             const auto frame=adc_observation.poll(now_us);
             if (frame.valid) { latest_raw=frame; ++adc_frames; adc_stats.add(frame); }

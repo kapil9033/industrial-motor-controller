@@ -19,6 +19,17 @@ option(M55_ENABLE_ADC_OBSERVATION "Build raw ADC diagnostic acquisition" OFF)
 option(M55_ENABLE_HALL_GPIO
     "Sample Hall inputs after electrical verification" ON)
 
+# Bench first-spin build. OFF (default) = output-disabled diagnostics image, identical
+# to the previous behaviour. ON = START over UART can drive the motor (low duty,
+# time-limited, Hall-stale protected). Pass -DM55_ENABLE_MOTOR_OUTPUT=ON explicitly.
+option(M55_ENABLE_MOTOR_OUTPUT "Allow START to drive TIM1 PWM outputs (bench use)" OFF)
+set(M55_BENCH_DUTY_PERCENT 5 CACHE STRING
+    "Fixed PWM duty in percent for bench run (1..20)")
+set(M55_BENCH_MAX_RUN_MS 5000 CACHE STRING
+    "Automatic stop this many ms after START")
+set(M55_BENCH_HALL_STALE_MS 500 CACHE STRING
+    "Stop and latch a fault if no Hall transition for this many ms while running")
+
 set(M55_TIM1_DEADTIME_DTG 32 CACHE STRING
     "TIM1 DTG value in the linear 0..127 encoding (default 2 us at HSI16)")
 
@@ -57,8 +68,11 @@ target_include_directories(stm32g474re_motor_run_test PRIVATE
 )
 target_compile_definitions(stm32g474re_motor_run_test PRIVATE
     $<$<BOOL:${M55_ENABLE_ADC_OBSERVATION}>:M55_ENABLE_ADC_OBSERVATION>
-    # Sole definition of the physical-output build flag. Keep disabled during G1 HOLD.
-    M55_ENABLE_MOTOR_OUTPUT=0
+    # Sole definition of the physical-output build flag (1 only if -DM55_ENABLE_MOTOR_OUTPUT=ON).
+    M55_ENABLE_MOTOR_OUTPUT=$<BOOL:${M55_ENABLE_MOTOR_OUTPUT}>
+    M55_BENCH_DUTY_PERCENT=${M55_BENCH_DUTY_PERCENT}
+    M55_BENCH_MAX_RUN_MS=${M55_BENCH_MAX_RUN_MS}
+    M55_BENCH_HALL_STALE_MS=${M55_BENCH_HALL_STALE_MS}
     M55_ENABLE_HALL_GPIO=$<BOOL:${M55_ENABLE_HALL_GPIO}>
     M55_TIM1_DEADTIME_DTG=${M55_TIM1_DEADTIME_DTG}
 )

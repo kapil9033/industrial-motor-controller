@@ -1,5 +1,42 @@
 # M55 staged motor-control test target
 
+## Bench first-spin build (branch `bench/motor-run-first-spin`)
+
+The default image is unchanged: output-disabled, `START` answers `OUTPUT BUILD DISABLED`.
+To let the motor run on the bench, build with the output switch ON (the only place the
+switch is defined is this target's CMakeLists.txt):
+
+```sh
+cmake -S firmware/target/stm32g474re/motor_run_test \
+  -B build/stm32g474re-motor-run-bench \
+  -DM55_ENABLE_MOTOR_OUTPUT=ON \
+  -DM55_BENCH_DUTY_PERCENT=5 -DM55_BENCH_MAX_RUN_MS=5000 -DM55_BENCH_HALL_STALE_MS=500
+cmake --build build/stm32g474re-motor-run-bench --parallel
+```
+
+Flash with the OpenOCD command below (use the bench build directory), open USART2
+(115200 8-N-1) and send uppercase lines:
+
+| Line | Effect |
+|---|---|
+| `STATUS` | prints OUTPUT_BUILD_ENABLED, ARMED, FAULT, HALL, MOE, INIT_FAIL_MASK |
+| `START` | applies Hall six-step PWM at the fixed bench duty |
+| `STOP` | disables all outputs immediately |
+
+What this build does and does not do:
+
+- Operator `START` is the authorization. The staged qualification items (independent
+  inhibit, ADC calibration, hardware overcurrent trip, bus monitor, mechanical guard,
+  current loop) are **waived and unverified**; see the "BENCH-ONLY WAIVER" comment in `main.cpp`.
+- Still active: BKIN/BIF/AF1 polling every loop (a trip forces outputs off), adapter duty
+  cap equal to `M55_BENCH_DUTY_PERCENT` (1..20 %), automatic stop after `M55_BENCH_MAX_RUN_MS`,
+  and a stop plus latched `FeedbackStale` fault if no Hall transition occurs for
+  `M55_BENCH_HALL_STALE_MS` (stall / lost Hall). A latched fault is cleared by resetting the board.
+- Direction is logical forward. There is no speed or current regulation. Duty is
+  not a current limit: use a current-limited supply and an unloaded, guarded motor.
+- If `START` prints `NOT QUALIFIED`, read `INIT_FAIL_MASK` (bit 0 clock select, 1 clock
+  readback, 2 timer readback, 3 BREAK GPIO route, 4 latched BREAK/BIF, 5 phase GPIO route).
+
 
 Hall GPIO sampling is controlled by `M55_ENABLE_HALL_GPIO`, which defaults to
 `ON` to support the previously captured DB42S03 Hall sequence. It configures
