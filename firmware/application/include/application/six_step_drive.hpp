@@ -29,6 +29,8 @@ public:
 
     DriveState state() const noexcept;
     bool has_fault() const noexcept;
+    // Latched Fault bits (SensorInvalid=4, HardwareTrip=16, OutputFailure=32, FeedbackStale=64).
+    std::uint32_t fault_mask() const noexcept;
     mc::GatePattern commanded_pattern() const noexcept;
     float commanded_duty_cycle() const noexcept;
     mc::PwmSettings pwm_settings() const noexcept;

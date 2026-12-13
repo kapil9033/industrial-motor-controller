@@ -114,6 +114,11 @@ bool SixStepDrive::has_fault() const noexcept
     return faults_.has_fault();
 }
 
+std::uint32_t SixStepDrive::fault_mask() const noexcept
+{
+    return faults_.mask();
+}
+
 mc::GatePattern SixStepDrive::commanded_pattern() const noexcept
 {
     return commanded_pattern_;

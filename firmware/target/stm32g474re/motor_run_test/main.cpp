@@ -665,7 +665,11 @@ int main()
                         // Typical causes: invalid Hall code (000/111, cable), latched
                         // fault (reset the board), or BREAK/BIF asserted.
                         (void)uart_queue_debug("START REJECTED");
-                        (void)uart_queue_debug_u32("FAULT", drive.has_fault()?1U:0U);
+                        // FAULT_MASK: 4 Hall invalid/illegal, 16 BREAK/hardware trip,
+                        // 32 output failure, 64 Hall stale. BIF: TIM1_SR break flag.
+                        (void)uart_queue_debug_u32("FAULT_MASK", drive.fault_mask());
+                        (void)uart_queue_debug_u32("BIF", (read_register(kTim1+0x10U)>>7U)&1U);
+                        (void)uart_queue_debug_u32("HALL_NOW", stm32g474re_hall_gpio_read_raw());
                     } else {
 #if M55_ENABLE_MOTOR_OUTPUT
                         bench_run_start_us = now_us;
@@ -682,6 +686,9 @@ int main()
                 (void)uart_queue_debug_u32("OUTPUT_BUILD_ENABLED",M55_ENABLE_MOTOR_OUTPUT);
                 (void)uart_queue_debug_u32("ARMED",drive.motor_run_armed()?1U:0U);
                 (void)uart_queue_debug_u32("FAULT",drive.has_fault()?1U:0U);
+                (void)uart_queue_debug_u32("FAULT_MASK",drive.fault_mask());
+                (void)uart_queue_debug_u32("BIF",(read_register(kTim1+0x10U)>>7U)&1U);
+                (void)uart_queue_debug_u32("HALL_ERR",hall_decoder.snapshot().error_count);
                 (void)uart_queue_debug_u32("HALL",hall_decoder.snapshot().state);
                 (void)uart_queue_debug_u32("MOE",(read_register(kTim1+0x44U)>>15U)&1U);
                 (void)uart_queue_debug_u32("ADC_RAW_VALID",latest_raw.valid?1U:0U);
