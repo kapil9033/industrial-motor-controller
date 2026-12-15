@@ -37,6 +37,11 @@ static_assert(M55_ENABLE_MOTOR_OUTPUT == 0 || M55_ENABLE_MOTOR_OUTPUT == 1,
 #if !M55_ENABLE_HALL_GPIO
 #error "A motor-output build requires M55_ENABLE_HALL_GPIO=ON (Hall commutation)"
 #endif
+#if !defined(M55_BENCH_SWEEP) || !defined(M55_BENCH_SWEEP_STEP_MS)
+#error "Bench sweep parameters must be supplied by motor_run_test/CMakeLists.txt"
+#endif
+static_assert(M55_BENCH_SWEEP_STEP_MS >= 50 && M55_BENCH_SWEEP_STEP_MS <= 1000,
+              "Sweep step must be 50..1000 ms");
 static_assert(M55_BENCH_MAX_RUN_MS >= 100 && M55_BENCH_MAX_RUN_MS <= 60000,
               "Bench run limit must be 0.1 .. 60 s");
 static_assert(M55_BENCH_HALL_STALE_MS >= 50 && M55_BENCH_HALL_STALE_MS <= 5000,
@@ -596,6 +601,20 @@ int main()
         static_cast<std::uint64_t>(M55_BENCH_HALL_STALE_MS) * 1000U;
     std::uint64_t bench_run_start_us = 0U;
     std::uint64_t bench_last_hall_change_us = 0U;
+#if M55_BENCH_SWEEP
+    // Open-loop bring-up: two electrical turns of the forward table, Hall ignored for
+    // commutation and printed after each step. Same duty cap, BREAK polling and bounded time.
+    constexpr std::uint32_t kSweepSteps = 12U;
+    constexpr std::uint64_t kSweepStepUs =
+        static_cast<std::uint64_t>(M55_BENCH_SWEEP_STEP_MS) * 1000U;
+    const mc::PwmSettings sweep_settings{
+        target::kTim1PwmFrequencyHz,
+        static_cast<float>(M55_BENCH_DUTY_PERCENT) / 100.0F};
+    bool sweep_active = false;
+    std::uint32_t sweep_step = 0U;
+    std::uint64_t sweep_next_us = 0U;
+    (void)uart_queue_debug("BENCH SWEEP BUILD: START runs open-loop steps");
+#endif
     (void)uart_queue_debug("BENCH RUN BUILD: START enables PWM");
     (void)uart_queue_debug_u32("BENCH_DUTY_PCT", M55_BENCH_DUTY_PERCENT);
     (void)uart_queue_debug_u32("BENCH_MAX_RUN_MS", M55_BENCH_MAX_RUN_MS);
@@ -636,6 +655,9 @@ int main()
                 (void)read_register(kUsart2 + 0x24U);
             write_register(kUsart2 + 0x20U,kUsartRxErrors); // USART_ICR: clear RX error flags.
             command_parser.discard_line();
+#if M55_ENABLE_MOTOR_OUTPUT && M55_BENCH_SWEEP
+            sweep_active = false;
+#endif
             (void)executor.disable();
             (void)uart_queue_debug("ERR UART RX");
             // ISR bits: 1 parity, 2 framing, 4 noise, 8 overrun (loop too slow for the byte rate).
@@ -658,6 +680,18 @@ int main()
                     (void)uart_queue_debug("START BLOCKED: NOT QUALIFIED");
                     (void)uart_queue_debug_u32("INIT_FAIL_MASK", pwm_output.initialization_failures());
                 } else {
+#if M55_ENABLE_MOTOR_OUTPUT && M55_BENCH_SWEEP
+                    (void)executor.disable();
+                    if (drive.has_fault() || fault_input.hardware_trip_active()) {
+                        (void)uart_queue_debug("SWEEP REJECTED: FAULT OR BREAK");
+                        (void)uart_queue_debug_u32("FAULT_MASK", drive.fault_mask());
+                    } else {
+                        sweep_step = 0U;
+                        sweep_next_us = now_us;
+                        sweep_active = true;
+                        (void)uart_queue_debug("SWEEP STARTED");
+                    }
+#else
 #if M55_ENABLE_MOTOR_OUTPUT
                     // STOP/disable clears the executor's "fresh Hall sample" flag and the
                     // Hall pins do not change while the rotor is parked, so refresh it
@@ -686,9 +720,13 @@ int main()
 #endif
                         (void)uart_queue_debug("START ACCEPTED");
                     }
+#endif
                 }
                 break;
             case communication::MotorCommand::Stop:
+#if M55_ENABLE_MOTOR_OUTPUT && M55_BENCH_SWEEP
+                sweep_active = false;
+#endif
                 (void)uart_queue_debug(executor.disable() ? "STOP COMMANDED" : "STOP FAILED");
                 break;
             case communication::MotorCommand::Status:
@@ -711,6 +749,38 @@ int main()
             case communication::MotorCommand::None: break;
             }
         }
+#if M55_ENABLE_MOTOR_OUTPUT && M55_BENCH_SWEEP
+        if (sweep_active) {
+            if (fault_input.hardware_trip_active()) {
+                sweep_active = false;
+                (void)pwm_output.force_disabled();
+                (void)uart_queue_debug("SWEEP ABORT: BREAK/HW TRIP");
+            } else if (now_us >= sweep_next_us) {
+                if (sweep_step > 0U) {
+                    (void)uart_queue_debug_u32("HALL_AFTER", stm32g474re_hall_gpio_read_raw());
+                }
+                if (sweep_step >= kSweepSteps) {
+                    sweep_active = false;
+                    (void)pwm_output.force_disabled();
+                    (void)uart_queue_debug("SWEEP DONE: OUTPUT OFF");
+                } else {
+                    const std::size_t index = sweep_step % 6U;
+                    (void)uart_queue_debug_u32("SWEEP_PATTERN_FOR_HALL",
+                        mc::profiles::DB42S03HallProfile::observed_sequence[index]);
+                    if (!pwm_output.apply(
+                            mc::profiles::DB42S03HallProfile::commutation_table.forward[index],
+                            sweep_settings)) {
+                        sweep_active = false;
+                        (void)pwm_output.force_disabled();
+                        (void)uart_queue_debug_u32("SWEEP ABORT APPLY_FAIL", pwm_output.apply_failure());
+                    } else {
+                        ++sweep_step;
+                        sweep_next_us = now_us + kSweepStepUs;
+                    }
+                }
+            }
+        }
+#endif
 #if M55_ENABLE_MOTOR_OUTPUT
         // Bench run monitor: bounded run time and stale-Hall (stall / lost feedback) stop.
         if (executor.output_command_state() == app::MotorOutputCommandState::ActiveCommanded) {

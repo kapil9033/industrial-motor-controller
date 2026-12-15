@@ -23,6 +23,10 @@ option(M55_ENABLE_HALL_GPIO
 # to the previous behaviour. ON = START over UART can drive the motor (low duty,
 # time-limited, Hall-stale protected). Pass -DM55_ENABLE_MOTOR_OUTPUT=ON explicitly.
 option(M55_ENABLE_MOTOR_OUTPUT "Allow START to drive TIM1 PWM outputs (bench use)" OFF)
+option(M55_BENCH_SWEEP
+       "Bench START runs an open-loop six-step sweep (prints Hall after each step) instead of Hall-commutated run" OFF)
+set(M55_BENCH_SWEEP_STEP_MS 300 CACHE STRING
+    "Open-loop sweep: milliseconds per commutation step (50..1000)")
 set(M55_BENCH_DUTY_PERCENT 5 CACHE STRING
     "Fixed PWM duty in percent for bench run (1..20)")
 set(M55_BENCH_MAX_RUN_MS 5000 CACHE STRING
@@ -71,6 +75,8 @@ target_compile_definitions(stm32g474re_motor_run_test PRIVATE
     # Sole definition of the physical-output build flag (1 only if -DM55_ENABLE_MOTOR_OUTPUT=ON).
     M55_ENABLE_MOTOR_OUTPUT=$<BOOL:${M55_ENABLE_MOTOR_OUTPUT}>
     M55_BENCH_DUTY_PERCENT=${M55_BENCH_DUTY_PERCENT}
+    M55_BENCH_SWEEP=$<BOOL:${M55_BENCH_SWEEP}>
+    M55_BENCH_SWEEP_STEP_MS=${M55_BENCH_SWEEP_STEP_MS}
     M55_BENCH_MAX_RUN_MS=${M55_BENCH_MAX_RUN_MS}
     M55_BENCH_HALL_STALE_MS=${M55_BENCH_HALL_STALE_MS}
     M55_ENABLE_HALL_GPIO=$<BOOL:${M55_ENABLE_HALL_GPIO}>
