@@ -57,6 +57,21 @@ static_assert(M55_BENCH_HALL_STALE_MS >= 50 && M55_BENCH_HALL_STALE_MS <= 5000,
 
 namespace {
 
+#if M55_ENABLE_MOTOR_OUTPUT && M55_BENCH_REVERSE
+// True electrical reversal: the same phase pairs with high and low side swapped, i.e. the
+// forward pattern three commutation steps (180 degrees) away. The profile's own "reverse"
+// table is the forward table shifted by one step (reverse[i] == forward[i-1]); on the bench
+// that still drove the rotor the same way (reduced torque), so it is not used here.
+mc::CommutationTable bench_reversed_table(const mc::CommutationTable& source) noexcept
+{
+    mc::CommutationTable table = source;
+    for (std::size_t index = 0U; index < table.forward.size(); ++index) {
+        table.forward[index] = source.forward[(index + 3U) % table.forward.size()];
+    }
+    return table;
+}
+#endif
+
 constexpr std::uintptr_t kRcc = 0x40021000U;
 constexpr std::uintptr_t kTim1 = 0x40012C00U;
 constexpr std::uintptr_t kGpioA = 0x48000000U;
@@ -520,17 +535,17 @@ int main()
 
     bool executor_table_configured = false;
     if (initialization_ok) {
+#if M55_ENABLE_MOTOR_OUTPUT && M55_BENCH_REVERSE
+        executor_table_configured = executor.configure_commutation(
+            bench_reversed_table(mc::profiles::DB42S03HallProfile::commutation_table));
+#else
         executor_table_configured = executor.configure_commutation(
             mc::profiles::DB42S03HallProfile::commutation_table);
+#endif
     }
 
 #if M55_ENABLE_MOTOR_OUTPUT
     (void)current_stage_ready; // Waived in the bench build; see the bench waiver below.
-#if M55_BENCH_REVERSE
-    // The forward table was observed to spin the rotor against the profile's forward
-    // Hall order on this bench; this option flips the executor to the reverse table.
-    executor.set_direction(mc::CommutationDirection::Reverse);
-#endif
 #endif
     // Fixed bench duty at the TIM1 frequency (20 kHz). set_pwm() disarms the gate,
     // so it must run before arm_motor_run() below.
