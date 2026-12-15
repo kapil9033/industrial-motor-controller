@@ -37,11 +37,14 @@ static_assert(M55_ENABLE_MOTOR_OUTPUT == 0 || M55_ENABLE_MOTOR_OUTPUT == 1,
 #if !M55_ENABLE_HALL_GPIO
 #error "A motor-output build requires M55_ENABLE_HALL_GPIO=ON (Hall commutation)"
 #endif
-#if !defined(M55_BENCH_SWEEP) || !defined(M55_BENCH_SWEEP_STEP_MS)
+#if !defined(M55_BENCH_SWEEP) || !defined(M55_BENCH_SWEEP_STEP_MS) || \
+    !defined(M55_BENCH_SWEEP_ONLY_STEP)
 #error "Bench sweep parameters must be supplied by motor_run_test/CMakeLists.txt"
 #endif
-static_assert(M55_BENCH_SWEEP_STEP_MS >= 50 && M55_BENCH_SWEEP_STEP_MS <= 1000,
-              "Sweep step must be 50..1000 ms");
+static_assert(M55_BENCH_SWEEP_STEP_MS >= 50 && M55_BENCH_SWEEP_STEP_MS <= 5000,
+              "Sweep step must be 50..5000 ms");
+static_assert(M55_BENCH_SWEEP_ONLY_STEP >= -1 && M55_BENCH_SWEEP_ONLY_STEP <= 5,
+              "Sweep only-step must be -1 (all) or 0..5");
 static_assert(M55_BENCH_MAX_RUN_MS >= 100 && M55_BENCH_MAX_RUN_MS <= 60000,
               "Bench run limit must be 0.1 .. 60 s");
 static_assert(M55_BENCH_HALL_STALE_MS >= 50 && M55_BENCH_HALL_STALE_MS <= 5000,
@@ -604,7 +607,12 @@ int main()
 #if M55_BENCH_SWEEP
     // Open-loop bring-up: two electrical turns of the forward table, Hall ignored for
     // commutation and printed after each step. Same duty cap, BREAK polling and bounded time.
-    constexpr std::uint32_t kSweepSteps = 12U;
+    constexpr std::uint32_t kSweepSteps = (M55_BENCH_SWEEP_ONLY_STEP >= 0) ? 6U : 12U;
+    // Report lines are queued and sent one per loop pass so a burst cannot overflow the UART queue.
+    struct SweepReportLine { const char* label; std::uint32_t value; };
+    SweepReportLine sweep_report[32]{};
+    std::uint32_t sweep_report_head = 0U;
+    std::uint32_t sweep_report_tail = 0U;
     constexpr std::uint64_t kSweepStepUs =
         static_cast<std::uint64_t>(M55_BENCH_SWEEP_STEP_MS) * 1000U;
     const mc::PwmSettings sweep_settings{
@@ -750,6 +758,12 @@ int main()
             }
         }
 #if M55_ENABLE_MOTOR_OUTPUT && M55_BENCH_SWEEP
+        if (sweep_report_head != sweep_report_tail) {
+            const SweepReportLine& line = sweep_report[sweep_report_head % 32U];
+            if (uart_queue_debug_u32(line.label, line.value)) {
+                ++sweep_report_head;
+            }
+        }
         if (sweep_active) {
             if (fault_input.hardware_trip_active()) {
                 sweep_active = false;
@@ -764,7 +778,9 @@ int main()
                     (void)pwm_output.force_disabled();
                     (void)uart_queue_debug("SWEEP DONE: OUTPUT OFF");
                 } else {
-                    const std::size_t index = sweep_step % 6U;
+                    const std::size_t index = (M55_BENCH_SWEEP_ONLY_STEP >= 0)
+                        ? static_cast<std::size_t>(M55_BENCH_SWEEP_ONLY_STEP)
+                        : (sweep_step % 6U);
                     (void)uart_queue_debug_u32("SWEEP_PATTERN_FOR_HALL",
                         mc::profiles::DB42S03HallProfile::observed_sequence[index]);
                     if (!pwm_output.apply(
@@ -774,6 +790,38 @@ int main()
                         (void)pwm_output.force_disabled();
                         (void)uart_queue_debug_u32("SWEEP ABORT APPLY_FAIL", pwm_output.apply_failure());
                     } else {
+                        // Sample the real pad levels (GPIO IDR is readable in AF mode): counts of
+                        // "high" out of 2000 reads is roughly the pad duty. Also report registers.
+                        std::uint32_t high_pa7 = 0U, high_pa8 = 0U, high_pa9 = 0U, high_pa10 = 0U;
+                        std::uint32_t high_pb0 = 0U, high_pb1 = 0U;
+                        for (std::uint32_t sample = 0U; sample < 2000U; ++sample) {
+                            const std::uint32_t port_a = read_register(kGpioA + 0x10U);
+                            const std::uint32_t port_b = read_register(0x48000400U + 0x10U) /* GPIOB_IDR */;
+                            high_pa7 += (port_a >> 7U) & 1U;
+                            high_pa8 += (port_a >> 8U) & 1U;
+                            high_pa9 += (port_a >> 9U) & 1U;
+                            high_pa10 += (port_a >> 10U) & 1U;
+                            high_pb0 += (port_b >> 0U) & 1U;
+                            high_pb1 += (port_b >> 1U) & 1U;
+                        }
+                        const SweepReportLine lines[] = {
+                            {"PAD_HIGH_OF_2000_PA8_U_HIN", high_pa8},
+                            {"PAD_HIGH_OF_2000_PA7_U_LIN", high_pa7},
+                            {"PAD_HIGH_OF_2000_PA9_V_HIN", high_pa9},
+                            {"PAD_HIGH_OF_2000_PB0_V_LIN", high_pb0},
+                            {"PAD_HIGH_OF_2000_PA10_W_HIN", high_pa10},
+                            {"PAD_HIGH_OF_2000_PB1_W_LIN", high_pb1},
+                            {"TIM1_CCER", read_register(kTim1 + 0x20U)},
+                            {"TIM1_BDTR", read_register(kTim1 + 0x44U)},
+                            {"TIM1_CCR1", read_register(kTim1 + 0x34U)},
+                            {"TIM1_CCR2", read_register(kTim1 + 0x38U)},
+                            {"TIM1_CCR3", read_register(kTim1 + 0x3CU)}};
+                        for (const SweepReportLine& line : lines) {
+                            if (sweep_report_tail - sweep_report_head < 32U) {
+                                sweep_report[sweep_report_tail % 32U] = line;
+                                ++sweep_report_tail;
+                            }
+                        }
                         ++sweep_step;
                         sweep_next_us = now_us + kSweepStepUs;
                     }
