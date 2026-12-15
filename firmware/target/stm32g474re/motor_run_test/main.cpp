@@ -618,6 +618,34 @@ int main()
     const mc::PwmSettings sweep_settings{
         target::kTim1PwmFrequencyHz,
         static_cast<float>(M55_BENCH_DUTY_PERCENT) / 100.0F};
+    // Software-triggered ADC1 snapshot of the three configured channels (ch1=PA0, ch7=PC1,
+    // ch6=PC0; ranks as set in Stm32AdcObservation::initialize). 32 sets, mean raw counts.
+    // Compare "ADC_IDLE_*" (outputs off) with "ADC_RUN_*" (pattern applied): a clear shift
+    // means current is flowing in that shunt. Offsets/gains are not qualified.
+    // The normal ADC polling path stays off in output builds (adc_ready is false); the sweep
+    // initializes the same analog-only setup here for its own blocking snapshots.
+    const bool sweep_adc_ready = adc_observation.initialize();
+    const auto adc_means = [&](std::uint32_t (&mean)[3]) -> bool {
+        constexpr std::uintptr_t kAdc1 = 0x50000000U;
+        if (!sweep_adc_ready) { return false; }
+        std::uint32_t sum[3] = {0U, 0U, 0U};
+        constexpr std::uint32_t kSets = 32U;
+        for (std::uint32_t set = 0U; set < kSets; ++set) {
+            write_register(kAdc1 + 0x00U, (1U << 2U) | (1U << 3U) | (1U << 4U)); // clear EOC/EOS/OVR
+            write_register(kAdc1 + 0x08U, read_register(kAdc1 + 0x08U) | (1U << 2U)); // ADSTART
+            for (std::uint32_t rank = 0U; rank < 3U; ++rank) {
+                std::uint32_t guard = 200000U;
+                while ((read_register(kAdc1 + 0x00U) & (1U << 2U)) == 0U && guard != 0U) { --guard; }
+                if (guard == 0U) { return false; }
+                sum[rank] += read_register(kAdc1 + 0x40U) & 0xFFFU;
+            }
+            std::uint32_t guard = 200000U;
+            while ((read_register(kAdc1 + 0x00U) & (1U << 3U)) == 0U && guard != 0U) { --guard; }
+            if (guard == 0U) { return false; }
+        }
+        for (std::uint32_t rank = 0U; rank < 3U; ++rank) { mean[rank] = sum[rank] / kSets; }
+        return true;
+    };
     bool sweep_active = false;
     std::uint32_t sweep_step = 0U;
     std::uint64_t sweep_next_us = 0U;
@@ -697,6 +725,21 @@ int main()
                         sweep_step = 0U;
                         sweep_next_us = now_us;
                         sweep_active = true;
+                        {
+                            std::uint32_t idle[3] = {0U, 0U, 0U};
+                            const bool ok = adc_means(idle);
+                            const SweepReportLine idle_lines[] = {
+                                {"ADC_OK", ok ? 1U : 0U},
+                                {"ADC_IDLE_CH1_PA0", idle[0]},
+                                {"ADC_IDLE_CH7_PC1", idle[1]},
+                                {"ADC_IDLE_CH6_PC0", idle[2]}};
+                            for (const SweepReportLine& line : idle_lines) {
+                                if (sweep_report_tail - sweep_report_head < 32U) {
+                                    sweep_report[sweep_report_tail % 32U] = line;
+                                    ++sweep_report_tail;
+                                }
+                            }
+                        }
                         (void)uart_queue_debug("SWEEP STARTED");
                     }
 #else
@@ -804,7 +847,12 @@ int main()
                             high_pb0 += (port_b >> 0U) & 1U;
                             high_pb1 += (port_b >> 1U) & 1U;
                         }
+                        std::uint32_t run[3] = {0U, 0U, 0U};
+                        (void)adc_means(run);
                         const SweepReportLine lines[] = {
+                            {"ADC_RUN_CH1_PA0", run[0]},
+                            {"ADC_RUN_CH7_PC1", run[1]},
+                            {"ADC_RUN_CH6_PC0", run[2]},
                             {"PAD_HIGH_OF_2000_PA8_U_HIN", high_pa8},
                             {"PAD_HIGH_OF_2000_PA7_U_LIN", high_pa7},
                             {"PAD_HIGH_OF_2000_PA9_V_HIN", high_pa9},
