@@ -464,12 +464,24 @@ bool Stm32Tim1PwmAdapter::apply(const mc::GatePattern& pattern,
     }
 
     reg(kTim1 + 0x44U) |= kTim1Moe;
-    if ((read(kTim1 + 0x44U) & kTim1Moe) == 0U) {
-        note_apply_failure(8U);
-        return false;
+    // On hardware the MOE write was observed not to read back immediately (the next
+    // read returned 0, a later one returned 1 with BIF clear). Wait a short, bounded
+    // time (about 64 reads) for MOE to appear; abort at once if BREAK asserts.
+    bool moe_set = false;
+    for (std::uint32_t attempt = 0U; attempt < 64U; ++attempt) {
+        if ((read(kTim1 + 0x10U) & kTim1Bif) != 0U) {
+            note_apply_failure(9U);
+            (void)force_disabled();
+            return false;
+        }
+        if ((read(kTim1 + 0x44U) & kTim1Moe) != 0U) {
+            moe_set = true;
+            break;
+        }
     }
-    if ((read(kTim1 + 0x10U) & kTim1Bif) != 0U) {
-        note_apply_failure(9U);
+    if (!moe_set) {
+        note_apply_failure(8U);
+        (void)force_disabled();
         return false;
     }
     apply_fail_ = 0U;
