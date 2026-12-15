@@ -158,7 +158,10 @@ void gpio_and_uart_init() noexcept
     write_register(kUsart2 + 0x04U, 0U);
     write_register(kUsart2 + 0x08U, 0U);
     write_register(kUsart2 + 0x0CU, 139U);
-    write_register(kUsart2, kUsartTransmitEnable | kUsartReceiveEnable | kUsartEnable);
+    // 8-deep RX/TX FIFO (FIFOEN may only be written while UE=0) so back-to-back command
+    // bytes are not lost to overrun while the main loop is busy.
+    write_register(kUsart2, (1U << 29U) | kUsartTransmitEnable | kUsartReceiveEnable);
+    write_register(kUsart2, (1U << 29U) | kUsartTransmitEnable | kUsartReceiveEnable | kUsartEnable);
 }
 
 void heartbeat_prepare_frame(std::uint32_t count) noexcept
@@ -635,6 +638,8 @@ int main()
             command_parser.discard_line();
             (void)executor.disable();
             (void)uart_queue_debug("ERR UART RX");
+            // ISR bits: 1 parity, 2 framing, 4 noise, 8 overrun (loop too slow for the byte rate).
+            (void)uart_queue_debug_u32("UART_ISR", uart_status & kUsartRxErrors);
         } else if ((uart_status & kUsartRxReady)!=0U) {
             const auto command=command_parser.feed(
                 static_cast<char>(read_register(kUsart2 + 0x24U)&0xFFU));
@@ -670,6 +675,10 @@ int main()
                         (void)uart_queue_debug_u32("FAULT_MASK", drive.fault_mask());
                         (void)uart_queue_debug_u32("BIF", (read_register(kTim1+0x10U)>>7U)&1U);
                         (void)uart_queue_debug_u32("HALL_NOW", stm32g474re_hall_gpio_read_raw());
+                        (void)uart_queue_debug_u32("APPLY_FAIL", pwm_output.apply_failure());
+                        (void)uart_queue_debug_u32("BDTR", pwm_output.apply_failure_bdtr());
+                        (void)uart_queue_debug_u32("TIM1_SR", pwm_output.apply_failure_sr());
+                        (void)uart_queue_debug_u32("PA6", (read_register(kGpioA+0x10U)>>6U)&1U);
                     } else {
 #if M55_ENABLE_MOTOR_OUTPUT
                         bench_run_start_us = now_us;

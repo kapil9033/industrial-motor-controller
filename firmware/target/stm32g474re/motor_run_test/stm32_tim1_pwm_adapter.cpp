@@ -388,20 +388,37 @@ bool Stm32Tim1PwmAdapter::force_disabled() noexcept
     return (read(kTim1 + 0x44U) & kTim1Moe) == 0U;
 }
 
+void Stm32Tim1PwmAdapter::note_apply_failure(std::uint32_t code) noexcept
+{
+    // Snapshot before force_disabled() clears MOE, so the failing state is visible.
+    apply_fail_ = code;
+    apply_bdtr_ = read(kTim1 + 0x44U);
+    apply_sr_ = read(kTim1 + 0x10U);
+}
+
 bool Stm32Tim1PwmAdapter::apply(const mc::GatePattern& pattern,
                                 mc::PwmSettings settings) noexcept
 {
 #if M55_ENABLE_MOTOR_OUTPUT
-    if (!initialized_ || settings.frequency_hz != kTim1PwmFrequencyHz ||
-        settings.duty_cycle <= 0.0F ||
-        settings.duty_cycle > static_cast<float>(kMaxAlignmentDutyPercent) / 100.0F ||
-        (read(kTim1 + 0x10U) & kTim1Bif) != 0U) {
+    apply_fail_ = 0U; // Clear any earlier rejection so only this call's result is reported.
+    if (!initialized_) {
+        note_apply_failure(1U);
+    } else if (settings.frequency_hz != kTim1PwmFrequencyHz) {
+        note_apply_failure(2U);
+    } else if (settings.duty_cycle <= 0.0F ||
+               settings.duty_cycle > static_cast<float>(kMaxAlignmentDutyPercent) / 100.0F) {
+        note_apply_failure(3U);
+    } else if ((read(kTim1 + 0x10U) & kTim1Bif) != 0U) {
+        note_apply_failure(4U);
+    }
+    if (apply_fail_ != 0U && (apply_fail_ <= 4U)) {
         (void)force_disabled();
         return false;
     }
 
     std::array<PhaseRole, 3U> roles{};
     if (!get_phase_roles(pattern, roles)) {
+        note_apply_failure(5U);
         (void)force_disabled();
         return false;
     }
@@ -410,6 +427,7 @@ bool Stm32Tim1PwmAdapter::apply(const mc::GatePattern& pattern,
         settings.duty_cycle * static_cast<float>(kTim1AutoReload + 1U);
     const std::uint32_t pulse = static_cast<std::uint32_t>(counts + 0.5F);
     if (pulse == 0U || pulse > kTim1AutoReload) {
+        note_apply_failure(6U);
         (void)force_disabled();
         return false;
     }
@@ -440,13 +458,22 @@ bool Stm32Tim1PwmAdapter::apply(const mc::GatePattern& pattern,
     reg(kTim1 + 0x20U) = ccer;
     reg(kTim1 + 0x14U) = 1U;
     if ((read(kTim1 + 0x10U) & kTim1Bif) != 0U) {
+        note_apply_failure(7U);
         (void)force_disabled();
         return false;
     }
 
     reg(kTim1 + 0x44U) |= kTim1Moe;
-    return (read(kTim1 + 0x44U) & kTim1Moe) != 0U &&
-           (read(kTim1 + 0x10U) & kTim1Bif) == 0U;
+    if ((read(kTim1 + 0x44U) & kTim1Moe) == 0U) {
+        note_apply_failure(8U);
+        return false;
+    }
+    if ((read(kTim1 + 0x10U) & kTim1Bif) != 0U) {
+        note_apply_failure(9U);
+        return false;
+    }
+    apply_fail_ = 0U;
+    return true;
 #else
     (void)pattern;
     (void)settings;
