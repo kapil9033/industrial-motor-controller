@@ -37,6 +37,9 @@ static_assert(M55_ENABLE_MOTOR_OUTPUT == 0 || M55_ENABLE_MOTOR_OUTPUT == 1,
 #if !M55_ENABLE_HALL_GPIO
 #error "A motor-output build requires M55_ENABLE_HALL_GPIO=ON (Hall commutation)"
 #endif
+#if !defined(M55_BENCH_REVERSE)
+#error "M55_BENCH_REVERSE must be supplied by motor_run_test/CMakeLists.txt"
+#endif
 #if !defined(M55_BENCH_SWEEP) || !defined(M55_BENCH_SWEEP_STEP_MS) || \
     !defined(M55_BENCH_SWEEP_ONLY_STEP)
 #error "Bench sweep parameters must be supplied by motor_run_test/CMakeLists.txt"
@@ -523,6 +526,11 @@ int main()
 
 #if M55_ENABLE_MOTOR_OUTPUT
     (void)current_stage_ready; // Waived in the bench build; see the bench waiver below.
+#if M55_BENCH_REVERSE
+    // The forward table was observed to spin the rotor against the profile's forward
+    // Hall order on this bench; this option flips the executor to the reverse table.
+    executor.set_direction(mc::CommutationDirection::Reverse);
+#endif
 #endif
     // Fixed bench duty at the TIM1 frequency (20 kHz). set_pwm() disarms the gate,
     // so it must run before arm_motor_run() below.
@@ -604,6 +612,8 @@ int main()
         static_cast<std::uint64_t>(M55_BENCH_HALL_STALE_MS) * 1000U;
     std::uint64_t bench_run_start_us = 0U;
     std::uint64_t bench_last_hall_change_us = 0U;
+    std::uint64_t bench_last_hall_report_us = 0U;
+    std::uint64_t bench_last_rpm_report_us = 0U;
 #if M55_BENCH_SWEEP
     // Open-loop bring-up: two electrical turns of the forward table, Hall ignored for
     // commutation and printed after each step. Same duty cap, BREAK polling and bounded time.
@@ -680,8 +690,21 @@ int main()
 #if M55_ENABLE_MOTOR_OUTPUT
             bench_last_hall_change_us = now_us; // Rotation progress for the stale-Hall stop.
 #endif
+#if M55_ENABLE_MOTOR_OUTPUT
+            // While the motor is being commanded, report Hall at most every 200 ms; one line
+            // per edge floods the UART and drops other messages at speed.
+            const bool hall_report_now =
+                executor.output_command_state() != app::MotorOutputCommandState::ActiveCommanded ||
+                (now_us - bench_last_hall_report_us) >= 200000U;
+            if (hall_report_now) {
+                bench_last_hall_report_us = now_us;
+                (void)uart_queue_debug_u32("HALL_RAW", hall_state);
+                (void)hall_telemetry.try_publish(hall_decoder.snapshot());
+            }
+#else
             (void)uart_queue_debug_u32("HALL_RAW", hall_state);
             (void)hall_telemetry.try_publish(hall_decoder.snapshot());
+#endif
         }
 #endif
         // Bounded UART receive: at most one byte per loop, independent of Hall edges.
@@ -880,6 +903,13 @@ int main()
 #if M55_ENABLE_MOTOR_OUTPUT
         // Bench run monitor: bounded run time and stale-Hall (stall / lost feedback) stop.
         if (executor.output_command_state() == app::MotorOutputCommandState::ActiveCommanded) {
+            if (now_us - bench_last_rpm_report_us >= 500000U) {
+                bench_last_rpm_report_us = now_us;
+                const auto run_speed = speed_tracker.estimate(now_us);
+                const float run_rpm = run_speed.rpm < 0.0F ? -run_speed.rpm : run_speed.rpm;
+                (void)uart_queue_debug_u32("RUN_RPM_ABS",
+                    run_speed.valid ? static_cast<std::uint32_t>(run_rpm) : 0U);
+            }
             if (now_us - bench_run_start_us >= kBenchMaxRunUs) {
                 (void)executor.disable();
                 (void)uart_queue_debug("RUN TIME LIMIT: STOPPED");

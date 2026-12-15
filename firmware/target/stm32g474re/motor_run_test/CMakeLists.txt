@@ -29,6 +29,7 @@ set(M55_BENCH_SWEEP_STEP_MS 300 CACHE STRING
     "Open-loop sweep: milliseconds per commutation step (50..5000)")
 set(M55_BENCH_SWEEP_ONLY_STEP -1 CACHE STRING
     "-1 = sweep all six patterns; 0..5 = hold only that pattern index for 6 steps (for meter/scope probing)")
+option(M55_BENCH_REVERSE "Bench Hall run uses the reverse commutation table" OFF)
 set(M55_BENCH_DUTY_PERCENT 5 CACHE STRING
     "Fixed PWM duty in percent for bench run (1..20)")
 set(M55_BENCH_MAX_RUN_MS 5000 CACHE STRING
@@ -78,6 +79,7 @@ target_compile_definitions(stm32g474re_motor_run_test PRIVATE
     M55_ENABLE_MOTOR_OUTPUT=$<BOOL:${M55_ENABLE_MOTOR_OUTPUT}>
     M55_BENCH_DUTY_PERCENT=${M55_BENCH_DUTY_PERCENT}
     M55_BENCH_SWEEP=$<BOOL:${M55_BENCH_SWEEP}>
+    M55_BENCH_REVERSE=$<BOOL:${M55_BENCH_REVERSE}>
     M55_BENCH_SWEEP_STEP_MS=${M55_BENCH_SWEEP_STEP_MS}
     M55_BENCH_SWEEP_ONLY_STEP=${M55_BENCH_SWEEP_ONLY_STEP}
     M55_BENCH_MAX_RUN_MS=${M55_BENCH_MAX_RUN_MS}
