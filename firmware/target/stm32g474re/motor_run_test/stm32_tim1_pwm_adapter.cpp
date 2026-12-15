@@ -439,6 +439,12 @@ bool Stm32Tim1PwmAdapter::apply(const mc::GatePattern& pattern,
         const std::uint32_t channel = index + 1U;
         if (roles[index] == PhaseRole::Floating) {
             set_channel_mode(channel, kCcmrForcedInactive);
+            // Floating = both gate-driver inputs inactive (HIN low, LIN high). Enable CCxE
+            // only: HIN follows the forced-inactive reference (low) and, with OSSR=1, the
+            // unused complementary output is driven to its inactive level (high for the
+            // active-low LIN). With CCxE and CCxNE both off the pad read LOW on hardware
+            // (PB0 = 0), which turned the low-side MOSFET ON.
+            ccer |= (1U << ((channel - 1U) * 4U));
             continue;
         }
 
