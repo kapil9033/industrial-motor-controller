@@ -309,7 +309,27 @@ arm-none-eabi-g++ --version  # Confirm the required 15.2.Rel1 compiler is first 
 cmake -S firmware/target/stm32g474re/motor_run_test \
   -B build/stm32g474re-motor-run-test-15.2 \
   -DM55_ENABLE_HALL_GPIO=ON \
-  -DM55_TIM1_DEADTIME_DTG=32
+  -DM55_TIM1_DEADTIME_DTG=32 \
+  -DM55_ENABLE_MOTOR_OUTPUT=ON \
+  -DM55_BENCH_SWEEP=ON \
+  -DM55_BENCH_DUTY_PERCENT=15 \
+  -DM55_BENCH_SWEEP_STEP_MS=1000 \
+  -DM55_BENCH_SWEEP_ONLY_STEP=2
+cmake --build build/stm32g474re-motor-run-test-15.2 --parallel
+
+
+cmake -S firmware/target/stm32g474re/motor_run_test \
+  -B build/stm32g474re-motor-run-test-15.2 \
+  -DM55_ENABLE_HALL_GPIO=ON \
+  -DM55_TIM1_DEADTIME_DTG=32 \
+  -DM55_ENABLE_MOTOR_OUTPUT=ON \
+  -DM55_BENCH_SWEEP=OFF \
+  -DM55_BENCH_DUTY_PERCENT=15 \
+  -DM55_BENCH_HALL_STALE_MS=1000 \
+  -DM55_BENCH_MAX_RUN_MS=5000
+cmake --build build/stm32g474re-motor-run-test-15.2 --parallel
+
+
 # -S selects this target's CMake source directory.
 # -B selects a fresh build directory so stale cached compiler paths are not reused.
 # -DM55_TIM1_DEADTIME_DTG=32 sets the candidate linear TIM1 deadtime value (2 us at HSI16).
