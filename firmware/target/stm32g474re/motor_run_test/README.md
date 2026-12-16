@@ -1,49 +1,184 @@
 # M55 staged motor-control test target
 
-## Bench first-spin build (branch `bench/motor-run-first-spin`)
+## Bench run image (one flash, settings over UART)
 
-The default image is unchanged: output-disabled, `START` answers `OUTPUT BUILD DISABLED`.
-To let the motor run on the bench, build with the output switch ON (the only place the
-switch is defined is this target's CMakeLists.txt):
+The default image is output-disabled: `START` answers `START BLOCKED: OUTPUT BUILD DISABLED`
+and no PWM pin is ever driven. To spin a motor on the bench, build the **bench run image**
+once with `-DM55_ENABLE_MOTOR_OUTPUT=ON`. Everything else (mode, direction, duty, run time,
+...) is then set **at run time over the UART**, so you do not rebuild to change it.
+
+> **Safety.** The bench image waives the staged qualification gates (independent inhibit,
+> ADC calibration, hardware overcurrent trip, bus monitor, mechanical guard, current loop):
+> they are **not verified** here. Use it only on a bench with an unloaded, guarded motor,
+> a current-limited supply, and a hand on the supply switch. Duty is not a current limit.
+> What stays active is listed under [Protections](#protections-in-the-bench-image).
+
+### Build and flash
 
 ```sh
 cmake -S firmware/target/stm32g474re/motor_run_test \
   -B build/stm32g474re-motor-run-bench \
-  -DM55_ENABLE_MOTOR_OUTPUT=ON \
-  -DM55_BENCH_DUTY_PERCENT=5 -DM55_BENCH_MAX_RUN_MS=5000 -DM55_BENCH_HALL_STALE_MS=500
+  -DM55_ENABLE_HALL_GPIO=ON \
+  -DM55_TIM1_DEADTIME_DTG=32 \
+  -DM55_ENABLE_MOTOR_OUTPUT=ON
 cmake --build build/stm32g474re-motor-run-bench --parallel
 ```
 
-Flash with the OpenOCD command below (use the bench build directory), open USART2
-(115200 8-N-1) and send uppercase lines:
+Flash with the OpenOCD command in [Flash command](#flash-command--approval-required) below,
+using the bench build directory (it requires your explicit approval to energize hardware). Open USART2 at 115200 8-N-1 (the ST-LINK virtual COM port) and send
+uppercase lines ending in CR and/or LF.
+
+### Build-time flags (CMake)
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `M55_ENABLE_MOTOR_OUTPUT` | `OFF` | Master switch. `OFF`: output-disabled diagnostics image. `ON`: `START` may drive TIM1 PWM. Single definition, in `CMakeLists.txt`. |
+| `M55_BENCH_MAX_DUTY_PERCENT` | `20` | **Hard ceiling** on duty, 1..20 %. Enforced again inside the PWM adapter, so no runtime value can exceed it. Build-time only. |
+| `M55_ENABLE_HALL_GPIO` | `ON` | Hall inputs PA15/PB3/PB10. **Must be ON** in an output build (compile error otherwise). |
+| `M55_TIM1_DEADTIME_DTG` | `32` | TIM1 dead time, linear DTG 0..127. 32 is 2.0 us at HSI16. See the dead-time note under "Notes from bring-up" below. |
+| `M55_ENABLE_ADC_OBSERVATION` | `OFF` | Raw ADC burst diagnostics. Only used by the **output-disabled** image. The bench image initializes the ADC itself for the sweep snapshots. |
+| `M55_BENCH_DUTY_PERCENT` | `5` | **Boot default** duty, 1..`M55_BENCH_MAX_DUTY_PERCENT`. Runtime: `SET DUTY`. |
+| `M55_BENCH_MAX_RUN_MS` | `5000` | **Boot default** automatic stop after START, 100..60000 ms. Runtime: `SET RUNMS`. |
+| `M55_BENCH_HALL_STALE_MS` | `1000` | **Boot default** stall/lost-Hall stop, 50..5000 ms. Runtime: `SET STALEMS`. |
+| `M55_BENCH_SWEEP` | `OFF` | **Boot default** mode: `ON` boots in `SWEEP` (or `HOLDn`, see next flag) instead of `RUN`. Runtime: `SET MODE`. |
+| `M55_BENCH_SWEEP_ONLY_STEP` | `-1` | With `M55_BENCH_SWEEP=ON`: `-1` sweeps all patterns, `0..5` boots in `HOLDn`. Runtime: `SET MODE HOLDn`. |
+| `M55_BENCH_SWEEP_STEP_MS` | `300` | **Boot default** sweep/hold step time, 50..5000 ms. Runtime: `SET STEPMS`. |
+| `M55_BENCH_REVERSE` | `OFF` | **Boot default** direction (`ON` = reversed). Runtime: `SET DIR`. |
+
+Out-of-range values stop the build (`static_assert`). Settings made over the UART live in RAM
+only: a reset returns to the boot defaults above (`DEFAULTS` does the same without a reset).
+If you always use the same values, bake them in as boot defaults, for example
+`-DM55_BENCH_DUTY_PERCENT=15 -DM55_BENCH_MAX_RUN_MS=10000`.
+
+### UART commands
 
 | Line | Effect |
 |---|---|
-| `STATUS` | prints OUTPUT_BUILD_ENABLED, ARMED, FAULT, HALL, MOE, INIT_FAIL_MASK |
-| `START` | applies Hall six-step PWM at the fixed bench duty |
-| `STOP` | disables all outputs immediately |
+| `START` | Runs the current settings (see modes below). |
+| `STOP` | Disables all outputs immediately and cancels a sweep. |
+| `STATUS` | `OUTPUT_BUILD_ENABLED`, `ARMED`, `FAULT`, `FAULT_MASK`, `BIF`, `HALL_ERR`, `HALL`, `MOE`, `INIT_FAIL_MASK`, ... |
+| `CONFIG` | Prints the current settings (`CFG_MODE`, `CFG_DIR`, `CFG_DUTY_PCT`, `CFG_DUTY_MAX_PCT`, `CFG_RUNMS`, `CFG_STALEMS`, `CFG_STEPMS`). |
+| `DEFAULTS` | Restores the boot defaults. |
+| `SET MODE RUN` | Hall-commutated run. |
+| `SET MODE SWEEP` | Open-loop: all six patterns twice (12 steps), Hall only reported. |
+| `SET MODE HOLDn` | Open-loop: holds pattern `n` (0..5) for 6 steps, for meter/scope probing. |
+| `SET DIR FWD` / `SET DIR REV` | Commutation direction. `REV` is the forward table with high and low sides swapped (`forward[(i+3)%6]`). |
+| `SET DUTY n` | Duty in percent, 1..`CFG_DUTY_MAX_PCT`. |
+| `SET RUNMS n` | Automatic stop after `n` ms, 100..60000. |
+| `SET STALEMS n` | Stall stop after `n` ms without a Hall edge, 50..5000. |
+| `SET STEPMS n` | Sweep/hold step time, 50..5000 ms. |
 
-What this build does and does not do:
+Replies: `OK`, `OK DEFAULTS`, `ERR VALUE` (unknown key, bad number, out of range; nothing
+changed), `ERR BUSY: STOP FIRST` (settings cannot change while the motor is driven;
+`CONFIG` still works), `ERR COMMAND` (unknown line; also disables outputs).
+Lines must be exact: uppercase, single spaces, no trailing text.
 
-- Operator `START` is the authorization. The staged qualification items (independent
-  inhibit, ADC calibration, hardware overcurrent trip, bus monitor, mechanical guard,
-  current loop) are **waived and unverified**; see the "BENCH-ONLY WAIVER" comment in `main.cpp`.
-- Still active: BKIN/BIF/AF1 polling every loop (a trip forces outputs off), adapter duty
-  cap equal to `M55_BENCH_DUTY_PERCENT` (1..20 %), automatic stop after `M55_BENCH_MAX_RUN_MS`,
-  and a stop plus latched `FeedbackStale` fault if no Hall transition occurs for
-  `M55_BENCH_HALL_STALE_MS` (stall / lost Hall). A latched fault is cleared by resetting the board.
-- Direction is logical forward. There is no speed or current regulation. Duty is
-  not a current limit: use a current-limited supply and an unloaded, guarded motor.
-- If `START` prints `NOT QUALIFIED`, read `INIT_FAIL_MASK` (bit 0 clock select, 1 clock
-  readback, 2 timer readback, 3 BREAK GPIO route, 4 latched BREAK/BIF, 5 phase GPIO route).
+### Typical sessions
 
+First bring-up of a new board or motor (low supply voltage, motor unloaded):
+
+```
+CONFIG
+SET DUTY 15
+SET MODE HOLD0        # hold one pattern ~6 s; measure the motor terminals or probe the pins
+START
+SET MODE SWEEP        # 12 open-loop steps: does the Hall code follow the field?
+START
+SET MODE RUN          # the real Hall-commutated run
+START
+```
+
+Compare directions at the same voltage and duty, from rest each time:
+
+```
+SET MODE RUN
+SET DIR FWD
+START                 # note direction= and RUN_RPM_ABS
+SET DIR REV
+START
+```
+
+### What the image prints
+
+| Output | Meaning |
+|---|---|
+| `START ACCEPTED` / `START REJECTED` | Hall run started, or refused. A rejection prints `FAULT_MASK`, `BIF`, `HALL_NOW`, `APPLY_FAIL`, `BDTR`, `TIM1_SR`, `PA6`. |
+| `START REJECTED: BAD CONFIG OR FAULT LATCHED` | The table or PWM settings could not be applied, usually because a fault is latched. Reset the board. |
+| `RUN_RPM_ABS=n` | Hall-based speed estimate, every 500 ms while running. Unqualified. |
+| `HALL H1=.. code=.. transition_count=.. direction=..` | Hall decoder telemetry. While running, at most one report per 200 ms. `direction=forward` follows the profile's Hall order 6,2,3,1,5,4. |
+| `RUN TIME LIMIT: STOPPED` | `SET RUNMS` expired. Normal end of a run. |
+| `FAULT HALL STALE: STOPPED` | No Hall edge for `SET STALEMS` ms. Latches `FeedbackStale`; reset the board to clear. |
+| `SWEEP STARTED`, `SWEEP_PATTERN_FOR_HALL=h`, `HALL_AFTER=h`, `SWEEP DONE: OUTPUT OFF` | Open-loop step log: which Hall state's pattern was applied, and the Hall code read at the end of the step. |
+| `ADC_IDLE_CH1_PA0`, `ADC_IDLE_CH7_PC1`, `ADC_IDLE_CH6_PC0`, then `ADC_RUN_*` | Mean of 32 raw 12-bit readings of the three candidate shunt inputs, once before outputs turn on and once per step. A clear shift means current flows. Offsets and gains are **not** qualified. `ADC_OK=0` means the snapshot failed. |
+| `PAD_HIGH_OF_2000_<pin>` | How many of 2000 reads of the pin were high: the real pad duty. HIN pins `PA8/PA9/PA10`, LIN pins `PA7/PB0/PB1`. HIN is active high, LIN is active low. A floating phase reads HIN 0 and LIN 2000. |
+| `TIM1_CCER`, `TIM1_BDTR`, `TIM1_CCR1..3` | Timer registers after the pattern was applied. |
+| `ERR UART RX` + `UART_ISR` | Receive error. ISR bits: 1 parity, 2 framing, 4 noise, 8 overrun. Outputs are disabled. |
+
+Fault and init codes:
+
+| Value | Bits / codes |
+|---|---|
+| `FAULT_MASK` | 4 Hall invalid or illegal transition, 16 BREAK / hardware trip, 32 output failure, 64 Hall stale |
+| `INIT_FAIL_MASK` | bit 0 clock select, 1 clock readback, 2 timer readback, 3 BREAK GPIO route, 4 latched BREAK/BIF, 5 phase GPIO route. Non-zero blocks `START` (`NOT QUALIFIED`). |
+| `APPLY_FAIL` | 1 not initialized, 2 PWM frequency, 3 duty above ceiling or zero, 4 BIF set before, 5 invalid phase pattern, 6 pulse width out of range, 7 BIF after update, 8 MOE did not set, 9 BIF after MOE |
+
+### Protections in the bench image
+
+- Operator `START` is the authorization (readiness flags are waived, see the
+  "BENCH-ONLY WAIVER" comment in `main.cpp`).
+- BKIN/BIF/AF1 are polled every loop; a trip forces all outputs off.
+- Duty is limited to `M55_BENCH_MAX_DUTY_PERCENT` by both the console and the PWM adapter.
+- Automatic stop after `RUNMS`; stall/lost-Hall stop after `STALEMS` (Hall run only).
+- Sweep and hold are bounded (6 or 12 steps) and abort on a BREAK trip.
+- `STOP`, any unknown line, or a UART receive error disables the outputs.
+- A latched fault (stale Hall, hardware trip, output failure) is cleared only by a board reset.
+- Not provided: speed or current regulation, hardware overcurrent trip, ramping, persistent settings.
+
+### Notes from bring-up on the DB42S03 + X-NUCLEO-IHM08M1 bench
+
+- **Supply voltage.** At a 10 V motor supply the low-side MOSFETs did not conduct (all three
+  outputs read about 1.4 V and no current flowed) although every pad level was correct. At
+  12 V and 14 V the motor ran. The cause is not confirmed; it is consistent with the board's
+  gate-drive supply having too little headroom at 10 V, so check the IHM08M1 schematic before
+  relying on a lower supply.
+- **Dead time and effective duty.** With `M55_TIM1_DEADTIME_DTG=32` (2 us) the high-side pulse is
+  the commanded pulse minus the dead time. At 5 % duty (2.5 us) it is about 0.5 us, roughly
+  1 %: too little to move the rotor. At 15 % it is 5.5 us, roughly 11 %. The pad sampler
+  shows this directly (about 212..224 of 2000 for HIN at 15 %).
+- **Floating phase.** A floating phase is driven with HIN low and LIN high (both gate-driver
+  inputs inactive). Leaving the timer channel fully disabled made LIN read low, which turns
+  the low-side MOSFET on.
+- **MOE readback.** The main output enable does not read back as set on the very next read;
+  the adapter waits up to 64 reads for it (code 8 only if it never appears).
+- **Reverse table.** The profile's own `reverse` table is the forward table shifted by one
+  step (`reverse[i] == forward[i-1]`), which still drives the rotor the same way with less
+  torque. `SET DIR REV` therefore uses `forward[(i+3)%6]` instead.
+- **Direction labels.** On this bench the profile's forward table made the Hall decoder report
+  `direction=reverse`. The labels follow the profile's Hall order, not a mechanical
+  convention; use `SET DIR` to get the direction you want.
+- **Open-loop sweeps** can look erratic (forward, back, small moves): a held or slowly stepped
+  pattern is an alignment torque, not a rotation. Use `RUN` for real rotation.
+- **Debug output rate.** One printed line per Hall edge floods the UART at speed, so Hall reports
+  are throttled to 200 ms while running.
+
+### Where the code lives
+
+| File | Role |
+|---|---|
+| `main.cpp` | Run loop, START/STOP/STATUS, sweep, monitors, console wiring |
+| `bench_console.hpp` | Pure parser and settings for `CONFIG` / `SET ...` / `DEFAULTS` (host-tested by `tests/test_bench_console.cpp`) |
+| `stm32_tim1_pwm_adapter.cpp` | TIM1 PWM, duty ceiling, BREAK checks, `apply_failure()` |
+| `CMakeLists.txt` | The only definition of the build flags |
+
+## Hall GPIO, UART and heartbeat
 
 Hall GPIO sampling is controlled by `M55_ENABLE_HALL_GPIO`, which defaults to
 `ON` to support the previously captured DB42S03 Hall sequence. It configures
 PA15/PB3/PB10 as inputs and reports changed states on USART2 at 115200 8-N-1.
 The PA5 LED toggles every 0.5 seconds; USART2 reports a one-second
-`HEARTBEAT #` count. There is no target UART receive/START-command path;
-`start_requested` defaults false. Disable Hall GPIO with
+`HEARTBEAT #` count. The UART receive path accepts `START`, `STOP` and `STATUS` (and, in the bench image,
+`CONFIG` / `SET ...` / `DEFAULTS`, see above); in the output-disabled image `START` only
+reports `OUTPUT BUILD DISABLED`. Disable Hall GPIO with
 `-DM55_ENABLE_HALL_GPIO=OFF`.
 The start-attempt path queues nonblocking USART2 status lines if explicitly
 requested by future target code. Serial output uses 115200 baud, 8-N-1.

@@ -61,18 +61,19 @@ constexpr std::uint32_t kPhaseB = kGpiobLin;
 constexpr std::uint32_t kBkinPin = 1U << 6U;
 
 #if M55_ENABLE_MOTOR_OUTPUT
-#if !defined(M55_BENCH_DUTY_PERCENT)
-#error "M55_BENCH_DUTY_PERCENT must be supplied by motor_run_test/CMakeLists.txt"
+#if !defined(M55_BENCH_MAX_DUTY_PERCENT)
+#error "M55_BENCH_MAX_DUTY_PERCENT must be supplied by motor_run_test/CMakeLists.txt"
 #endif
-static_assert(M55_BENCH_DUTY_PERCENT >= 1 && M55_BENCH_DUTY_PERCENT <= 20,
-              "Bench duty must be 1..20 percent");
+static_assert(M55_BENCH_MAX_DUTY_PERCENT >= 1 && M55_BENCH_MAX_DUTY_PERCENT <= 20,
+              "Bench duty ceiling must be 1..20 percent");
 constexpr std::uint32_t kComplementaryActiveLow =
     (1U << 3U) | (1U << 7U) | (1U << 11U);
 constexpr std::uint32_t kCcmrModeMask = (7U << 4U) | (1U << 3U);
 constexpr std::uint32_t kCcmrPwm1 = (6U << 4U) | (1U << 3U);
 constexpr std::uint32_t kCcmrForcedInactive = (4U << 4U) | (1U << 3U);
-// Adapter-level hard cap equals the configured bench duty; nothing higher is accepted.
-constexpr std::uint32_t kMaxAlignmentDutyPercent = M55_BENCH_DUTY_PERCENT;
+// Adapter-level hard cap equals the build-time duty ceiling; nothing higher is accepted,
+// whatever the runtime SET DUTY value is.
+constexpr std::uint32_t kMaxAlignmentDutyPercent = M55_BENCH_MAX_DUTY_PERCENT;
 #endif
 
 #if M55_ENABLE_MOTOR_OUTPUT

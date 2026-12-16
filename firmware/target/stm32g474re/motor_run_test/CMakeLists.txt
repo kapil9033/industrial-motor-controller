@@ -19,23 +19,29 @@ option(M55_ENABLE_ADC_OBSERVATION "Build raw ADC diagnostic acquisition" OFF)
 option(M55_ENABLE_HALL_GPIO
     "Sample Hall inputs after electrical verification" ON)
 
-# Bench first-spin build. OFF (default) = output-disabled diagnostics image, identical
-# to the previous behaviour. ON = START over UART can drive the motor (low duty,
-# time-limited, Hall-stale protected). Pass -DM55_ENABLE_MOTOR_OUTPUT=ON explicitly.
+# Bench run image. Only M55_ENABLE_MOTOR_OUTPUT and M55_BENCH_MAX_DUTY_PERCENT are fixed
+# at build time. Every other M55_BENCH_* value is just what the image boots with: the
+# operator changes it at run time over the UART (CONFIG, SET <KEY> <VALUE>, DEFAULTS), so
+# one flash is enough. See README.md for the full table and the safety notes.
+#   OFF (default) = output-disabled diagnostics image (START answers OUTPUT BUILD DISABLED).
+#   ON            = START can drive the motor (duty-capped, time-limited, Hall-stale protected).
 option(M55_ENABLE_MOTOR_OUTPUT "Allow START to drive TIM1 PWM outputs (bench use)" OFF)
+set(M55_BENCH_MAX_DUTY_PERCENT 20 CACHE STRING
+    "Hard build-time ceiling for the bench duty, also enforced by the PWM adapter (1..20). Not changeable at run time")
 option(M55_BENCH_SWEEP
-       "Bench START runs an open-loop six-step sweep (prints Hall after each step) instead of Hall-commutated run" OFF)
+       "Boot default mode: open-loop sweep/hold instead of the Hall run (runtime: SET MODE)" OFF)
 set(M55_BENCH_SWEEP_STEP_MS 300 CACHE STRING
-    "Open-loop sweep: milliseconds per commutation step (50..5000)")
+    "Boot default sweep/hold step time in ms, 50..5000 (runtime: SET STEPMS)")
 set(M55_BENCH_SWEEP_ONLY_STEP -1 CACHE STRING
-    "-1 = sweep all six patterns; 0..5 = hold only that pattern index for 6 steps (for meter/scope probing)")
-option(M55_BENCH_REVERSE "Bench Hall run uses a true reversed table (forward table, high and low sides swapped)" OFF)
+    "Boot default with M55_BENCH_SWEEP=ON: -1 = sweep all six patterns, 0..5 = hold that pattern (runtime: SET MODE HOLDn)")
+option(M55_BENCH_REVERSE
+       "Boot default direction: reversed table, forward table with high and low sides swapped (runtime: SET DIR)" OFF)
 set(M55_BENCH_DUTY_PERCENT 5 CACHE STRING
-    "Fixed PWM duty in percent for bench run (1..20)")
+    "Boot default PWM duty in percent, 1..M55_BENCH_MAX_DUTY_PERCENT (runtime: SET DUTY)")
 set(M55_BENCH_MAX_RUN_MS 5000 CACHE STRING
-    "Automatic stop this many ms after START")
-set(M55_BENCH_HALL_STALE_MS 500 CACHE STRING
-    "Stop and latch a fault if no Hall transition for this many ms while running")
+    "Boot default automatic stop after this many ms, 100..60000 (runtime: SET RUNMS)")
+set(M55_BENCH_HALL_STALE_MS 1000 CACHE STRING
+    "Boot default: stop and latch a fault after this many ms without a Hall edge, 50..5000 (runtime: SET STALEMS)")
 
 set(M55_TIM1_DEADTIME_DTG 32 CACHE STRING
     "TIM1 DTG value in the linear 0..127 encoding (default 2 us at HSI16)")
@@ -78,6 +84,7 @@ target_compile_definitions(stm32g474re_motor_run_test PRIVATE
     # Sole definition of the physical-output build flag (1 only if -DM55_ENABLE_MOTOR_OUTPUT=ON).
     M55_ENABLE_MOTOR_OUTPUT=$<BOOL:${M55_ENABLE_MOTOR_OUTPUT}>
     M55_BENCH_DUTY_PERCENT=${M55_BENCH_DUTY_PERCENT}
+    M55_BENCH_MAX_DUTY_PERCENT=${M55_BENCH_MAX_DUTY_PERCENT}
     M55_BENCH_SWEEP=$<BOOL:${M55_BENCH_SWEEP}>
     M55_BENCH_REVERSE=$<BOOL:${M55_BENCH_REVERSE}>
     M55_BENCH_SWEEP_STEP_MS=${M55_BENCH_SWEEP_STEP_MS}
