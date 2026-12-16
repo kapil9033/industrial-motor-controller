@@ -1,7 +1,6 @@
 # Prototype V0.1 — bench hardware and safety
 
-**Status: schematic review documented; G1 HOLD, not approved for energization.**
-Updated 2026-11-27.
+**Status (2026-12-16): B1–B3 experimental bench functionality operator-reported complete; G1 hardware qualification open.** See [current project context](../../PROJECT_CONTEXT.md). This is not a new authorization for powered testing.
 
 This page is the entry point for SYS-01/SYS-02 prototype hardware documentation. It records what was **reported**, what was **visible in submitted photographs** (2026-11-26), and what still needs **measurement**. User confirmation of a wiring inspection is not a substitute for measured results or safety validation.
 

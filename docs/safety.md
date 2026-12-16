@@ -1,6 +1,6 @@
 # DOC-008 — Preliminary safety / hazard register
 
-**STOP:** This repository contains no qualified hardware protection, motor enable sequence, STO implementation, electrical safety certification, or real gate driver code. Never connect it directly to an energized motor.
+**Current status (2026-12-16):** Experimental B1–B3 bench operation is operator-reported and real gate-driver/TIM1 code exists. It is not a qualified hardware protection system, STO implementation or certified drive. G1 hardware qualification remains open; no new powered scope is authorized. Offline development and output-disabled diagnostics may continue. See [current project status](../PROJECT_CONTEXT.md).
 
 | Hazard | Example initiator | Risk reduction to engineer |
 |---|---|---|
@@ -12,7 +12,7 @@
 | Dangerous measurement | probing switching node | properly rated isolated/differential instruments and procedure |
 | Loss of communication | cable unplug, stalled task | timeout, application-specific stopping response |
 
-## Before power stage enable
+## Open qualification requirements for further powered commissioning
 - [ ] Motor shaft and load secured with guards and an accessible power cutoff.
 - [ ] Driver and MCU pinout/polarity reviewed and verified with no motor power applied.
 - [ ] Independent gate shutdown and short-circuit protection bench-tested.

@@ -1,5 +1,7 @@
 # M55 staged motor-control test target
 
+**Current status (2026-12-16):** B1–B3 experimental functionality operator-reported complete; B4 current feedback/protection next. See [PROJECT_CONTEXT.md](../../../../PROJECT_CONTEXT.md). The bench image waives qualification flags; G1 hardware qualification remains open. No new powered test is authorized by these instructions. Older dated notes below describe their original diagnostic-only revisions, not the current bench image.
+
 ## Bench run image (one flash, settings over UART)
 
 The default image is output-disabled: `START` answers `START BLOCKED: OUTPUT BUILD DISABLED`
@@ -47,8 +49,7 @@ uppercase lines ending in CR and/or LF.
 
 Out-of-range values stop the build (`static_assert`). Settings made over the UART live in RAM
 only: a reset returns to the boot defaults above (`DEFAULTS` does the same without a reset).
-If you always use the same values, bake them in as boot defaults, for example
-`-DM55_BENCH_DUTY_PERCENT=15 -DM55_BENCH_MAX_RUN_MS=10000`.
+Boot defaults are configurable, but accepted parser/build ranges are not qualified operating limits. Do not expand the previously reported test envelope without review.
 
 ### UART commands
 
@@ -169,6 +170,14 @@ Fault and init codes:
 | `bench_console.hpp` | Pure parser and settings for `CONFIG` / `SET ...` / `DEFAULTS` (host-tested by `tests/test_bench_console.cpp`) |
 | `stm32_tim1_pwm_adapter.cpp` | TIM1 PWM, duty ceiling, BREAK checks, `apply_failure()` |
 | `CMakeLists.txt` | The only definition of the build flags |
+
+## Residual B2/B3 issues and B4 handoff
+
+- Duplicate START can disable/reconfigure and restart the run timer; not idempotent.
+- Busy checks prevent settings changes while driving, not while coasting; standstill is not independently verified.
+- Unknown commands in sweep do not clear sweep_active; sweep/hold step-count limits are separate from RUNMS. Review lifecycle with fake PWM before further powered testing.
+- Normal RUN ADC observation is disabled; current_feedback_qualified is derived from waived readiness and must not be interpreted as measured qualification.
+- B4: single-shunt calibration/synchronized acquisition and independent protection evidence; retain existing output-disabled default. Full host/target logs and reverse hardware evidence pending independent review.
 
 ## Hall GPIO, UART and heartbeat
 
@@ -344,7 +353,7 @@ arm-none-eabi-objdump -d build/stm32g474re-motor-run-test-15.2/stm32g474re_motor
 # Disassemble the ELF for review; confirm the default image has no MOE-setting path.
 ```
 
-The target compiles with physical output disabled by the single definition in CMakeLists.txt. The source retains a candidate active adapter path, excluded from the current build. Do not flash or execute it under G1 HOLD. A
+The diagnostic build defaults to output disabled; the current branch also contains an experimental output-enabled bench build. No new flash or powered test authorization is implied. A
 successful build is not evidence that the hardware route, deadtime, current
 mapping, or motor mapping is qualified.
 

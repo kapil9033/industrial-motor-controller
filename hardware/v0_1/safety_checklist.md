@@ -1,6 +1,6 @@
 # Safety and bring-up checklist
 
-**Default state: HOLD / NO MOTOR POWER.**
+**Current status (2026-12-16):** B1–B3 experimental bench functionality reported complete. G1 qualification remains open. Default for inspections, development and debugging: motor power disconnected. This checklist does not authorize additional powered tests. See [current context](../../PROJECT_CONTEXT.md).
 
 This document records engineering evidence. It is not a certification or authorization to energize the inverter, even when every checklist item is ticked.
 

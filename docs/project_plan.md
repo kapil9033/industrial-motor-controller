@@ -1,5 +1,7 @@
 # DOC-009 — Work packages and milestone gates
 
+Current execution queue: B1–B3 functional bench milestones operator-reported complete; B4 current feedback/protection next, then B5 closed loops, B6 continuous qualification, B7 multi-motor integration. See [current context](../PROJECT_CONTEXT.md). Legacy work packages below remain requirements, not a reset of progress.
+
 | Work package | Owner | Gate / evidence |
 |---|---|---|
 | WP-00 Requirements | You | Reviewed baseline and acceptance tests |

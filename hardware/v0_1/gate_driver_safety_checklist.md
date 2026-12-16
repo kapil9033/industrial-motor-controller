@@ -1,6 +1,6 @@
 # Gate-driver control and protection review checklist
 
-**Status: HOLD — schematic review and electrical verification are incomplete.**
+**Status (2026-12-16): G1 hardware qualification OPEN — experimental B1–B3 operation reported; independent protection and electrical evidence incomplete.** See [current context](../../PROJECT_CONTEXT.md). HOLD references below apply to qualification, not offline development or already reported functional milestones.
 
 This checklist is a record of required evidence, not authorization to apply
 motor power, enable the inverter, or run PWM. Do not change jumpers or wiring

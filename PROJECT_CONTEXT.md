@@ -2,14 +2,32 @@
 
 > **Purpose:** Persistent project memory for ChatGPT, Continue, Codex, and developers.
 >
-> **Last updated:** 2026-12-10  
-> **Status:** Software foundation in progress; hardware motor commissioning is **HOLD**.
+> **Last updated:** 2026-12-16  
+> **Status:** B1–B3 functional milestones operator-reported complete; B4 next. Full G1 hardware qualification remains open.
 >
 > **Important:** This document is reconstructed from the project conversation history available at the time of writing. It is not a verbatim export of every historical prompt, source file, test log, or measurement. Treat user-reported test results as reported evidence until independently checked against the repository, build output, or hardware.
 
 ---
 
-## Timer-triggered idle ADC verification — current checkpoint (2026-12-10)
+## Current bench status — 2026-12-16
+
+Source reviewed: bench/motor-run-first-spin at b811486699918a29a6d49d819f293ef1ebe74692. B1 first rotation and B2/B3 completion are operator-reported; source implementation inspected. Fresh host/target logs and bidirectional measurement records were not supplied for this review.
+
+- B1: Hall-commutated first spin reported (15% configured duty, 5000 ms run limit, 1000 ms stale-Hall limit).
+- B2: direction selection via `SET DIR FWD|REV`; bench reverse table uses forward[(i+3)%6], leaving the legacy profile reverse table unchanged. Physical CW/CCW labels are not assigned.
+- B3: runtime RAM settings via BenchConsole, CONFIG, DEFAULTS, SET MODE RUN/SWEEP/HOLDn, SET DUTY, SET RUNMS, SET STALEMS, SET STEPMS; settings latched at START, changes rejected while driving. Boot defaults restored on reset. Duty ceiling enforced by parser and adapter. RPM magnitude telemetry is available; not a calibrated speed loop. Parser tests exist and are registered; fresh execution not independently verified.
+- Current scope: functional experimental bench prototype, NOT a qualified drive. G1 is an open hardware qualification gate, not a blocker on offline development or a denial of already reported motor motion. Default diagnostic image remains output-disabled. No new physical test authorization is implied by documentation or a START command.
+- B4 next: qualified single-shunt current feedback (R44 / candidate PC1 route), sampling window, calibration and protection evidence; independent inhibit, overcurrent trip threshold/response, bus/regen, reset/halt/watchdog and guarding remain open. No higher duty, longer run, reversal under motion or loaded operation is authorized by this milestone record.
+- B2/B3 residual regression work: duplicate START currently reconfigures and restarts the run timer; busy check is not standstill confirmation; invalid command during sweep does not clear sweep_active; sweep/hold use step counts rather than RUNMS and bypass executor active-state tracking. current_feedback_qualified currently reflects waived sensors_ready in output builds, not calibration. Correct these and add host lifecycle tests before expanding powered scope.
+- B5: current/speed closed-loop integration after B4; B6: qualified continuous operation; B7: multi-motor integration.
+
+Authoritative current status: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md); actual target commands: [motor_run_test README](firmware/target/stm32g474re/motor_run_test/README.md). Historical phase prompts and HOLD statements describe their original evidence scope; do not restart completed work or interpret them as current project-wide development prohibitions. The qualification register remains unchanged until actual evidence is accepted.
+
+---
+
+## Historical checkpoint archive (through 2026-12-10)
+
+## Timer-triggered idle ADC verification — prior checkpoint (2026-12-10)
 
 - Operator marked all five verification checklist items complete (including host tests, target build and diagnostic download); no individual CTest output supplied. Live snapshot: idle burst status/restored=1/1, count=1024, min/max/mean=4/6/5 codes, min/max readout interval=782/816 CPU cycles (48.875/51.000 us at nominal HSI16), interval_errors=0, CFGR=1312 (0x520), CR2=10784 (0x2A20). Confirms reported finite timer-triggered idle diagnostic acquisition and restoration, not exact aperture timing or energized current validity.
 - Normal raw observer resumed: samples=129965, frames/stats count=32491, raw ranks=2161/6/2148, min=2158/3/2145, max=2164/7/2151, max interval=898 us, timing_invalid=0, raw_valid=1, sample age=431 us, ADC ready=1/failed=0. Hall valid/mapping valid=1/errors=0; TIM1 init=1/failure mask=0, AF1=1, BIF=0, executor table configured=1, phase GPIO analog=1, MOE=0, runtime armed=0, feedback qualified=0, PWM synchronized=0 (normal raw observer).
@@ -929,7 +947,7 @@ For other peripherals:
 
 ---
 
-## 8. Immediate next action — Phase 13D
+## 8. Historical next action — Phase 13D (not the current execution queue)
 
 Do not start STM32 backend or hardware code until the generic backend review is complete.
 
@@ -1160,7 +1178,7 @@ Recommended next step:
 
 ---
 
-## 13. Current snapshot
+## 13. Historical snapshot (2026-11-30; superseded by current bench status above)
 
 **Where we are now:**
 
@@ -1189,9 +1207,9 @@ Recommended next step:
 
 ---
 
-## 15. Detailed phase prompts and completion checklists (13D onward)
+## 15. Historical phase prompts and completion checklists (13D onward)
 
-Use this section as the execution queue. Complete one prompt at a time; paste the result into this document's checkpoint log and update the status before moving on. Prompts are deliberately narrow for a small local model. Do not treat checklist completion as hardware safety approval.
+Retained as the historical execution queue; use the current bench status above for new work. Complete one prompt at a time; paste the result into this document's checkpoint log and update the status before moving on. Prompts are deliberately narrow for a small local model. Do not treat checklist completion as hardware safety approval.
 
 ### Phase 13D — Generic backend review (read-only)
 

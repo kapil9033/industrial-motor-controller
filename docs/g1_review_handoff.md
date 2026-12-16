@@ -1,4 +1,6 @@
-# Next engineering milestone — G1 review handoff
+# G1 hardware qualification review handoff
+
+**2026-12-16 status:** B1–B3 experimental bench milestones are operator-reported complete. This handoff concerns remaining hardware qualification, not the current software execution queue. B4 is next; see [PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md). The eight evidence groups remain open until accepted; historical offline evidence below is retained.
 
 Offline CTest milestone: 24/24 user-reported at 8244f582aa58367a15f92046c82ecf35f4757b3b. No hardware authorization. The remaining project is not completed by this milestone.
 
@@ -20,4 +22,4 @@ Keep Jesverty disconnected; no changes to wiring, jumpers, firmware or power. Th
 5. Actual industrial communications, live commissioning and security/timing verification.
 6. Product qualification and release, including applicable safety and EMC requirements.
 
-Actual ordering of independent software work can be revisited; none of these milestones are claimed complete. No new phase numbers are required until a scoped task is chosen.
+Actual ordering of independent software work can be revisited; experimental motion and runtime settings are now reported complete; full qualification and industrial milestones are not. No new phase numbers are required until a scoped task is chosen.
